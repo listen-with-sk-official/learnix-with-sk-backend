@@ -26,152 +26,187 @@ PLATFORM_SOURCES = {
     "sachin-academy": "https://studybeepro.site/sachinacademy",
 }
 
-HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36",
-    "Accept": "application/json,text/html,*/*;q=0.8",
-}
+def make_headers(base_url: str):
+    root = base_url.rstrip("/") + "/"
+    return {
+        "User-Agent": "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36",
+        "Accept": "application/json, text/plain, */*",
+        "Referer": root,
+        "Origin": base_url.rstrip("/"),
+    }
 
-BLOCKED = (
-    "no batches found",
-    "no enrolled batches",
-    "koi batch nahi mila",
-    "enroll nahi kiya",
-    "load failed",
-    "study bee",
-    "learnix with sk",
-    "const ",
-    "function ",
-    "searchinput",
-)
-
-def clean_txt(v) -> str:
-    s = re.sub(r"<[^>]+>", " ", str(v or ""))
+def clean_txt(val) -> str:
+    s = re.sub(r"<[^>]+>", " ", str(val or ""))
     s = re.sub(r"study\s*bee", "Learnix With Sk", unescape(s), flags=re.IGNORECASE)
     return re.sub(r"\s+", " ", s).strip()
 
-def is_valid_item(t: str) -> bool:
-    low = t.lower().strip()
-    if len(low) < 3 or len(low) > 140:
-        return False
-    return not any(b in low for b in BLOCKED)
-
-def discover_json_endpoints(html_text: str, base_url: str):
-    found = []
-    seen = set()
-
-    # Common relative JSON/API paths
-    for rel in ("batches.json", "data.json", "courses.json", "api/batches.json"):
-        u = urljoin(base_url.rstrip("/") + "/", rel)
-        if u not in seen:
-            seen.add(u)
-            found.append(u)
-
-    # Any .json or /api/ string inside HTML/scripts
-    for m in re.findall(r'["\']((?:https?://|/)[^"\']*(?:\.json|/api/)[^"\']*)["\']', html_text, flags=re.IGNORECASE):
-        u = urljoin(base_url.rstrip("/") + "/", unescape(m))
-        if u not in seen and len(u) < 250:
-            seen.add(u)
-            found.append(u)
-
-    return found[:12]
-
-def extract_records_from_json(obj, depth=0):
-    records = []
-    if depth > 5 or obj is None:
-        return records
-
+def sanitize_json_tree(obj):
+    if isinstance(obj, str):
+        return re.sub(r"study\s*bee", "Learnix With Sk", obj, flags=re.IGNORECASE)
     if isinstance(obj, list):
-        for item in obj:
-            if isinstance(item, dict):
-                title = clean_txt(
-                    item.get("title")
-                    or item.get("name")
-                    or item.get("topic")
-                    or item.get("chapter")
-                    or item.get("subject")
-                    or ""
-                )
-                url = str(
-                    item.get("url")
-                    or item.get("link")
-                    or item.get("video_url")
-                    or item.get("videoUrl")
-                    or item.get("pdf_url")
-                    or item.get("pdfUrl")
-                    or item.get("stream_url")
-                    or ""
-                ).strip()
-
-                child_records = []
-                for k, v in item.items():
-                    if isinstance(v, (list, dict)) and k not in ("style", "meta"):
-                        child_records.extend(extract_records_from_json(v, depth + 1))
-
-                if is_valid_item(title):
-                    records.append({
-                        "title": title,
-                        "url": url,
-                        "children": child_records,
-                    })
-                else:
-                    records.extend(child_records)
-            else:
-                records.extend(extract_records_from_json(item, depth + 1))
-    elif isinstance(obj, dict):
-        for _, v in obj.items():
-            if isinstance(v, (list, dict)):
-                records.extend(extract_records_from_json(v, depth + 1))
-
-    return records
+        return [sanitize_json_tree(x) for x in obj]
+    if isinstance(obj, dict):
+        return {k: sanitize_json_tree(v) for k, v in obj.items()}
+    return obj
 
 @app.get("/")
 def home():
     return jsonify({
         "ok": True,
         "brand": "Learnix With Sk",
-        "status": "Auto-fetch backend running",
+        "status": "Live API proxy running",
+        "routes": {
+            "batches": "/api/batches/<platform_key>",
+            "course_content": "/api/course/<platform_key>/<course_id>",
+            "raw_api_proxy": "/api/proxy/<platform_key>?action=content&course_id=179",
+        },
     })
 
-@app.get("/api/auto/<platform_key>")
 @app.get("/api/batches/<platform_key>")
-def auto_fetch(platform_key):
+def get_batches(platform_key):
     base_url = PLATFORM_SOURCES.get(platform_key)
     if not base_url:
         return jsonify({"ok": False, "brand": "Learnix With Sk", "error": "Unknown platform"}), 404
 
-    html_text = ""
+    root = base_url.rstrip("/") + "/"
+    json_url = urljoin(root, "batches.json")
+
     try:
-        r = requests.get(base_url, headers=HEADERS, timeout=12)
-        if r.ok:
-            html_text = r.text
-    except Exception:
-        pass
+        r = requests.get(json_url, headers=make_headers(base_url), timeout=12)
+        r.raise_for_status()
+        payload = r.json()
 
-    endpoints = discover_json_endpoints(html_text, base_url)
-    all_records = []
-    working_endpoints = []
+        raw_list = []
+        if isinstance(payload, dict):
+            for section in ("new", "old", "batches", "data"):
+                arr = payload.get(section)
+                if isinstance(arr, list):
+                    for item in arr:
+                        if isinstance(item, dict):
+                            item_copy = dict(item)
+                            item_copy["_section"] = section
+                            raw_list.append(item_copy)
+        elif isinstance(payload, list):
+            raw_list = [x for x in payload if isinstance(x, dict)]
 
-    for ep in endpoints:
-        try:
-            jr = requests.get(ep, headers=HEADERS, timeout=10)
-            if jr.ok and "application/json" in jr.headers.get("Content-Type", "").lower() or jr.text.lstrip().startswith(("{", "[")):
-                parsed = jr.json()
-                recs = extract_records_from_json(parsed)
-                if recs:
-                    working_endpoints.append(ep)
-                    all_records.extend(recs)
-        except Exception:
-            continue
+        batches = []
+        for idx, item in enumerate(raw_list):
+            course_id = str(
+                item.get("course_id")
+                or item.get("courseId")
+                or item.get("id")
+                or idx
+            )
+            title = clean_txt(item.get("title") or item.get("name") or f"Batch {idx + 1}")
+            batches.append({
+                "course_id": course_id,
+                "title": title,
+                "is_new": item.get("_section") == "new" or bool(item.get("isNew")),
+                "lang": clean_txt(item.get("lang") or item.get("language") or "Hinglish"),
+                "mrp": str(item.get("mrp") or item.get("original_price") or "2999"),
+                "price": "FREE",
+                "image": str(item.get("image") or item.get("thumbnail") or item.get("banner") or ""),
+                "raw": sanitize_json_tree(item),
+            })
+
+        return jsonify({
+            "ok": True,
+            "brand": "Learnix With Sk",
+            "platform": platform_key,
+            "count": len(batches),
+            "batches": batches,
+        })
+    except Exception as exc:
+        return jsonify({
+            "ok": False,
+            "brand": "Learnix With Sk",
+            "platform": platform_key,
+            "error": str(exc),
+            "batches": [],
+        }), 502
+
+@app.get("/api/course/<platform_key>/<course_id>")
+def get_course_detail(platform_key, course_id):
+    base_url = PLATFORM_SOURCES.get(platform_key)
+    if not base_url:
+        return jsonify({"ok": False, "brand": "Learnix With Sk", "error": "Unknown platform"}), 404
+
+    root = base_url.rstrip("/") + "/"
+    api_url = urljoin(root, "api.php")
+    hdrs = make_headers(base_url)
+
+    overview_data = None
+    content_data = None
+
+    try:
+        ov_resp = requests.get(
+            api_url,
+            params={"action": "overview", "course_id": course_id},
+            headers=hdrs,
+            timeout=12,
+        )
+        if ov_resp.ok:
+            overview_data = sanitize_json_tree(ov_resp.json())
+    except Exception as e:
+        overview_data = {"error": str(e)}
+
+    try:
+        ct_params = {"action": "content", "course_id": course_id}
+        for k, v in request.args.items():
+            if k not in ("action", "course_id"):
+                ct_params[k] = v
+
+        ct_resp = requests.get(
+            api_url,
+            params=ct_params,
+            headers=hdrs,
+            timeout=12,
+        )
+        if ct_resp.ok:
+            content_data = sanitize_json_tree(ct_resp.json())
+    except Exception as e:
+        content_data = {"error": str(e)}
 
     return jsonify({
         "ok": True,
         "brand": "Learnix With Sk",
         "platform": platform_key,
-        "checked_endpoints": endpoints,
-        "working_endpoints": working_endpoints,
-        "count": len(all_records),
-        "records": all_records[:100],
+        "course_id": course_id,
+        "overview": overview_data,
+        "content": content_data,
     })
+
+@app.get("/api/proxy/<platform_key>")
+def proxy_api_php(platform_key):
+    base_url = PLATFORM_SOURCES.get(platform_key)
+    if not base_url:
+        return jsonify({"ok": False, "brand": "Learnix With Sk", "error": "Unknown platform"}), 404
+
+    root = base_url.rstrip("/") + "/"
+    api_url = urljoin(root, "api.php")
+    params = dict(request.args)
+
+    try:
+        resp = requests.get(api_url, params=params, headers=make_headers(base_url), timeout=12)
+        resp.raise_for_status()
+        try:
+            return jsonify({
+                "ok": True,
+                "brand": "Learnix With Sk",
+                "data": sanitize_json_tree(resp.json()),
+            })
+        except ValueError:
+            return jsonify({
+                "ok": True,
+                "brand": "Learnix With Sk",
+                "raw_text": clean_txt(resp.text[:4000]),
+            })
+    except Exception as exc:
+        return jsonify({
+            "ok": False,
+            "brand": "Learnix With Sk",
+            "error": str(exc),
+        }), 502
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
