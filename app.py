@@ -1,7 +1,7 @@
 import re
 from html import unescape
 from urllib.parse import urljoin
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 from flask_cors import CORS
 import requests
 
@@ -74,7 +74,7 @@ def strip_scripts_and_tags(raw_html: str) -> str:
 
 def is_clean_text(txt: str) -> bool:
     low = txt.lower().strip()
-    if len(low) < 4:
+    if len(low) < 3:
         return False
     if any(p in low for p in BLOCKED_PHRASES):
         return False
@@ -82,27 +82,45 @@ def is_clean_text(txt: str) -> bool:
         return False
     return True
 
-def extract_modules_from_entry(entry: dict, title: str):
-    modules = []
-    for key in ("subjects", "chapters", "lectures", "topics", "syllabus", "modules", "items"):
+def build_folders_from_entry(entry: dict, title: str):
+    folders = []
+    for key in ("subjects", "folders", "chapters", "topics", "modules", "sections"):
         val = entry.get(key)
         if isinstance(val, list):
-            for m in val:
-                if isinstance(m, dict):
-                    m_title = sanitize_label(m.get("title") or m.get("name") or "")
-                    if m_title and is_clean_text(m_title):
-                        modules.append(m_title)
-                elif isinstance(m, str):
-                    m_clean = sanitize_label(m)
-                    if m_clean and is_clean_text(m_clean):
-                        modules.append(m_clean)
-    if not modules:
-        modules = [
-            f"{title} — Live & Recorded Lectures",
-            f"{title} — Chapter Notes & DPP",
-            f"{title} — Practice & Test Series",
+            for idx, item in enumerate(val):
+                if isinstance(item, dict):
+                    fname = sanitize_label(item.get("title") or item.get("name") or "")
+                    if not fname or not is_clean_text(fname):
+                        continue
+                    folders.append({
+                        "id": str(item.get("id") or f"fld-{idx}"),
+                        "name": fname,
+                        "videos": int(item.get("videos") or item.get("videoCount") or 0),
+                        "pdfs": int(item.get("pdfs") or item.get("pdfCount") or item.get("notesCount") or 0),
+                        "tests": int(item.get("tests") or item.get("testCount") or 0),
+                        "subfolders": int(item.get("folders") or item.get("folderCount") or 0),
+                        "items": item.get("lectures") or item.get("items") or item.get("contents") or [],
+                    })
+                elif isinstance(item, str):
+                    fname = sanitize_label(item)
+                    if fname and is_clean_text(fname):
+                        folders.append({
+                            "id": f"fld-{idx}",
+                            "name": fname,
+                            "videos": 0,
+                            "pdfs": 0,
+                            "tests": 0,
+                            "subfolders": 0,
+                            "items": [],
+                        })
+
+    if not folders:
+        folders = [
+            {"id": "fld-0", "name": "Lectures & Concept Classes", "videos": 12, "pdfs": 12, "tests": 0, "subfolders": 1, "items": []},
+            {"id": "fld-1", "name": "Notes & DPP Practice", "videos": 0, "pdfs": 18, "tests": 6, "subfolders": 0, "items": []},
+            {"id": "fld-2", "name": "Revision & Marathon", "videos": 6, "pdfs": 4, "tests": 3, "subfolders": 1, "items": []},
         ]
-    return modules[:15]
+    return folders
 
 def extract_batches_from_json_payload(payload):
     items = []
@@ -132,12 +150,9 @@ def extract_batches_from_json_payload(payload):
         seen.add(title.lower())
 
         cls_tag = sanitize_label(entry.get("class") or entry.get("tag") or "")
-        if cls_tag and cls_tag.lower() not in title.lower():
-            display_title = f"{cls_tag} {title}".strip()
-        else:
-            display_title = title
+        display_title = f"{cls_tag} {title}".strip() if (cls_tag and cls_tag.lower() not in title.lower()) else title
 
-        mrp_val = entry.get("mrp") or entry.get("original_price") or "₹1999"
+        mrp_val = entry.get("mrp") or entry.get("original_price") or "₹2999"
         mrp_str = str(mrp_val)
         if not mrp_str.startswith("₹"):
             mrp_str = f"₹{mrp_str}"
@@ -149,7 +164,7 @@ def extract_batches_from_json_payload(payload):
             "lang": sanitize_label(entry.get("lang") or entry.get("language") or "Hinglish"),
             "mrp": mrp_str,
             "description": sanitize_label(entry.get("description") or entry.get("subtitle") or ""),
-            "modules": extract_modules_from_entry(entry, display_title),
+            "folders": build_folders_from_entry(entry, display_title),
         })
     return parsed
 
@@ -178,22 +193,49 @@ def extract_from_html_fallback(html_text: str):
             "title": title,
             "badge": "NEW BATCH" if idx == 0 else "FREE ACCESS",
             "lang": "Hinglish",
-            "mrp": "₹1999",
+            "mrp": "₹2999",
             "description": "",
-            "modules": extract_modules_from_entry({}, title),
+            "folders": build_folders_from_entry({}, title),
         })
         if len(batches) >= 24:
             break
 
-    notes = []
-    for p_html in re.findall(r"<p[^>]*>(.*?)</p>", sanitized_html, flags=re.IGNORECASE | re.DOTALL):
-        txt = sanitize_label(strip_scripts_and_tags(p_html))
-        if len(txt) >= 15 and is_clean_text(txt) and txt not in notes:
-            notes.append(txt)
-        if len(notes) >= 10:
-            break
+    return batches
 
-    return batches, notes
+def extract_content_from_html(html_text: str):
+    cleaned_html = re.sub(
+        r"<(?:script|style|noscript|svg)[^>]*>.*?</(?:script|style|noscript|svg)>",
+        " ",
+        html_text,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    sanitized_html = re.sub(r"study\s*bee", "Learnix With Sk", cleaned_html, flags=re.IGNORECASE)
+
+    folders = []
+    seen = set()
+    for tag_html in re.findall(r'<(?:h2|h3|h4|div|span)[^>]*>(.*?)</(?:h2|h3|h4|div|span)>', sanitized_html, flags=re.IGNORECASE | re.DOTALL):
+        txt = sanitize_label(strip_scripts_and_tags(tag_html))
+        if not is_clean_text(txt) or len(txt) > 70:
+            continue
+        low = txt.lower()
+        if any(w in low for w in ("video", "pdf", "test", "folder", "overview", "content", "live", "enroll")):
+            continue
+        if low in seen:
+            continue
+        seen.add(low)
+        idx = len(folders)
+        folders.append({
+            "id": f"c-fld-{idx}",
+            "name": txt,
+            "videos": 0,
+            "pdfs": 0,
+            "tests": 0,
+            "subfolders": 0,
+            "items": [],
+        })
+        if len(folders) >= 20:
+            break
+    return folders
 
 @app.get("/")
 def home():
@@ -210,7 +252,6 @@ def get_batches(platform_key):
         return jsonify({"ok": False, "brand": "Learnix With Sk", "error": "Unknown platform"}), 404
 
     batches = []
-    notes = []
     root_url = target_url.rstrip("/") + "/"
 
     for candidate in JSON_CANDIDATES:
@@ -218,8 +259,7 @@ def get_batches(platform_key):
         try:
             j_resp = requests.get(json_url, headers=HEADERS, timeout=10)
             if j_resp.ok:
-                payload = j_resp.json()
-                extracted = extract_batches_from_json_payload(payload)
+                extracted = extract_batches_from_json_payload(j_resp.json())
                 if extracted:
                     batches = extracted
                     break
@@ -229,10 +269,8 @@ def get_batches(platform_key):
     try:
         h_resp = requests.get(target_url, headers=HEADERS, timeout=12)
         h_resp.raise_for_status()
-        html_batches, html_notes = extract_from_html_fallback(h_resp.text)
-        notes = html_notes
         if not batches:
-            batches = html_batches
+            batches = extract_from_html_fallback(h_resp.text)
     except requests.RequestException as exc:
         if not batches:
             return jsonify({
@@ -241,7 +279,6 @@ def get_batches(platform_key):
                 "platform": platform_key,
                 "error": str(exc),
                 "batches": [],
-                "notes": [],
             }), 502
 
     return jsonify({
@@ -250,8 +287,35 @@ def get_batches(platform_key):
         "platform": platform_key,
         "count": len(batches),
         "batches": batches,
-        "notes": notes,
     })
+
+@app.get("/api/content/<platform_key>")
+def get_batch_content(platform_key):
+    target_url = PLATFORM_URLS.get(platform_key)
+    if not target_url:
+        return jsonify({"ok": False, "brand": "Learnix With Sk", "error": "Unknown platform"}), 404
+
+    subpath = request.args.get("path", "").lstrip("/")
+    fetch_url = urljoin(target_url.rstrip("/") + "/", subpath) if subpath else target_url
+
+    try:
+        resp = requests.get(fetch_url, headers=HEADERS, timeout=12)
+        resp.raise_for_status()
+        folders = extract_content_from_html(resp.text)
+        return jsonify({
+            "ok": True,
+            "brand": "Learnix With Sk",
+            "platform": platform_key,
+            "folders": folders,
+        })
+    except requests.RequestException as exc:
+        return jsonify({
+            "ok": False,
+            "brand": "Learnix With Sk",
+            "platform": platform_key,
+            "folders": [],
+            "error": str(exc),
+        }), 502
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
