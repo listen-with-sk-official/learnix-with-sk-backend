@@ -26,6 +26,12 @@ PLATFORM_URLS = {
     "sachin-academy": "https://studybeepro.site/sachinacademy",
 }
 
+JSON_CANDIDATES = (
+    "batches.json",
+    "data/batches.json",
+    "api/batches.json",
+)
+
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36",
     "Accept": "application/json,text/html,*/*;q=0.8",
@@ -34,16 +40,22 @@ HEADERS = {
 BLOCKED_PHRASES = (
     "no batches found",
     "no enrolled batches",
+    "koi batch nahi mila",
+    "enroll nahi kiya",
+    "searchinput",
     "load failed",
     "loading",
     "smart learning portal",
     "study bee",
     "learnix with sk",
     "const ",
+    "let ",
+    "var ",
     "function ",
     "document.",
     "getelementbyid",
-    "addEventListener".lower(),
+    "addeventlistener",
+    "localstorage",
 )
 
 def sanitize_label(text: str) -> str:
@@ -70,7 +82,29 @@ def is_clean_text(txt: str) -> bool:
         return False
     return True
 
-def extract_batches_from_json_payload(payload, base_url: str):
+def extract_modules_from_entry(entry: dict, title: str):
+    modules = []
+    for key in ("subjects", "chapters", "lectures", "topics", "syllabus", "modules", "items"):
+        val = entry.get(key)
+        if isinstance(val, list):
+            for m in val:
+                if isinstance(m, dict):
+                    m_title = sanitize_label(m.get("title") or m.get("name") or "")
+                    if m_title and is_clean_text(m_title):
+                        modules.append(m_title)
+                elif isinstance(m, str):
+                    m_clean = sanitize_label(m)
+                    if m_clean and is_clean_text(m_clean):
+                        modules.append(m_clean)
+    if not modules:
+        modules = [
+            f"{title} — Live & Recorded Lectures",
+            f"{title} — Chapter Notes & DPP",
+            f"{title} — Practice & Test Series",
+        ]
+    return modules[:15]
+
+def extract_batches_from_json_payload(payload):
     items = []
     if isinstance(payload, dict):
         for k in ("new", "old", "batches", "data", "items"):
@@ -108,21 +142,18 @@ def extract_batches_from_json_payload(payload, base_url: str):
         if not mrp_str.startswith("₹"):
             mrp_str = f"₹{mrp_str}"
 
-        img_raw = entry.get("image") or entry.get("thumbnail") or entry.get("banner") or ""
-        img_url = urljoin(base_url, img_raw) if img_raw else ""
-
         parsed.append({
             "id": str(entry.get("id") or f"batch-{idx}"),
             "title": display_title,
             "badge": "NEW BATCH" if entry.get("isNew") or idx == 0 else "FREE ACCESS",
             "lang": sanitize_label(entry.get("lang") or entry.get("language") or "Hinglish"),
             "mrp": mrp_str,
-            "image": img_url,
             "description": sanitize_label(entry.get("description") or entry.get("subtitle") or ""),
+            "modules": extract_modules_from_entry(entry, display_title),
         })
     return parsed
 
-def extract_from_html_fallback(html_text: str, base_url: str):
+def extract_from_html_fallback(html_text: str):
     cleaned_html = re.sub(
         r"<(?:script|style|noscript|svg)[^>]*>.*?</(?:script|style|noscript|svg)>",
         " ",
@@ -148,8 +179,8 @@ def extract_from_html_fallback(html_text: str, base_url: str):
             "badge": "NEW BATCH" if idx == 0 else "FREE ACCESS",
             "lang": "Hinglish",
             "mrp": "₹1999",
-            "image": "",
             "description": "",
+            "modules": extract_modules_from_entry({}, title),
         })
         if len(batches) >= 24:
             break
@@ -180,22 +211,25 @@ def get_batches(platform_key):
 
     batches = []
     notes = []
+    root_url = target_url.rstrip("/") + "/"
 
-    # 1. Try fetching batches.json directly from the target portal
-    json_url = urljoin(target_url.rstrip("/") + "/", "batches.json")
-    try:
-        j_resp = requests.get(json_url, headers=HEADERS, timeout=10)
-        if j_resp.ok:
-            payload = j_resp.json()
-            batches = extract_batches_from_json_payload(payload, target_url)
-    except Exception:
-        pass
+    for candidate in JSON_CANDIDATES:
+        json_url = urljoin(root_url, candidate)
+        try:
+            j_resp = requests.get(json_url, headers=HEADERS, timeout=10)
+            if j_resp.ok:
+                payload = j_resp.json()
+                extracted = extract_batches_from_json_payload(payload)
+                if extracted:
+                    batches = extracted
+                    break
+        except Exception:
+            continue
 
-    # 2. Fetch main HTML for clean notes (and fallback batches if batches.json wasn't present)
     try:
         h_resp = requests.get(target_url, headers=HEADERS, timeout=12)
         h_resp.raise_for_status()
-        html_batches, html_notes = extract_from_html_fallback(h_resp.text, target_url)
+        html_batches, html_notes = extract_from_html_fallback(h_resp.text)
         notes = html_notes
         if not batches:
             batches = html_batches
