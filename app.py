@@ -31,51 +31,73 @@ HEADERS = {
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
 }
 
+BLOCKED_TITLES = {
+    "load failed",
+    "loading",
+    "error",
+    "smart learning portal",
+    "study bee",
+    "learnix with sk",
+}
+
 def clean_text(raw_html: str) -> str:
     no_tags = re.sub(r"<[^>]+>", " ", raw_html)
     return re.sub(r"\s+", " ", unescape(no_tags)).strip()
 
-def strip_source_branding(text: str) -> str:
+def sanitize_label(text: str) -> str:
     cleaned = re.sub(r"study\s*bee", "Learnix With Sk", text, flags=re.IGNORECASE)
     return re.sub(r"\s+", " ", cleaned).strip()
 
-def extract_batches_from_html(html_text: str, base_url: str):
-    sanitized = re.sub(r"study\s*bee", "Learnix With Sk", html_text, flags=re.IGNORECASE)
+def is_valid_batch_title(title: str) -> bool:
+    low = title.lower().strip()
+    if len(low) < 4:
+        return False
+    if any(b in low for b in BLOCKED_TITLES):
+        return False
+    return True
 
-    imgs = [
-        urljoin(base_url, unescape(m))
-        for m in re.findall(r'<img[^>]+src=["\']([^"\']+)["\']', sanitized, flags=re.IGNORECASE)
-    ]
+def extract_resources_from_html(html_text: str, base_url: str):
+    sanitized = re.sub(r"study\s*bee", "Learnix With Sk", html_text, flags=re.IGNORECASE)
 
     raw_titles = re.findall(
         r'<(?:h1|h2|h3|h4)[^>]*>(.*?)</(?:h1|h2|h3|h4)>',
         sanitized,
         flags=re.IGNORECASE | re.DOTALL,
     )
-    titles = []
-    for t in raw_titles:
-        txt = strip_source_branding(clean_text(t))
-        if len(txt) > 2 and "smart learning portal" not in txt.lower():
-            titles.append(txt)
-
-    links = []
-    for href in re.findall(r'<a[^>]+href=["\']([^"\']+)["\']', sanitized, flags=re.IGNORECASE):
-        full = urljoin(base_url, unescape(href))
-        if full.startswith("http") and "t.me" not in full:
-            links.append(full)
 
     batches = []
-    for idx, title in enumerate(titles[:30]):
+    seen = set()
+    for t in raw_titles:
+        title = sanitize_label(clean_text(t))
+        if not is_valid_batch_title(title):
+            continue
+        key = title.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+
+        idx = len(batches)
         batches.append({
             "id": f"batch-{idx}",
             "title": title,
             "badge": "NEW BATCH" if idx == 0 else "FREE ACCESS",
             "lang": "Hinglish",
             "mrp": "₹1999",
-            "image": imgs[idx] if idx < len(imgs) else "",
-            "url": links[idx] if idx < len(links) else base_url,
+            "summary": f"Available inside Learnix With Sk ({title}). Lectures, notes, and study updates.",
         })
-    return batches
+        if len(batches) >= 24:
+            break
+
+    # Extract readable text snippets / links / titles for inside Learnix With Sk viewer
+    paragraphs = []
+    for p in re.findall(r"<p[^>]*>(.*?)</p>", sanitized, flags=re.IGNORECASE | re.DOTALL):
+        txt = sanitize_label(clean_text(p))
+        if len(txt) > 25 and not is_valid_batch_title(txt):
+            paragraphs.append(txt)
+        if len(paragraphs) >= 12:
+            break
+
+    return batches, paragraphs
 
 @app.get("/")
 def home():
@@ -94,13 +116,14 @@ def get_batches(platform_key):
     try:
         resp = requests.get(target_url, headers=HEADERS, timeout=12)
         resp.raise_for_status()
-        batches = extract_batches_from_html(resp.text, target_url)
+        batches, notes = extract_resources_from_html(resp.text, target_url)
         return jsonify({
             "ok": True,
             "brand": "Learnix With Sk",
             "platform": platform_key,
             "count": len(batches),
             "batches": batches,
+            "notes": notes,
         })
     except requests.RequestException as exc:
         return jsonify({
@@ -109,6 +132,7 @@ def get_batches(platform_key):
             "platform": platform_key,
             "error": str(exc),
             "batches": [],
+            "notes": [],
         }), 502
 
 if __name__ == "__main__":
