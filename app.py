@@ -26,12 +26,13 @@ PLATFORM_SOURCES = {
     "sachin-academy": "https://studybeepro.site/sachinacademy",
 }
 
-def make_headers(base_url: str):
+def make_headers(base_url: str, course_id: str = ""):
     root = base_url.rstrip("/") + "/"
+    ref = f"{root}content.html?course_id={course_id}" if course_id else root
     return {
         "User-Agent": "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36",
         "Accept": "application/json, text/plain, */*",
-        "Referer": root,
+        "Referer": ref,
         "Origin": base_url.rstrip("/"),
     }
 
@@ -54,11 +55,10 @@ def home():
     return jsonify({
         "ok": True,
         "brand": "Learnix With Sk",
-        "status": "Live API proxy running",
+        "status": "Backend running",
         "routes": {
             "batches": "/api/batches/<platform_key>",
-            "course_content": "/api/course/<platform_key>/<course_id>",
-            "raw_api_proxy": "/api/proxy/<platform_key>?action=content&course_id=179",
+            "course": "/api/course/<platform_key>/<course_id>?tab_id=118&folder_id=0&page=1&limit=100",
         },
     })
 
@@ -133,7 +133,12 @@ def get_course_detail(platform_key, course_id):
 
     root = base_url.rstrip("/") + "/"
     api_url = urljoin(root, "api.php")
-    hdrs = make_headers(base_url)
+    hdrs = make_headers(base_url, course_id)
+
+    tab_id = request.args.get("tab_id", "118")
+    folder_id = request.args.get("folder_id", "0")
+    page = request.args.get("page", "1")
+    limit = request.args.get("limit", "100")
 
     overview_data = None
     content_data = None
@@ -151,9 +156,16 @@ def get_course_detail(platform_key, course_id):
         overview_data = {"error": str(e)}
 
     try:
-        ct_params = {"action": "content", "course_id": course_id}
+        ct_params = {
+            "action": "content",
+            "course_id": course_id,
+            "tab_id": tab_id,
+            "folder_id": folder_id,
+            "page": page,
+            "limit": limit,
+        }
         for k, v in request.args.items():
-            if k not in ("action", "course_id"):
+            if k not in ct_params:
                 ct_params[k] = v
 
         ct_resp = requests.get(
@@ -172,41 +184,15 @@ def get_course_detail(platform_key, course_id):
         "brand": "Learnix With Sk",
         "platform": platform_key,
         "course_id": course_id,
+        "params": {
+            "tab_id": tab_id,
+            "folder_id": folder_id,
+            "page": page,
+            "limit": limit,
+        },
         "overview": overview_data,
         "content": content_data,
     })
-
-@app.get("/api/proxy/<platform_key>")
-def proxy_api_php(platform_key):
-    base_url = PLATFORM_SOURCES.get(platform_key)
-    if not base_url:
-        return jsonify({"ok": False, "brand": "Learnix With Sk", "error": "Unknown platform"}), 404
-
-    root = base_url.rstrip("/") + "/"
-    api_url = urljoin(root, "api.php")
-    params = dict(request.args)
-
-    try:
-        resp = requests.get(api_url, params=params, headers=make_headers(base_url), timeout=12)
-        resp.raise_for_status()
-        try:
-            return jsonify({
-                "ok": True,
-                "brand": "Learnix With Sk",
-                "data": sanitize_json_tree(resp.json()),
-            })
-        except ValueError:
-            return jsonify({
-                "ok": True,
-                "brand": "Learnix With Sk",
-                "raw_text": clean_txt(resp.text[:4000]),
-            })
-    except Exception as exc:
-        return jsonify({
-            "ok": False,
-            "brand": "Learnix With Sk",
-            "error": str(exc),
-        }), 502
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
