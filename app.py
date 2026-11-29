@@ -1,3 +1,4 @@
+import os
 import re
 from html import unescape
 from urllib.parse import parse_qs, unquote, urljoin, urlparse
@@ -27,6 +28,17 @@ PLATFORM_SOURCES = {
 }
 
 PW_EXTRACTED_BATCHES = [
+    {
+        "course_id": "6a071d17f84ddfb496a59f76",
+        "title": "Udaan 2.0 2027 (Class 10th)",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "1999",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/721e3c3a-3d81-4ad4-ade3-2ca8d13888c2.png",
+        "target": "For Class 10th CBSE Students",
+        "schedule": "Starts: 07 Jun 2026 • Ends: 31 Mar 2027",
+    },
     {
         "course_id": "69cdf7920b1dda3ad04e6faa",
         "title": "Vidyapeeth 48-AJ201MA 2026",
@@ -70,17 +82,6 @@ PW_EXTRACTED_BATCHES = [
         "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/901dcb95-7b84-4234-a9a5-6e7bd3167d7f.png",
         "target": "Targeted Batch for CS Executive June 27 Aspirants",
         "schedule": "Starts: 25 Nov 2026 • Ends: 30 Jun 2027",
-    },
-    {
-        "course_id": "pw-udaan-2-2027-10th",
-        "title": "Udaan 2.0 2027 (Class 10th)",
-        "is_new": True,
-        "lang": "Hinglish",
-        "mrp": "1999",
-        "price": "FREE",
-        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/721e3c3a-3d81-4ad4-ade3-2ca8d13888c2.png",
-        "target": "For Class 10th CBSE Students",
-        "schedule": "Starts: 08 Jun 2026 • Ends: 31 Mar 2027",
     },
     {
         "course_id": "pw-vidyapeeth-13-ln203ma-2024",
@@ -194,11 +195,13 @@ PW_EXTRACTED_BATCHES = [
     },
 ]
 
+PW_COOKIE = os.getenv("PW_COOKIE", "").strip()
+
 
 def make_headers(base_url: str, course_id: str = ""):
     root = base_url.rstrip("/") + "/"
     ref = f"{root}content.html?course_id={course_id}" if course_id else root
-    return {
+    headers = {
         "User-Agent": (
             "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 "
             "Chrome/120.0.0.0 Mobile Safari/537.36"
@@ -207,6 +210,9 @@ def make_headers(base_url: str, course_id: str = ""):
         "Referer": ref,
         "Origin": base_url.rstrip("/"),
     }
+    if "physicswallah.studybeepro.in" in base_url and PW_COOKIE:
+        headers["Cookie"] = PW_COOKIE
+    return headers
 
 
 def clean_txt(val) -> str:
@@ -229,6 +235,116 @@ def get_base_url(platform_key: str):
     return PLATFORM_SOURCES.get(platform_key)
 
 
+def build_pw_asset_url(asset):
+    if not isinstance(asset, dict):
+        return ""
+    base = (asset.get("baseUrl") or "").strip()
+    key = (asset.get("key") or "").strip()
+    if not base:
+        return ""
+    if not key:
+        return base
+    return f"{base.rstrip('/')}/{key.lstrip('/')}"
+
+
+def fetch_pw_batch_detail(batch_id: str):
+    pw_base = PLATFORM_SOURCES["pw"].rstrip("/")
+    url = f"{pw_base}/api/BatchInfo"
+    headers = make_headers(pw_base)
+    headers["Referer"] = f"{pw_base}/study/batches/{batch_id}"
+    resp = requests.get(
+        url,
+        params={"BatchId": batch_id, "Type": "details"},
+        headers=headers,
+        timeout=15,
+    )
+    resp.raise_for_status()
+    return resp.json()
+
+
+def parse_pw_subjects(batch_detail_json: dict):
+    data = batch_detail_json.get("data") if isinstance(batch_detail_json, dict) else {}
+    raw_subjects = data.get("subjects") if isinstance(data, dict) else []
+    subjects = []
+
+    for subj in raw_subjects or []:
+        if not isinstance(subj, dict):
+            continue
+        teachers = []
+        for t in subj.get("teacherIds") or []:
+            if not isinstance(t, dict):
+                continue
+            name = f"{t.get('firstName', '').strip()} {t.get('lastName', '').strip()}".strip()
+            teachers.append({
+                "id": t.get("_id"),
+                "name": name,
+                "subject": t.get("subject") or "",
+                "qualification": t.get("qualification") or "",
+                "image": build_pw_asset_url(t.get("imageId")),
+            })
+
+        subjects.append({
+            "id": subj.get("_id"),
+            "subject_id": subj.get("subjectId"),
+            "slug": subj.get("slug"),
+            "title": subj.get("subject") or "Subject",
+            "lecture_count": subj.get("lectureCount", 0),
+            "tag_count": subj.get("tagCount", 0),
+            "display_order": subj.get("displayOrder", 0),
+            "image": build_pw_asset_url(subj.get("imageId")),
+            "syllabus_pdf": build_pw_asset_url(subj.get("fileId")),
+            "teachers": teachers,
+        })
+
+    subjects.sort(key=lambda x: x.get("display_order", 0))
+    return data if isinstance(data, dict) else {}, subjects
+
+
+def fetch_pw_topic_content(batch_id: str, subject_slug: str, topic_id: str = "all", content_type: str = "videos", page: str = "1"):
+    pw_base = PLATFORM_SOURCES["pw"].rstrip("/")
+    url = f"{pw_base}/api/TopicInfo"
+    headers = make_headers(pw_base)
+    headers["Referer"] = f"{pw_base}/study/batches/{batch_id}/subjects/{subject_slug}/subject-topics/{topic_id}"
+    resp = requests.get(
+        url,
+        params={
+            "BatchId": batch_id,
+            "SubjectId": subject_slug,
+            "TopicId": topic_id,
+            "ContentType": content_type,
+            "page": page,
+        },
+        headers=headers,
+        timeout=15,
+    )
+    resp.raise_for_status()
+    payload = resp.json()
+    raw_items = payload.get("data") if isinstance(payload, dict) else []
+    lectures = []
+
+    for item in raw_items or []:
+        if not isinstance(item, dict):
+            continue
+        v_details = item.get("videoDetails") if isinstance(item.get("videoDetails"), dict) else {}
+        tags = [t.get("name") for t in (item.get("tags") or []) if isinstance(t, dict) and t.get("name")]
+        lectures.append({
+            "child_id": item.get("_id"),
+            "title": item.get("topic") or v_details.get("name") or "Lecture",
+            "lecture_type": item.get("lectureType") or "",
+            "status": item.get("status") or "",
+            "date": item.get("date") or "",
+            "duration": v_details.get("duration") or "",
+            "thumbnail": v_details.get("image") or "",
+            "stream_url": item.get("url") or v_details.get("videoUrl") or "",
+            "url_type": item.get("urlType") or "",
+            "is_locked": bool(item.get("isLocked", False)),
+            "has_attachment": bool(item.get("hasAttachment", False)),
+            "tags": tags,
+        })
+
+    return lectures
+
+
 @app.get("/")
 def home():
     return jsonify({
@@ -239,6 +355,9 @@ def home():
             "batches": "/api/batches/<platform_key>",
             "course": "/api/course/<platform_key>/<course_id>?tab_id=118&folder_id=0&page=1&limit=100",
             "media": "/api/media/<platform_key>?course_id=<id>&content_id=<id>",
+            "pw_subjects": "/api/pw/subjects/<batch_id>",
+            "pw_lectures": "/api/pw/lectures?batchId=<id>&subjectId=<slug>&topicId=all&contentType=videos&page=1",
+            "pw_video_url": "/api/pw/video-url?batchId=<id>&subjectId=<slug>&childId=<id>&topicId=all",
             "pw_parse_watch": "/api/pw/parse-watch?url=<watch_url>",
             "test_instructions": "/api/test/<platform_key>/instructions?test_id=<id>&attempt_mode=practice",
             "test_data": "/api/test/<platform_key>/data?test_id=<id>&attempt_mode=practice",
@@ -292,6 +411,147 @@ def parse_pw_watch():
         "video_url": video_url,
         "is_dash_mpd": is_dash,
     })
+
+
+@app.get("/api/pw/subjects/<batch_id>")
+def get_pw_subjects(batch_id):
+    try:
+        detail_json = fetch_pw_batch_detail(batch_id)
+        batch_data, subjects = parse_pw_subjects(detail_json)
+        return jsonify({
+            "ok": True,
+            "brand": "Learnix With Sk",
+            "platform": "pw",
+            "batch_id": batch_id,
+            "batch_name": batch_data.get("batchName") or batch_data.get("name") or "",
+            "language": batch_data.get("language") or "Hinglish",
+            "count": len(subjects),
+            "subjects": subjects,
+        })
+    except Exception as exc:
+        return jsonify({
+            "ok": False,
+            "brand": "Learnix With Sk",
+            "platform": "pw",
+            "batch_id": batch_id,
+            "error": str(exc),
+            "subjects": [],
+        }), 502
+
+
+@app.get("/api/pw/lectures")
+def get_pw_lectures():
+    batch_id = (request.args.get("batchId") or request.args.get("batch_id") or "").strip()
+    subject_slug = (request.args.get("subjectId") or request.args.get("subject_id") or "").strip()
+    topic_id = (request.args.get("topicId") or request.args.get("topic_id") or "all").strip()
+    content_type = (request.args.get("contentType") or request.args.get("content_type") or "videos").strip()
+    page = (request.args.get("page") or "1").strip()
+
+    if not batch_id or not subject_slug:
+        return jsonify({
+            "ok": False,
+            "brand": "Learnix With Sk",
+            "error": "batchId and subjectId are required",
+        }), 400
+
+    try:
+        lectures = fetch_pw_topic_content(
+            batch_id=batch_id,
+            subject_slug=subject_slug,
+            topic_id=topic_id,
+            content_type=content_type,
+            page=page,
+        )
+        return jsonify({
+            "ok": True,
+            "brand": "Learnix With Sk",
+            "platform": "pw",
+            "batch_id": batch_id,
+            "subject_id": subject_slug,
+            "topic_id": topic_id,
+            "content_type": content_type,
+            "page": page,
+            "count": len(lectures),
+            "lectures": lectures,
+        })
+    except Exception as exc:
+        return jsonify({
+            "ok": False,
+            "brand": "Learnix With Sk",
+            "platform": "pw",
+            "error": str(exc),
+            "lectures": [],
+        }), 502
+
+
+@app.get("/api/pw/video-url")
+def get_pw_video_url():
+    batch_id = (request.args.get("batchId") or request.args.get("batch_id") or "").strip()
+    subject_slug = (request.args.get("subjectId") or request.args.get("subject_id") or "").strip()
+    child_id = (request.args.get("childId") or request.args.get("child_id") or "").strip()
+    topic_id = (request.args.get("topicId") or request.args.get("topic_id") or "all").strip()
+    video_id = (request.args.get("videoId") or request.args.get("video_id") or "").strip()
+
+    if not batch_id or not subject_slug or not child_id:
+        return jsonify({
+            "ok": False,
+            "brand": "Learnix With Sk",
+            "error": "batchId, subjectId, and childId are required",
+        }), 400
+
+    pw_base = PLATFORM_SOURCES["pw"].rstrip("/")
+    watch_url = (
+        f"{pw_base}/watch?batchId={batch_id}&SubjectId={subject_slug}"
+        f"&ChildId={child_id}&Type=penpencilvdo&VideoUrl=&isLocked=false&topicId={topic_id}"
+    )
+
+    try:
+        headers = make_headers(pw_base)
+        headers["Referer"] = watch_url
+        resp = requests.get(
+            f"{pw_base}/api/get-video-url",
+            params={
+                "batchId": batch_id,
+                "subjectId": subject_slug,
+                "childId": child_id,
+                "videoId": video_id,
+                "topicId": topic_id,
+            },
+            headers=headers,
+            timeout=15,
+        )
+        try:
+            payload = resp.json()
+        except ValueError:
+            payload = {"success": False, "message": resp.text[:500]}
+
+        msg = str(payload.get("message") or "") if isinstance(payload, dict) else ""
+        if resp.status_code == 403 or "handshake" in msg.lower():
+            return jsonify({
+                "ok": False,
+                "brand": "Learnix With Sk",
+                "platform": "pw",
+                "requires_handshake": True,
+                "message": msg or "Forbidden: Secure player handshake required.",
+                "watch_url": watch_url,
+                "upstream": payload,
+            }), 403
+
+        return jsonify({
+            "ok": resp.ok,
+            "brand": "Learnix With Sk",
+            "platform": "pw",
+            "requires_handshake": False,
+            "watch_url": watch_url,
+            "result": sanitize_json_tree(payload),
+        }), resp.status_code
+    except Exception as exc:
+        return jsonify({
+            "ok": False,
+            "brand": "Learnix With Sk",
+            "platform": "pw",
+            "error": str(exc),
+        }), 502
 
 
 @app.get("/api/batches/<platform_key>")
@@ -377,11 +637,37 @@ def get_course_detail(platform_key, course_id):
         thumb = matched.get("image", "") if matched else ""
         desc_parts = [p for p in [target, schedule] if p]
         desc_html = "<br>".join(desc_parts) if desc_parts else "Batch overview loaded."
+
+        subjects = []
+        lectures = []
+        note = "PW batch overview loaded."
+        try:
+            detail_json = fetch_pw_batch_detail(course_id)
+            batch_data, subjects = parse_pw_subjects(detail_json)
+            if batch_data.get("batchName") or batch_data.get("name"):
+                title = batch_data.get("batchName") or batch_data.get("name")
+            if batch_data.get("batchImage"):
+                thumb = batch_data.get("batchImage")
+            if subjects:
+                first_slug = subjects[0].get("slug") or "physics-095174"
+                lectures = fetch_pw_topic_content(
+                    batch_id=course_id,
+                    subject_slug=first_slug,
+                    topic_id="all",
+                    content_type="videos",
+                    page="1",
+                )
+            note = "PW subjects and lectures fetched from BatchInfo & TopicInfo; /api/get-video-url requires player handshake."
+        except Exception as exc:
+            note = f"Fallback PW batch info shown ({exc})."
+
         return jsonify({
             "ok": True,
             "brand": "Learnix With Sk",
             "platform": "pw",
             "course_id": course_id,
+            "subjects": subjects,
+            "lectures": lectures,
             "overview": {
                 "data": [
                     {
@@ -400,8 +686,8 @@ def get_course_detail(platform_key, course_id):
                     }
                 ]
             },
-            "content": {"data": []},
-            "note": "PW portal uses Next.js client/session flow; batch cards and overview are shown without signup/shortener.",
+            "content": {"data": lectures},
+            "note": note,
         })
 
     base_url = get_base_url(platform_key)
