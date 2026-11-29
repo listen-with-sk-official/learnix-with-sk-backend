@@ -29,17 +29,6 @@ PLATFORM_SOURCES = {
 
 PW_EXTRACTED_BATCHES = [
     {
-        "course_id": "6a071d17f84ddfb496a59f76",
-        "title": "Udaan 2.0 2027 (Class 10th)",
-        "is_new": True,
-        "lang": "Hinglish",
-        "mrp": "1999.2",
-        "price": "FREE",
-        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/721e3c3a-3d81-4ad4-ade3-2ca8d13888c2.png",
-        "target": "For Class 10th CBSE Students",
-        "schedule": "Starts: 07 Jun 2026 • Ends: 31 Mar 2027",
-    },
-    {
         "course_id": "6a5f6e0daefa796e272bc2ed",
         "title": "Vidyapeeth 14-YA601NA 2026",
         "is_new": True,
@@ -48,7 +37,161 @@ PW_EXTRACTED_BATCHES = [
         "price": "FREE",
         "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/5ac87f80-b72f-4864-bcee-54ad5661838f.PNG",
         "target": "Target for NEET 2027",
-        "schedule": "Starts: 02 Aug 2026 • Ends: 30 Jun 2027",
+        "schedule": "Starts: 2026-08-02 • Ends: 2027-06-30",
+    },
+    {
+        "course_id": "6a49e912d83490462d5564a5",
+        "title": "Vidyapeeth 14-YA601MA 2026",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "0",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/4cd6169f-7304-4a02-8775-fcd1ebc606ef.PNG",
+        "target": "Target for NEET 2027",
+        "schedule": "Starts: 2026-08-09 • Ends: 2027-06-30",
+    },
+    {
+        "course_id": "698dab7b4ff4e993979698c0",
+        "title": "Vidyapeeth 1B-AN201WA 2026",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "0",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/2cd65bf4-d0cd-4003-9e5b-c69708240374.PNG",
+        "target": "Target for NEET 2028",
+        "schedule": "Starts: 2026-03-27 • Ends: 2028-06-30",
+    },
+    {
+        "course_id": "6a071d17f84ddfb496a59f76",
+        "title": "Udaan 2.0 2027 (Class 10th)",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "1999.2",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/721e3c3a-3d81-4ad4-ade3-2ca8d13888c2.png",
+        "target": "For Class 10th CBSE Students",
+        "schedule": "Starts: 2026-06-07 • Ends: 2027-03-31",
+    },
+    {
+        "course_id": "68830b367cf3fbf646137f5e",
+        "title": "Parakram 2.0 GATE 2026 Batch F (Hinglish) - Electronics",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "7200",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/f90be027-b136-41f7-9abb-f33dc78e50f5.png",
+        "target": "For GATE Aspirants",
+        "schedule": "Starts: 2025-08-19 • Ends: 2026-04-07",
+    },
+    {
+        "course_id": "69f5d24b8fe8d417cc207bca",
+        "title": "UPSSSC PET Foundation 2.0 Batch",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "499",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/e7f702aa-1532-4303-b944-43b13fc04934.png",
+        "target": "UPSSSC PET Foundation 2.0",
+        "schedule": "Starts: 2026-05-17 • Ends: 2027-03-31",
+    },
+    {
+        "course_id": "6ab212a030ab0a409214c298",
+        "title": "UP Practical 30 Class 10th Hindi Medium",
+        "is_new": True,
+        "lang": "Hindi",
+        "mrp": "200",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/295bc65f-13a6-4360-9076-0d7080ba099d.png",
+        "target": "For Class 10th",
+        "schedule": "Starts: 2026-11-01 • Ends: 2027-03-31",
+    },
+    {
+        "course_id": "6690bdbcd9637c00187bb139",
+        "title": "BSC Nursing (UG 2025) 2nd year Batch",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "1599.2",
+        "price": "FREE",
+        "image": "https://d2bps9p1kiy4ka.cloudfront.net/5eb393ee95fab7468a79d189/ed8587e1-7b54-4968-9288-d4d58fe187df.png",
+        "target": "Targeted Batch for BSC 2nd year Aspirants",
+        "schedule": "Starts: 2024-09-19 • Ends: 2025-12-31",
+    },
+    {
+        "course_id": "6a6c68706e6c82f15c99336e",
+        "title": "Excel & SQL for Beginners (Free)",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "0",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/84ee1895-c455-40a3-bde9-8167102d04b1.png",
+        "target": "Only counselling is free for this batch",
+        "schedule": "Starts: 2026-10-22 • Ends: 2027-06-04",
+    },
+    {
+        "course_id": "67a0646b69a8ef93f9104cfa",
+        "title": "Bihar Para Medical PMM Course Group 2025 Batch",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "499.2",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/9220de0c-d31d-4214-a49f-4a6e18b3c85f.png",
+        "target": "Bihar Para Medical PMM Course Group 2025 Batch",
+        "schedule": "Starts: 2025-02-23 • Ends: 2025-12-31",
+    },
+    {
+        "course_id": "67e910130a0670f206be7d19",
+        "title": "Pathshala LN21EA 2025",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "0",
+        "price": "FREE",
+        "image": "https://d2bps9p1kiy4ka.cloudfront.net/5eb393ee95fab7468a79d189/0d7bcefb-f5df-4d06-a089-268abc57470d.png",
+        "target": "Target for NEET 2026",
+        "schedule": "Starts: 2025-04-13 • Ends: 2026-07-31",
+    },
+    {
+        "course_id": "67ec1ad2c43fd6bbf02a36b2",
+        "title": "Pathshala P50-LN21EA 2025",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "0",
+        "price": "FREE",
+        "image": "https://d2bps9p1kiy4ka.cloudfront.net/5eb393ee95fab7468a79d189/abcb5397-d5b2-4edd-ada0-9dc2f98c0114.png",
+        "target": "Target for NEET 2026",
+        "schedule": "Starts: 2025-04-13 • Ends: 2026-07-31",
+    },
+    {
+        "course_id": "6a225f8d09a6281fe46e4839",
+        "title": "Special Interaction Session (Lakshya MHTCET 2.0 2027)",
+        "is_new": True,
+        "lang": "Bilingual",
+        "mrp": "0",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/b97b7631-42d3-44e8-8eb1-021e226a4dac.png",
+        "target": "Targeted Batch for 12th MHT-CET Student",
+        "schedule": "Starts: 2026-06-11 • Ends: 2027-05-31",
+    },
+    {
+        "course_id": "67e66b665339f7847c214b2f",
+        "title": "Spark 2026 (Class 6th)",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "4000.2",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/a42f3ecc-65d7-4fb8-ba65-3bdbaebae19a.png",
+        "target": "Targeted Batch for Class 6th",
+        "schedule": "Starts: 2025-06-22 • Ends: 2026-07-15",
+    },
+    {
+        "course_id": "6956276c968e8d4b23448070",
+        "title": "Spark 2027 (Class 6th) ICSE",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "4200",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/1a942e71-d46a-4811-907e-713223bf7172.png",
+        "target": "Targeted Batch for Class 6th",
+        "schedule": "Starts: 2026-04-19 • Ends: 2027-03-31",
     },
 ]
 
@@ -508,32 +651,44 @@ def get_batches(platform_key):
     if platform_key == "pw":
         search_q = (request.args.get("search") or "").strip()
         page_q = (request.args.get("page") or "1").strip()
+        debug_q = (request.args.get("debug") or "").strip() == "1"
+        live_err = None
+
         try:
             live_batches, pagination = fetch_pw_batches_live(search_query=search_q, page=page_q)
             if live_batches:
-                return jsonify({
+                out = {
                     "ok": True,
                     "brand": "Learnix With Sk",
                     "platform": "pw",
+                    "source": "live",
                     "count": len(live_batches),
                     "pagination": pagination,
                     "batches": live_batches,
-                })
-        except Exception:
-            pass
+                }
+                if debug_q:
+                    out["debug"] = {"live_count": len(live_batches), "error": None}
+                return jsonify(out)
+            live_err = "Live /api/AllBatches returned empty list"
+        except Exception as exc:
+            live_err = str(exc)
 
         fallback = PW_EXTRACTED_BATCHES
         if search_q:
             q_low = search_q.lower()
             fallback = [b for b in fallback if q_low in b.get("title", "").lower()]
-        return jsonify({
+        out = {
             "ok": True,
             "brand": "Learnix With Sk",
             "platform": "pw",
+            "source": "extracted_fallback",
             "count": len(fallback),
             "pagination": {"currentPage": 1, "totalPages": 1, "totalItems": len(fallback)},
             "batches": fallback,
-        })
+        }
+        if debug_q:
+            out["debug"] = {"live_count": 0, "error": live_err}
+        return jsonify(out)
 
     base_url = get_base_url(platform_key)
     if not base_url:
