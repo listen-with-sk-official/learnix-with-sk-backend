@@ -1,6 +1,6 @@
 import re
 from html import unescape
-from urllib.parse import urljoin
+from urllib.parse import parse_qs, unquote, urljoin, urlparse
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 import requests
@@ -25,6 +25,174 @@ PLATFORM_SOURCES = {
     "pw": "https://physicswallah.studybeepro.in",
     "sachin-academy": "https://studybeepro.site/sachinacademy",
 }
+
+PW_EXTRACTED_BATCHES = [
+    {
+        "course_id": "69cdf7920b1dda3ad04e6faa",
+        "title": "Vidyapeeth 48-AJ201MA 2026",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "0",
+        "price": "FREE",
+        "image": "https://d2bps9p1kiy4ka.cloudfront.net/5eb393ee95fab7468a79d189/e027cb72-02d4-4b8f-b6d4-e9428e54b92e.PNG",
+        "target": "Target for JEE Mains/ Advance 2028",
+        "schedule": "Starts: 13 Apr 2026 • Ends: 30 Jun 2028",
+    },
+    {
+        "course_id": "pw-cs-sarv-june-2027-m2",
+        "title": "CS Executive Sarv June 2027 Module 2",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "5000",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/31d4fdad-b2a2-49a2-9e8e-e7a6f184a5f8.png",
+        "target": "Targeted Batch for Cs Executive Jun 2027/ Dec 2027 Aspirants",
+        "schedule": "Starts: 12 Oct 2026 • Ends: 30 Jun 2027",
+    },
+    {
+        "course_id": "pw-cs-sarv-infinity-june-2027-m2",
+        "title": "CS Executive Sarv Infinity June 2027 Module 2",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "7500",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/9e497663-cc71-4767-b4c2-502dd0a3b86c.png",
+        "target": "Targeted Batch for Cs Executive Jun 2027/ Dec 2027 Aspirants",
+        "schedule": "Starts: 12 Oct 2026 • Ends: 30 Jun 2027",
+    },
+    {
+        "course_id": "pw-cs-sarv-2-june-2027-m2",
+        "title": "CS Executive Sarv 2.0 June 2027 Module 2",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "4500",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/901dcb95-7b84-4234-a9a5-6e7bd3167d7f.png",
+        "target": "Targeted Batch for CS Executive June 27 Aspirants",
+        "schedule": "Starts: 25 Nov 2026 • Ends: 30 Jun 2027",
+    },
+    {
+        "course_id": "pw-udaan-2-2027-10th",
+        "title": "Udaan 2.0 2027 (Class 10th)",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "1999",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/721e3c3a-3d81-4ad4-ade3-2ca8d13888c2.png",
+        "target": "For Class 10th CBSE Students",
+        "schedule": "Starts: 08 Jun 2026 • Ends: 31 Mar 2027",
+    },
+    {
+        "course_id": "pw-vidyapeeth-13-ln203ma-2024",
+        "title": "Vidyapeeth 13-LN203MA 2024",
+        "is_new": True,
+        "lang": "Bilingual",
+        "mrp": "0",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/5610a3da-e563-4dbe-a6a3-b3b03a0ce2ad.png",
+        "target": "Target for NEET 2025",
+        "schedule": "Starts: 02 Apr 2024 • Ends: 31 Jul 2026",
+    },
+    {
+        "course_id": "pw-vidyapeeth-44-an102ms-2027",
+        "title": "Vidyapeeth 44-AN102MS 2027",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "0",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/cdd2fa32-7eea-49c2-a7d8-13da352c12d3.PNG",
+        "target": "Target for NEET 2029",
+        "schedule": "Starts: 30 Nov 2026 • Ends: 30 Jun 2029",
+    },
+    {
+        "course_id": "pw-fundamentals-gen-ai",
+        "title": "Fundamentals Of Gen AI",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "0",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/8cb36160-189f-4f65-b6aa-b50a29ae4232.png",
+        "target": "Basics_ON_3_July_26",
+        "schedule": "Starts: 03 Jul 2026 • Ends: 31 Dec 2026",
+    },
+    {
+        "course_id": "pw-vidyapeeth-48-aj301na-2026",
+        "title": "Vidyapeeth 48-AJ301NA 2026",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "0",
+        "price": "FREE",
+        "image": "https://d2bps9p1kiy4ka.cloudfront.net/5eb393ee95fab7468a79d189/352f831b-a4bc-402a-b04b-62330993dc99.PNG",
+        "target": "Target for JEE Mains/ Advance 2028",
+        "schedule": "Starts: 11 May 2026 • Ends: 30 Jun 2028",
+    },
+    {
+        "course_id": "pw-pathshala-an21md-2026",
+        "title": "Pathshala AN21MD 2026",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "0",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/64e42b63-1d53-469a-8cfd-cbd265c64982.png",
+        "target": "Target for NEET 2028",
+        "schedule": "Starts: 01 Jun 2026 • Ends: 30 Jun 2028",
+    },
+    {
+        "course_id": "pw-vidyapeeth-20-ya601eh-2026-merged",
+        "title": "Vidyapeeth 20-YA601EH 2026 (Merged)",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "0",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/6c797111-d7d6-4155-aa57-7e2268691371.PNG",
+        "target": "Target for NEET 2027",
+        "schedule": "Starts: 13 Jul 2026 • Ends: 30 Jun 2027",
+    },
+    {
+        "course_id": "pw-vidyapeeth-20-ya602eh-2026",
+        "title": "Vidyapeeth 20-YA602EH 2026",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "0",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/c8f521f6-0451-49f9-8838-d1f5a388e1b9.PNG",
+        "target": "Target for NEET 2027",
+        "schedule": "Starts: 08 Jun 2026 • Ends: 30 Jun 2027",
+    },
+    {
+        "course_id": "pw-vidyapeeth-91-aj201ea-2026",
+        "title": "Vidyapeeth 91-AJ201EA 2026",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "0",
+        "price": "FREE",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/bae1419e-0016-484e-ba78-ed1ffebe8922.png",
+        "target": "Target for JEE Mains/ Advance 2028",
+        "schedule": "Starts: 21 Apr 2026 • Ends: 30 Jun 2028",
+    },
+    {
+        "course_id": "pw-study-championship",
+        "title": "PW STUDY CHAMPIONSHIP",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "0",
+        "price": "FREE",
+        "image": "https://d2bps9p1kiy4ka.cloudfront.net/5eb393ee95fab7468a79d189/d3df0305-b10b-4a1e-8e5b-8a293a606626.png",
+        "target": "class 9th and class 10th",
+        "schedule": "Starts: 16 Jul 2023 • Ends: 30 Sep 2023",
+    },
+    {
+        "course_id": "pw-vidyapeeth-yn39eb-b",
+        "title": "Vidyapeeth YN39EB(B)",
+        "is_new": True,
+        "lang": "Hinglish",
+        "mrp": "3385",
+        "price": "FREE",
+        "image": "https://d2bps9p1kiy4ka.cloudfront.net/5eb393ee95fab7468a79d189/9b3eef5c-c15b-4c26-8222-259d186ebbbf.png",
+        "target": "Batch Details",
+        "schedule": "Starts: 16 Aug 2022 • Ends: 09 Jul 2023",
+    },
+]
 
 
 def make_headers(base_url: str, course_id: str = ""):
@@ -71,6 +239,7 @@ def home():
             "batches": "/api/batches/<platform_key>",
             "course": "/api/course/<platform_key>/<course_id>?tab_id=118&folder_id=0&page=1&limit=100",
             "media": "/api/media/<platform_key>?course_id=<id>&content_id=<id>",
+            "pw_parse_watch": "/api/pw/parse-watch?url=<watch_url>",
             "test_instructions": "/api/test/<platform_key>/instructions?test_id=<id>&attempt_mode=practice",
             "test_data": "/api/test/<platform_key>/data?test_id=<id>&attempt_mode=practice",
             "test_submit": "POST /api/test/<platform_key>/submit",
@@ -80,8 +249,62 @@ def home():
     })
 
 
+@app.get("/api/pw/parse-watch")
+def parse_pw_watch():
+    raw_input = (request.args.get("url") or "").strip()
+    if not raw_input:
+        return jsonify({
+            "ok": False,
+            "brand": "Learnix With Sk",
+            "error": "url query parameter is required",
+        }), 400
+
+    parsed = urlparse(raw_input)
+    query_str = parsed.query if parsed.query else raw_input.lstrip("?")
+    qs = parse_qs(query_str, keep_blank_values=True)
+
+    def first_val(*keys):
+        for k in keys:
+            if k in qs and qs[k]:
+                return unquote(qs[k][0]).strip()
+        return ""
+
+    batch_id = first_val("batchId", "batch_id", "courseId", "course_id")
+    subject_id = first_val("SubjectId", "subjectId", "subject_id")
+    child_id = first_val("ChildId", "childId", "child_id", "contentId", "content_id")
+    stream_type = first_val("Type", "type")
+    video_url = first_val("VideoUrl", "videoUrl", "video_url", "url")
+    is_locked = first_val("isLocked", "is_locked").lower()
+    topic_id = first_val("topicId", "topic_id")
+
+    is_dash = video_url.lower().endswith(".mpd") or "master.mpd" in video_url.lower()
+
+    return jsonify({
+        "ok": True,
+        "brand": "Learnix With Sk",
+        "platform": "pw",
+        "batch_id": batch_id,
+        "subject_id": subject_id,
+        "child_id": child_id,
+        "type": stream_type,
+        "topic_id": topic_id,
+        "is_locked": is_locked == "true",
+        "video_url": video_url,
+        "is_dash_mpd": is_dash,
+    })
+
+
 @app.get("/api/batches/<platform_key>")
 def get_batches(platform_key):
+    if platform_key == "pw":
+        return jsonify({
+            "ok": True,
+            "brand": "Learnix With Sk",
+            "platform": "pw",
+            "count": len(PW_EXTRACTED_BATCHES),
+            "batches": PW_EXTRACTED_BATCHES,
+        })
+
     base_url = get_base_url(platform_key)
     if not base_url:
         return jsonify({"ok": False, "brand": "Learnix With Sk", "error": "Unknown platform"}), 404
@@ -146,6 +369,41 @@ def get_batches(platform_key):
 
 @app.get("/api/course/<platform_key>/<course_id>")
 def get_course_detail(platform_key, course_id):
+    if platform_key == "pw":
+        matched = next((b for b in PW_EXTRACTED_BATCHES if b["course_id"] == course_id), None)
+        title = matched["title"] if matched else "PW Batch"
+        target = matched.get("target", "") if matched else ""
+        schedule = matched.get("schedule", "") if matched else ""
+        thumb = matched.get("image", "") if matched else ""
+        desc_parts = [p for p in [target, schedule] if p]
+        desc_html = "<br>".join(desc_parts) if desc_parts else "Batch overview loaded."
+        return jsonify({
+            "ok": True,
+            "brand": "Learnix With Sk",
+            "platform": "pw",
+            "course_id": course_id,
+            "overview": {
+                "data": [
+                    {
+                        "data": [
+                            {
+                                "layout_type": "details",
+                                "layout_data": [
+                                    {
+                                        "title": title,
+                                        "thumbnail": thumb,
+                                        "description": desc_html,
+                                    }
+                                ],
+                            }
+                        ]
+                    }
+                ]
+            },
+            "content": {"data": []},
+            "note": "PW portal uses Next.js client/session flow; batch cards and overview are shown without signup/shortener.",
+        })
+
     base_url = get_base_url(platform_key)
     if not base_url:
         return jsonify({"ok": False, "brand": "Learnix With Sk", "error": "Unknown platform"}), 404
