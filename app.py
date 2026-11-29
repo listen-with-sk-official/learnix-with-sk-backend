@@ -50,149 +50,6 @@ PW_EXTRACTED_BATCHES = [
         "target": "Target for JEE Mains/ Advance 2028",
         "schedule": "Starts: 13 Apr 2026 • Ends: 30 Jun 2028",
     },
-    {
-        "course_id": "pw-cs-sarv-june-2027-m2",
-        "title": "CS Executive Sarv June 2027 Module 2",
-        "is_new": True,
-        "lang": "Hinglish",
-        "mrp": "5000",
-        "price": "FREE",
-        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/31d4fdad-b2a2-49a2-9e8e-e7a6f184a5f8.png",
-        "target": "Targeted Batch for Cs Executive Jun 2027/ Dec 2027 Aspirants",
-        "schedule": "Starts: 12 Oct 2026 • Ends: 30 Jun 2027",
-    },
-    {
-        "course_id": "pw-cs-sarv-infinity-june-2027-m2",
-        "title": "CS Executive Sarv Infinity June 2027 Module 2",
-        "is_new": True,
-        "lang": "Hinglish",
-        "mrp": "7500",
-        "price": "FREE",
-        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/9e497663-cc71-4767-b4c2-502dd0a3b86c.png",
-        "target": "Targeted Batch for Cs Executive Jun 2027/ Dec 2027 Aspirants",
-        "schedule": "Starts: 12 Oct 2026 • Ends: 30 Jun 2027",
-    },
-    {
-        "course_id": "pw-cs-sarv-2-june-2027-m2",
-        "title": "CS Executive Sarv 2.0 June 2027 Module 2",
-        "is_new": True,
-        "lang": "Hinglish",
-        "mrp": "4500",
-        "price": "FREE",
-        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/901dcb95-7b84-4234-a9a5-6e7bd3167d7f.png",
-        "target": "Targeted Batch for CS Executive June 27 Aspirants",
-        "schedule": "Starts: 25 Nov 2026 • Ends: 30 Jun 2027",
-    },
-    {
-        "course_id": "pw-vidyapeeth-13-ln203ma-2024",
-        "title": "Vidyapeeth 13-LN203MA 2024",
-        "is_new": True,
-        "lang": "Bilingual",
-        "mrp": "0",
-        "price": "FREE",
-        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/5610a3da-e563-4dbe-a6a3-b3b03a0ce2ad.png",
-        "target": "Target for NEET 2025",
-        "schedule": "Starts: 02 Apr 2024 • Ends: 31 Jul 2026",
-    },
-    {
-        "course_id": "pw-vidyapeeth-44-an102ms-2027",
-        "title": "Vidyapeeth 44-AN102MS 2027",
-        "is_new": True,
-        "lang": "Hinglish",
-        "mrp": "0",
-        "price": "FREE",
-        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/cdd2fa32-7eea-49c2-a7d8-13da352c12d3.PNG",
-        "target": "Target for NEET 2029",
-        "schedule": "Starts: 30 Nov 2026 • Ends: 30 Jun 2029",
-    },
-    {
-        "course_id": "pw-fundamentals-gen-ai",
-        "title": "Fundamentals Of Gen AI",
-        "is_new": True,
-        "lang": "Hinglish",
-        "mrp": "0",
-        "price": "FREE",
-        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/8cb36160-189f-4f65-b6aa-b50a29ae4232.png",
-        "target": "Basics_ON_3_July_26",
-        "schedule": "Starts: 03 Jul 2026 • Ends: 31 Dec 2026",
-    },
-    {
-        "course_id": "pw-vidyapeeth-48-aj301na-2026",
-        "title": "Vidyapeeth 48-AJ301NA 2026",
-        "is_new": True,
-        "lang": "Hinglish",
-        "mrp": "0",
-        "price": "FREE",
-        "image": "https://d2bps9p1kiy4ka.cloudfront.net/5eb393ee95fab7468a79d189/352f831b-a4bc-402a-b04b-62330993dc99.PNG",
-        "target": "Target for JEE Mains/ Advance 2028",
-        "schedule": "Starts: 11 May 2026 • Ends: 30 Jun 2028",
-    },
-    {
-        "course_id": "pw-pathshala-an21md-2026",
-        "title": "Pathshala AN21MD 2026",
-        "is_new": True,
-        "lang": "Hinglish",
-        "mrp": "0",
-        "price": "FREE",
-        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/64e42b63-1d53-469a-8cfd-cbd265c64982.png",
-        "target": "Target for NEET 2028",
-        "schedule": "Starts: 01 Jun 2026 • Ends: 30 Jun 2028",
-    },
-    {
-        "course_id": "pw-vidyapeeth-20-ya601eh-2026-merged",
-        "title": "Vidyapeeth 20-YA601EH 2026 (Merged)",
-        "is_new": True,
-        "lang": "Hinglish",
-        "mrp": "0",
-        "price": "FREE",
-        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/6c797111-d7d6-4155-aa57-7e2268691371.PNG",
-        "target": "Target for NEET 2027",
-        "schedule": "Starts: 13 Jul 2026 • Ends: 30 Jun 2027",
-    },
-    {
-        "course_id": "pw-vidyapeeth-20-ya602eh-2026",
-        "title": "Vidyapeeth 20-YA602EH 2026",
-        "is_new": True,
-        "lang": "Hinglish",
-        "mrp": "0",
-        "price": "FREE",
-        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/c8f521f6-0451-49f9-8838-d1f5a388e1b9.PNG",
-        "target": "Target for NEET 2027",
-        "schedule": "Starts: 08 Jun 2026 • Ends: 30 Jun 2027",
-    },
-    {
-        "course_id": "pw-vidyapeeth-91-aj201ea-2026",
-        "title": "Vidyapeeth 91-AJ201EA 2026",
-        "is_new": True,
-        "lang": "Hinglish",
-        "mrp": "0",
-        "price": "FREE",
-        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/bae1419e-0016-484e-ba78-ed1ffebe8922.png",
-        "target": "Target for JEE Mains/ Advance 2028",
-        "schedule": "Starts: 21 Apr 2026 • Ends: 30 Jun 2028",
-    },
-    {
-        "course_id": "pw-study-championship",
-        "title": "PW STUDY CHAMPIONSHIP",
-        "is_new": True,
-        "lang": "Hinglish",
-        "mrp": "0",
-        "price": "FREE",
-        "image": "https://d2bps9p1kiy4ka.cloudfront.net/5eb393ee95fab7468a79d189/d3df0305-b10b-4a1e-8e5b-8a293a606626.png",
-        "target": "class 9th and class 10th",
-        "schedule": "Starts: 16 Jul 2023 • Ends: 30 Sep 2023",
-    },
-    {
-        "course_id": "pw-vidyapeeth-yn39eb-b",
-        "title": "Vidyapeeth YN39EB(B)",
-        "is_new": True,
-        "lang": "Hinglish",
-        "mrp": "3385",
-        "price": "FREE",
-        "image": "https://d2bps9p1kiy4ka.cloudfront.net/5eb393ee95fab7468a79d189/9b3eef5c-c15b-4c26-8222-259d186ebbbf.png",
-        "target": "Batch Details",
-        "schedule": "Starts: 16 Aug 2022 • Ends: 09 Jul 2023",
-    },
 ]
 
 PW_COOKIE = os.getenv("PW_COOKIE", "").strip()
@@ -236,6 +93,8 @@ def get_base_url(platform_key: str):
 
 
 def build_pw_asset_url(asset):
+    if isinstance(asset, str):
+        return asset.strip()
     if not isinstance(asset, dict):
         return ""
     base = (asset.get("baseUrl") or "").strip()
@@ -245,6 +104,78 @@ def build_pw_asset_url(asset):
     if not key:
         return base
     return f"{base.rstrip('/')}/{key.lstrip('/')}"
+
+
+def fetch_pw_batches_live(search_query: str = "", page: str = "1"):
+    pw_base = PLATFORM_SOURCES["pw"].rstrip("/")
+    headers = make_headers(pw_base)
+    headers["Referer"] = f"{pw_base}/study/batches"
+
+    if search_query:
+        url = f"{pw_base}/api/searchBatch"
+        params = {"name": search_query, "page": page}
+    else:
+        url = f"{pw_base}/api/AllBatches"
+        params = {"page": page}
+
+    resp = requests.get(url, params=params, headers=headers, timeout=15)
+    resp.raise_for_status()
+    payload = resp.json()
+
+    raw_list = []
+    if isinstance(payload, dict):
+        for key in ("data", "batches", "results", "items"):
+            val = payload.get(key)
+            if isinstance(val, list):
+                raw_list = val
+                break
+            if isinstance(val, dict):
+                for sub_key in ("data", "batches", "items", "list"):
+                    if isinstance(val.get(sub_key), list):
+                        raw_list = val[sub_key]
+                        break
+                if raw_list:
+                    break
+    elif isinstance(payload, list):
+        raw_list = payload
+
+    out = []
+    for idx, item in enumerate(raw_list):
+        if not isinstance(item, dict):
+            continue
+        batch_id = str(
+            item.get("batchId")
+            or item.get("_id")
+            or item.get("course_id")
+            or item.get("id")
+            or ""
+        ).strip()
+        if not batch_id:
+            continue
+
+        title = clean_txt(
+            item.get("batchName")
+            or item.get("name")
+            or item.get("title")
+            or f"PW Batch {idx + 1}"
+        )
+        img = (
+            str(item.get("batchImage") or item.get("image") or item.get("thumbnail") or "").strip()
+            or build_pw_asset_url(item.get("previewImage"))
+        )
+        out.append({
+            "course_id": batch_id,
+            "title": title,
+            "is_new": True,
+            "lang": clean_txt(item.get("language") or item.get("lang") or "Hinglish"),
+            "mrp": str(item.get("batchPrice") or item.get("mrp") or "0"),
+            "price": str(item.get("BatchType") or item.get("price") or "FREE"),
+            "image": img,
+            "target": clean_txt(item.get("byName") or item.get("target") or ""),
+            "schedule": "",
+        })
+
+    return out
 
 
 def fetch_pw_batch_detail(batch_id: str):
@@ -300,11 +231,19 @@ def parse_pw_subjects(batch_detail_json: dict):
     return data if isinstance(data, dict) else {}, subjects
 
 
-def fetch_pw_topic_content(batch_id: str, subject_slug: str, topic_id: str = "all", content_type: str = "videos", page: str = "1"):
+def fetch_pw_topic_content(
+    batch_id: str,
+    subject_slug: str,
+    topic_id: str = "all",
+    content_type: str = "videos",
+    page: str = "1",
+):
     pw_base = PLATFORM_SOURCES["pw"].rstrip("/")
     url = f"{pw_base}/api/TopicInfo"
     headers = make_headers(pw_base)
-    headers["Referer"] = f"{pw_base}/study/batches/{batch_id}/subjects/{subject_slug}/subject-topics/{topic_id}"
+    headers["Referer"] = (
+        f"{pw_base}/study/batches/{batch_id}/subjects/{subject_slug}/subject-topics/{topic_id}"
+    )
     resp = requests.get(
         url,
         params={
@@ -428,15 +367,30 @@ def get_pw_subjects(batch_id):
             "count": len(subjects),
             "subjects": subjects,
         })
-    except Exception as exc:
+    except requests.HTTPError as exc:
+        code = exc.response.status_code if exc.response is not None else 400
+        msg = (
+            "Is batch ka data abhi available nahi hai."
+            if code == 400
+            else "PW batch details abhi load nahi ho pa rahi hain."
+        )
         return jsonify({
             "ok": False,
             "brand": "Learnix With Sk",
             "platform": "pw",
             "batch_id": batch_id,
-            "error": str(exc),
+            "error": msg,
             "subjects": [],
-        }), 502
+        }), 200
+    except Exception:
+        return jsonify({
+            "ok": False,
+            "brand": "Learnix With Sk",
+            "platform": "pw",
+            "batch_id": batch_id,
+            "error": "Is batch ka data abhi available nahi hai.",
+            "subjects": [],
+        }), 200
 
 
 @app.get("/api/pw/lectures")
@@ -474,14 +428,14 @@ def get_pw_lectures():
             "count": len(lectures),
             "lectures": lectures,
         })
-    except Exception as exc:
+    except Exception:
         return jsonify({
             "ok": False,
             "brand": "Learnix With Sk",
             "platform": "pw",
-            "error": str(exc),
+            "error": "Is subject ke lectures abhi available nahi hain.",
             "lectures": [],
-        }), 502
+        }), 200
 
 
 @app.get("/api/pw/video-url")
@@ -557,12 +511,31 @@ def get_pw_video_url():
 @app.get("/api/batches/<platform_key>")
 def get_batches(platform_key):
     if platform_key == "pw":
+        search_q = (request.args.get("search") or "").strip()
+        page_q = (request.args.get("page") or "1").strip()
+        try:
+            live_batches = fetch_pw_batches_live(search_query=search_q, page=page_q)
+            if live_batches:
+                return jsonify({
+                    "ok": True,
+                    "brand": "Learnix With Sk",
+                    "platform": "pw",
+                    "count": len(live_batches),
+                    "batches": live_batches,
+                })
+        except Exception:
+            pass
+
+        fallback = PW_EXTRACTED_BATCHES
+        if search_q:
+            q_low = search_q.lower()
+            fallback = [b for b in fallback if q_low in b.get("title", "").lower()]
         return jsonify({
             "ok": True,
             "brand": "Learnix With Sk",
             "platform": "pw",
-            "count": len(PW_EXTRACTED_BATCHES),
-            "batches": PW_EXTRACTED_BATCHES,
+            "count": len(fallback),
+            "batches": fallback,
         })
 
     base_url = get_base_url(platform_key)
@@ -657,9 +630,9 @@ def get_course_detail(platform_key, course_id):
                     content_type="videos",
                     page="1",
                 )
-            note = "PW subjects and lectures fetched from BatchInfo & TopicInfo; /api/get-video-url requires player handshake."
-        except Exception as exc:
-            note = f"Fallback PW batch info shown ({exc})."
+            note = "PW subjects and lectures fetched from BatchInfo & TopicInfo."
+        except Exception:
+            note = "Is batch ka data abhi available nahi hai."
 
         return jsonify({
             "ok": True,
