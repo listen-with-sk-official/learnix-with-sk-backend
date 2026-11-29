@@ -33,22 +33,22 @@ PW_EXTRACTED_BATCHES = [
         "title": "Udaan 2.0 2027 (Class 10th)",
         "is_new": True,
         "lang": "Hinglish",
-        "mrp": "1999",
+        "mrp": "1999.2",
         "price": "FREE",
         "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/721e3c3a-3d81-4ad4-ade3-2ca8d13888c2.png",
         "target": "For Class 10th CBSE Students",
         "schedule": "Starts: 07 Jun 2026 • Ends: 31 Mar 2027",
     },
     {
-        "course_id": "69cdf7920b1dda3ad04e6faa",
-        "title": "Vidyapeeth 48-AJ201MA 2026",
+        "course_id": "6a5f6e0daefa796e272bc2ed",
+        "title": "Vidyapeeth 14-YA601NA 2026",
         "is_new": True,
         "lang": "Hinglish",
         "mrp": "0",
         "price": "FREE",
-        "image": "https://d2bps9p1kiy4ka.cloudfront.net/5eb393ee95fab7468a79d189/e027cb72-02d4-4b8f-b6d4-e9428e54b92e.PNG",
-        "target": "Target for JEE Mains/ Advance 2028",
-        "schedule": "Starts: 13 Apr 2026 • Ends: 30 Jun 2028",
+        "image": "https://static.pw.live/5eb393ee95fab7468a79d189/ADMIN/5ac87f80-b72f-4864-bcee-54ad5661838f.PNG",
+        "target": "Target for NEET 2027",
+        "schedule": "Starts: 02 Aug 2026 • Ends: 30 Jun 2027",
     },
 ]
 
@@ -122,22 +122,9 @@ def fetch_pw_batches_live(search_query: str = "", page: str = "1"):
     resp.raise_for_status()
     payload = resp.json()
 
-    raw_list = []
-    if isinstance(payload, dict):
-        for key in ("data", "batches", "results", "items"):
-            val = payload.get(key)
-            if isinstance(val, list):
-                raw_list = val
-                break
-            if isinstance(val, dict):
-                for sub_key in ("data", "batches", "items", "list"):
-                    if isinstance(val.get(sub_key), list):
-                        raw_list = val[sub_key]
-                        break
-                if raw_list:
-                    break
-    elif isinstance(payload, list):
-        raw_list = payload
+    raw_list = payload.get("data") if isinstance(payload, dict) else payload
+    if not isinstance(raw_list, list):
+        raw_list = []
 
     out = []
     for idx, item in enumerate(raw_list):
@@ -147,7 +134,6 @@ def fetch_pw_batches_live(search_query: str = "", page: str = "1"):
             item.get("batchId")
             or item.get("_id")
             or item.get("course_id")
-            or item.get("id")
             or ""
         ).strip()
         if not batch_id:
@@ -163,19 +149,28 @@ def fetch_pw_batches_live(search_query: str = "", page: str = "1"):
             str(item.get("batchImage") or item.get("image") or item.get("thumbnail") or "").strip()
             or build_pw_asset_url(item.get("previewImage"))
         )
+        start_d = str(item.get("startDate") or "")[:10]
+        end_d = str(item.get("endDate") or "")[:10]
+        schedule = f"Starts: {start_d} • Ends: {end_d}" if (start_d or end_d) else ""
+
         out.append({
             "course_id": batch_id,
             "title": title,
-            "is_new": True,
+            "is_new": bool(item.get("batchStatus", True)),
             "lang": clean_txt(item.get("language") or item.get("lang") or "Hinglish"),
-            "mrp": str(item.get("batchPrice") or item.get("mrp") or "0"),
-            "price": str(item.get("BatchType") or item.get("price") or "FREE"),
+            "mrp": str(item.get("batchPrice") if item.get("batchPrice") is not None else "0"),
+            "price": str(item.get("BatchType") or "FREE"),
             "image": img,
-            "target": clean_txt(item.get("byName") or item.get("target") or ""),
-            "schedule": "",
+            "target": clean_txt(item.get("byName") or ""),
+            "schedule": schedule,
         })
 
-    return out
+    pagination = {
+        "currentPage": payload.get("currentPage", int(page) if page.isdigit() else 1) if isinstance(payload, dict) else 1,
+        "totalPages": payload.get("totalPages", 1) if isinstance(payload, dict) else 1,
+        "totalItems": payload.get("totalItems", len(out)) if isinstance(payload, dict) else len(out),
+    }
+    return out, pagination
 
 
 def fetch_pw_batch_detail(batch_id: str):
@@ -514,13 +509,14 @@ def get_batches(platform_key):
         search_q = (request.args.get("search") or "").strip()
         page_q = (request.args.get("page") or "1").strip()
         try:
-            live_batches = fetch_pw_batches_live(search_query=search_q, page=page_q)
+            live_batches, pagination = fetch_pw_batches_live(search_query=search_q, page=page_q)
             if live_batches:
                 return jsonify({
                     "ok": True,
                     "brand": "Learnix With Sk",
                     "platform": "pw",
                     "count": len(live_batches),
+                    "pagination": pagination,
                     "batches": live_batches,
                 })
         except Exception:
@@ -535,6 +531,7 @@ def get_batches(platform_key):
             "brand": "Learnix With Sk",
             "platform": "pw",
             "count": len(fallback),
+            "pagination": {"currentPage": 1, "totalPages": 1, "totalItems": len(fallback)},
             "batches": fallback,
         })
 
