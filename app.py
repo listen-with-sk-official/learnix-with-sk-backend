@@ -216,7 +216,11 @@ def make_headers(base_url: str, course_id: str = "", token: str = "", userid: st
     if "physicswallah.studybeepro.in" in base_url and PW_COOKIE:
         headers["Cookie"] = PW_COOKIE
     if "studypanda.live" in base_url:
-        headers["Referer"] = f"{root}scienceandfun/batches"
+        headers["Referer"] = (
+            f"{root}scienceandfun/content?id={course_id}"
+            if course_id
+            else f"{root}scienceandfun/batches"
+        )
         eff_token = (token or STUDYPANDA_TOKEN).strip()
         eff_user = (userid or STUDYPANDA_USERID).strip()
         if eff_token:
@@ -358,13 +362,25 @@ def fetch_studypanda_sf_active_batches(token: str = "", userid: str = ""):
     return sanitize_json_tree(resp.json())
 
 
-def fetch_studypanda_sf_course(course_id: str, action: str = "video", video_id: str = "", folder_id: str = "", token: str = "", userid: str = ""):
+def fetch_studypanda_sf_course(
+    course_id: str,
+    action: str = "folder",
+    video_id: str = "",
+    parent_id: str = "",
+    start: str = "0",
+    token: str = "",
+    userid: str = "",
+):
     sp_base = PLATFORM_SOURCES["studypanda-sf"].rstrip("/")
     params = {"action": action, "course_id": str(course_id)}
+    if action == "folder":
+        params["parent_id"] = str(parent_id if parent_id != "" else "-1")
+        params["start"] = str(start if start != "" else "0")
+    else:
+        if parent_id != "":
+            params["parent_id"] = str(parent_id)
     if video_id:
         params["video_id"] = str(video_id)
-    if folder_id:
-        params["folder_id"] = str(folder_id)
     if token:
         params["token"] = token
     if userid:
@@ -614,7 +630,7 @@ def home():
             "sf_video_details": "POST /api/sf/video-details",
             "studypanda_sf_check_session": "/api/studypanda/sf/check-session?token=<jwt>&userid=<id>",
             "studypanda_sf_batches": "/api/studypanda/sf/batches",
-            "studypanda_sf_course": "/api/studypanda/sf/course?course_id=<id>&video_id=<id>&action=video",
+            "studypanda_sf_course": "/api/studypanda/sf/course?course_id=<id>&parent_id=-1&action=folder",
             "studypanda_sf_video": "/api/studypanda/sf/video?url=<encoded_or_wrapped_url>",
             "pw_subjects": "/api/pw/subjects/<batch_id>",
             "pw_lectures": "/api/pw/lectures?batchId=<id>&subjectId=<slug>&topicId=all&contentType=videos&page=1",
@@ -696,8 +712,9 @@ def studypanda_sf_batches():
 def studypanda_sf_course():
     course_id = (request.args.get("course_id") or "").strip()
     video_id = (request.args.get("video_id") or "").strip()
-    folder_id = (request.args.get("folder_id") or "").strip()
-    action = (request.args.get("action") or "video").strip()
+    parent_id = (request.args.get("parent_id") or request.args.get("folder_id") or "").strip()
+    start = (request.args.get("start") or "0").strip()
+    action = (request.args.get("action") or ("video" if video_id else "folder")).strip()
     if not course_id:
         return jsonify({"ok": False, "brand": "Learnix With Sk", "error": "course_id is required"}), 400
 
@@ -707,7 +724,8 @@ def studypanda_sf_course():
             course_id=course_id,
             action=action,
             video_id=video_id,
-            folder_id=folder_id,
+            parent_id=parent_id,
+            start=start,
             token=token,
             userid=userid,
         )
@@ -724,6 +742,7 @@ def studypanda_sf_course():
             "brand": "Learnix With Sk",
             "platform": "studypanda-sf",
             "course_id": course_id,
+            "parent_id": parent_id,
             "video_id": video_id,
             "stream_urls": unwrapped_urls,
             "stream_url": unwrapped_urls[0] if unwrapped_urls else "",
@@ -1312,15 +1331,16 @@ def get_batches(platform_key):
 @app.get("/api/course/<platform_key>/<course_id>")
 def get_course_detail(platform_key, course_id):
     if platform_key == "studypanda-sf":
-        folder_id = str(request.args.get("folder_id") or request.args.get("parent_id") or "").strip()
+        parent_id = str(request.args.get("parent_id") or request.args.get("folder_id") or "-1").strip()
         video_id = str(request.args.get("video_id") or "").strip()
+        action = str(request.args.get("action") or ("video" if video_id else "folder")).strip()
         token, userid = get_studypanda_creds()
         try:
             course_payload = fetch_studypanda_sf_course(
                 course_id=course_id,
-                action="video",
+                action=action,
                 video_id=video_id,
-                folder_id=folder_id,
+                parent_id=parent_id,
                 token=token,
                 userid=userid,
             )
@@ -1337,6 +1357,7 @@ def get_course_detail(platform_key, course_id):
                 "brand": "Learnix With Sk",
                 "platform": "studypanda-sf",
                 "course_id": course_id,
+                "parent_id": parent_id,
                 "content": course_payload,
                 "data": items,
             })
