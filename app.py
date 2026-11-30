@@ -581,6 +581,9 @@ def sf_video_details():
             "brand": "Learnix With Sk",
             "platform": "sf",
             "error": "course_id and video_id are required",
+            "proxied_stream_url": "",
+            "decrypted_stream_url": "",
+            "decrypted_links": [],
         }), 400
 
     try:
@@ -590,12 +593,22 @@ def sf_video_details():
             data_obj = {}
 
         stream_url = str(
-            data_obj.get("proxied_stream_url")
+            payload.get("proxied_stream_url")
+            or payload.get("decrypted_stream_url")
+            or data_obj.get("proxied_stream_url")
             or data_obj.get("decrypted_stream_url")
             or data_obj.get("stream_url")
+            or data_obj.get("video_url")
             or data_obj.get("file_link")
+            or data_obj.get("url")
             or ""
         ).strip()
+
+        decrypted_links = (
+            payload.get("decrypted_links")
+            if isinstance(payload, dict) and isinstance(payload.get("decrypted_links"), list)
+            else (data_obj.get("decrypted_links") if isinstance(data_obj.get("decrypted_links"), list) else [])
+        )
 
         return jsonify({
             "ok": True,
@@ -605,7 +618,7 @@ def sf_video_details():
             "video_id": video_id,
             "proxied_stream_url": stream_url,
             "decrypted_stream_url": stream_url,
-            "decrypted_links": data_obj.get("decrypted_links") or [],
+            "decrypted_links": decrypted_links,
             "data": data_obj,
             "raw": payload,
         })
