@@ -231,6 +231,62 @@ def sanitize_json_tree(obj):
     return obj
 
 
+def safe_decode_str(val: str) -> str:
+    cur = str(val or "").strip()
+    for _ in range(4):
+        nxt = unquote(cur).strip()
+        if nxt == cur:
+            break
+        cur = nxt
+    return cur
+
+
+def unwrap_stream_url(raw_url: str) -> str:
+    current = safe_decode_str(raw_url)
+    if not current:
+        return ""
+
+    nested_keys = ("url", "video_url", "videoUrl", "stream_url", "streamUrl", "src", "file_link", "m3u8", "mpd")
+
+    for _ in range(4):
+        m = re.search(r"[?&](?:url|video_url|videoUrl|stream_url|streamUrl|src)=([^&]+)", current, flags=re.IGNORECASE)
+        if m and m.group(1):
+            inner = safe_decode_str(m.group(1))
+            if inner and inner != current:
+                current = inner
+                continue
+
+        try:
+            parsed = urlparse(current)
+            qs = parse_qs(parsed.query, keep_blank_values=False)
+            found_inner = ""
+            for k in nested_keys:
+                if k in qs and qs[k]:
+                    cand = safe_decode_str(qs[k][0])
+                    if cand:
+                        found_inner = cand
+                        break
+            if found_inner and found_inner != current:
+                current = found_inner
+                continue
+        except Exception:
+            pass
+
+        break
+
+    return current
+
+
+def extract_title_from_url(raw_url: str) -> str:
+    decoded = safe_decode_str(raw_url)
+    if not decoded:
+        return ""
+    m = re.search(r"[?&]title=([^&]+)", decoded, flags=re.IGNORECASE)
+    if m and m.group(1):
+        return safe_decode_str(m.group(1)).replace("+", " ").strip()
+    return ""
+
+
 def get_base_url(platform_key: str):
     return PLATFORM_SOURCES.get(platform_key)
 
@@ -435,6 +491,7 @@ def fetch_pw_topic_content(
             continue
         v_details = item.get("videoDetails") if isinstance(item.get("videoDetails"), dict) else {}
         tags = [t.get("name") for t in (item.get("tags") or []) if isinstance(t, dict) and t.get("name")]
+        raw_stream = item.get("url") or v_details.get("videoUrl") or ""
         lectures.append({
             "child_id": item.get("_id"),
             "title": item.get("topic") or v_details.get("name") or "Lecture",
@@ -443,7 +500,7 @@ def fetch_pw_topic_content(
             "date": item.get("date") or "",
             "duration": v_details.get("duration") or "",
             "thumbnail": v_details.get("image") or "",
-            "stream_url": item.get("url") or v_details.get("videoUrl") or "",
+            "stream_url": unwrap_stream_url(raw_stream) or raw_stream,
             "url_type": item.get("urlType") or "",
             "is_locked": bool(item.get("isLocked", False)),
             "has_attachment": bool(item.get("hasAttachment", False)),
@@ -592,17 +649,24 @@ def sf_video_details():
         if not isinstance(data_obj, dict):
             data_obj = {}
 
-        stream_url = str(
+        raw_candidate = str(
             payload.get("proxied_stream_url")
             or payload.get("decrypted_stream_url")
+            or payload.get("stream_url")
+            or payload.get("video_url")
+            or payload.get("url")
             or data_obj.get("proxied_stream_url")
             or data_obj.get("decrypted_stream_url")
             or data_obj.get("stream_url")
             or data_obj.get("video_url")
+            or data_obj.get("video_player_url")
             or data_obj.get("file_link")
             or data_obj.get("url")
             or ""
         ).strip()
+
+        unwrapped = unwrap_stream_url(raw_candidate) or raw_candidate
+        extracted_title = extract_title_from_url(raw_candidate)
 
         decrypted_links = (
             payload.get("decrypted_links")
@@ -616,8 +680,10 @@ def sf_video_details():
             "platform": "sf",
             "course_id": course_id,
             "video_id": video_id,
-            "proxied_stream_url": stream_url,
-            "decrypted_stream_url": stream_url,
+            "title": extracted_title,
+            "proxied_stream_url": unwrapped,
+            "decrypted_stream_url": unwrapped,
+            "stream_url": unwrapped,
             "decrypted_links": decrypted_links,
             "data": data_obj,
             "raw": payload,
@@ -655,7 +721,8 @@ def parse_pw_watch():
     subject_id = first_val("SubjectId", "subjectId", "subject_id")
     child_id = first_val("ChildId", "childId", "child_id", "contentId", "content_id")
     stream_type = first_val("Type", "type")
-    video_url = first_val("VideoUrl", "videoUrl", "video_url", "url")
+    raw_vid_url = first_val("VideoUrl", "videoUrl", "video_url", "url")
+    video_url = unwrap_stream_url(raw_vid_url) or raw_vid_url
     is_locked = first_val("isLocked", "is_locked").lower()
     topic_id = first_val("topicId", "topic_id")
 
@@ -1163,12 +1230,17 @@ def get_media_details(platform_key):
         )
         resp.raise_for_status()
         payload = sanitize_json_tree(resp.json())
+        media_obj = payload.get("data") if isinstance(payload, dict) and isinstance(payload.get("data"), dict) else {}
+        raw_url = str(media_obj.get("file_url") or "").strip()
+        unwrapped_url = unwrap_stream_url(raw_url) or raw_url
+
         return jsonify({
             "ok": True,
             "brand": "Learnix With Sk",
             "platform": platform_key,
             "course_id": course_id,
             "content_id": content_id,
+            "stream_url": unwrapped_url,
             "media": payload,
         })
     except Exception as exc:
