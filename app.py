@@ -14,6 +14,7 @@ PLATFORM_SOURCES = {
     "vidyagram": "https://studybeepro.site/vidyagram",
     "mission-jeet": "https://missionjeet.studybeepro.site",
     "sf": "https://sf.studybeepro.site",
+    "studypanda-sf": "https://studypanda.live",
     "yes-officer": "https://studybeepro.site/yesoff",
     "bee-books": "https://books.studybeepro.site",
     "futurekul": "https://studybeepro.site/futurekul/",
@@ -196,9 +197,11 @@ PW_EXTRACTED_BATCHES = [
 ]
 
 PW_COOKIE = os.getenv("PW_COOKIE", "").strip()
+STUDYPANDA_TOKEN = os.getenv("STUDYPANDA_TOKEN", "").strip()
+STUDYPANDA_USERID = os.getenv("STUDYPANDA_USERID", "").strip()
 
 
-def make_headers(base_url: str, course_id: str = ""):
+def make_headers(base_url: str, course_id: str = "", token: str = "", userid: str = ""):
     root = base_url.rstrip("/") + "/"
     ref = f"{root}content.html?course_id={course_id}" if course_id else root
     headers = {
@@ -212,6 +215,15 @@ def make_headers(base_url: str, course_id: str = ""):
     }
     if "physicswallah.studybeepro.in" in base_url and PW_COOKIE:
         headers["Cookie"] = PW_COOKIE
+    if "studypanda.live" in base_url:
+        headers["Referer"] = f"{root}scienceandfun/batches"
+        eff_token = (token or STUDYPANDA_TOKEN).strip()
+        eff_user = (userid or STUDYPANDA_USERID).strip()
+        if eff_token:
+            headers["Authorization"] = f"Bearer {eff_token}"
+            headers["X-Session-Token"] = eff_token
+        if eff_user:
+            headers["X-User-Id"] = eff_user
     return headers
 
 
@@ -289,6 +301,83 @@ def extract_title_from_url(raw_url: str) -> str:
 
 def get_base_url(platform_key: str):
     return PLATFORM_SOURCES.get(platform_key)
+
+
+def get_studypanda_creds(body: dict = None):
+    body = body or {}
+    token = (
+        body.get("token")
+        or request.args.get("token")
+        or request.headers.get("X-Session-Token")
+        or STUDYPANDA_TOKEN
+        or ""
+    ).strip()
+    userid = (
+        body.get("userid")
+        or body.get("user_id")
+        or request.args.get("userid")
+        or request.args.get("user_id")
+        or request.headers.get("X-User-Id")
+        or STUDYPANDA_USERID
+        or ""
+    ).strip()
+    return token, userid
+
+
+def fetch_studypanda_sf_check_session(token: str = "", userid: str = ""):
+    sp_base = PLATFORM_SOURCES["studypanda-sf"].rstrip("/")
+    params = {"action": "check_session"}
+    if token:
+        params["token"] = token
+    if userid:
+        params["userid"] = userid
+    resp = requests.get(
+        f"{sp_base}/api/scienceandfun/login",
+        params=params,
+        headers=make_headers(sp_base, token=token, userid=userid),
+        timeout=15,
+    )
+    resp.raise_for_status()
+    return sanitize_json_tree(resp.json())
+
+
+def fetch_studypanda_sf_active_batches(token: str = "", userid: str = ""):
+    sp_base = PLATFORM_SOURCES["studypanda-sf"].rstrip("/")
+    params = {"action": "active_batches"}
+    if token:
+        params["token"] = token
+    if userid:
+        params["userid"] = userid
+    resp = requests.get(
+        f"{sp_base}/api/scienceandfun/login",
+        params=params,
+        headers=make_headers(sp_base, token=token, userid=userid),
+        timeout=15,
+    )
+    resp.raise_for_status()
+    return sanitize_json_tree(resp.json())
+
+
+def fetch_studypanda_sf_course(course_id: str, action: str = "video", video_id: str = "", folder_id: str = "", token: str = "", userid: str = ""):
+    sp_base = PLATFORM_SOURCES["studypanda-sf"].rstrip("/")
+    params = {"action": action, "course_id": str(course_id)}
+    if video_id:
+        params["video_id"] = str(video_id)
+    if folder_id:
+        params["folder_id"] = str(folder_id)
+    if token:
+        params["token"] = token
+    if userid:
+        params["userid"] = userid
+
+    resp = requests.get(
+        f"{sp_base}/api/scienceandfun/course",
+        params=params,
+        headers=make_headers(sp_base, course_id=str(course_id), token=token, userid=userid),
+        timeout=15,
+    )
+    resp.raise_for_status()
+    return sanitize_json_tree(resp.json())
 
 
 def build_pw_asset_url(asset):
@@ -523,6 +612,10 @@ def home():
             "sf_courses": "/api/sf/courses",
             "sf_folder_contents": "POST /api/sf/folder-contents",
             "sf_video_details": "POST /api/sf/video-details",
+            "studypanda_sf_check_session": "/api/studypanda/sf/check-session?token=<jwt>&userid=<id>",
+            "studypanda_sf_batches": "/api/studypanda/sf/batches",
+            "studypanda_sf_course": "/api/studypanda/sf/course?course_id=<id>&video_id=<id>&action=video",
+            "studypanda_sf_video": "/api/studypanda/sf/video?url=<encoded_or_wrapped_url>",
             "pw_subjects": "/api/pw/subjects/<batch_id>",
             "pw_lectures": "/api/pw/lectures?batchId=<id>&subjectId=<slug>&topicId=all&contentType=videos&page=1",
             "pw_video_url": "/api/pw/video-url?batchId=<id>&subjectId=<slug>&childId=<id>&topicId=all",
@@ -533,6 +626,138 @@ def home():
             "test_result": "/api/test/<platform_key>/result?test_id=<id>",
             "test_solution": "/api/test/<platform_key>/solution?test_id=<id>",
         },
+    })
+
+
+@app.get("/api/studypanda/sf/check-session")
+def studypanda_sf_check_session():
+    token, userid = get_studypanda_creds()
+    try:
+        data = fetch_studypanda_sf_check_session(token=token, userid=userid)
+        return jsonify({
+            "ok": True,
+            "brand": "Learnix With Sk",
+            "platform": "studypanda-sf",
+            "session": data,
+        })
+    except Exception as exc:
+        return jsonify({
+            "ok": False,
+            "brand": "Learnix With Sk",
+            "platform": "studypanda-sf",
+            "error": str(exc),
+        }), 502
+
+
+@app.get("/api/studypanda/sf/batches")
+def studypanda_sf_batches():
+    token, userid = get_studypanda_creds()
+    try:
+        payload = fetch_studypanda_sf_active_batches(token=token, userid=userid)
+        raw_list = (
+            payload.get("data")
+            if isinstance(payload, dict) and isinstance(payload.get("data"), list)
+            else (payload.get("batches") if isinstance(payload, dict) and isinstance(payload.get("batches"), list) else [])
+        )
+        batches = []
+        for idx, item in enumerate(raw_list):
+            if not isinstance(item, dict):
+                continue
+            cid = str(item.get("course_id") or item.get("id") or item.get("batch_id") or idx)
+            batches.append({
+                "course_id": cid,
+                "title": clean_txt(item.get("title") or item.get("course_name") or item.get("name") or f"S&F Batch {idx + 1}"),
+                "is_new": True,
+                "lang": clean_txt(item.get("lang") or item.get("language") or "Hinglish"),
+                "mrp": str(item.get("mrp") or item.get("price") or "0"),
+                "price": "FREE",
+                "image": str(item.get("image") or item.get("cover_image") or item.get("thumbnail") or ""),
+                "raw": item,
+            })
+        return jsonify({
+            "ok": True,
+            "brand": "Learnix With Sk",
+            "platform": "studypanda-sf",
+            "count": len(batches),
+            "batches": batches,
+            "raw": payload,
+        })
+    except Exception as exc:
+        return jsonify({
+            "ok": False,
+            "brand": "Learnix With Sk",
+            "platform": "studypanda-sf",
+            "error": str(exc),
+            "batches": [],
+        }), 502
+
+
+@app.get("/api/studypanda/sf/course")
+def studypanda_sf_course():
+    course_id = (request.args.get("course_id") or "").strip()
+    video_id = (request.args.get("video_id") or "").strip()
+    folder_id = (request.args.get("folder_id") or "").strip()
+    action = (request.args.get("action") or "video").strip()
+    if not course_id:
+        return jsonify({"ok": False, "brand": "Learnix With Sk", "error": "course_id is required"}), 400
+
+    token, userid = get_studypanda_creds()
+    try:
+        payload = fetch_studypanda_sf_course(
+            course_id=course_id,
+            action=action,
+            video_id=video_id,
+            folder_id=folder_id,
+            token=token,
+            userid=userid,
+        )
+        raw_str = str(payload)
+        url_matches = re.findall(r"https?://[^\s'\"<>]+", raw_str)
+        unwrapped_urls = []
+        for u in url_matches:
+            dec = unwrap_stream_url(u)
+            if dec and dec not in unwrapped_urls:
+                unwrapped_urls.append(dec)
+
+        return jsonify({
+            "ok": True,
+            "brand": "Learnix With Sk",
+            "platform": "studypanda-sf",
+            "course_id": course_id,
+            "video_id": video_id,
+            "stream_urls": unwrapped_urls,
+            "stream_url": unwrapped_urls[0] if unwrapped_urls else "",
+            "data": payload,
+        })
+    except Exception as exc:
+        return jsonify({
+            "ok": False,
+            "brand": "Learnix With Sk",
+            "platform": "studypanda-sf",
+            "error": str(exc),
+        }), 502
+
+
+@app.get("/api/studypanda/sf/video")
+def studypanda_sf_video():
+    raw_url = (request.args.get("url") or "").strip()
+    if not raw_url:
+        return jsonify({"ok": False, "brand": "Learnix With Sk", "error": "url parameter is required"}), 400
+
+    unwrapped = unwrap_stream_url(raw_url)
+    title = extract_title_from_url(raw_url)
+    token, userid = get_studypanda_creds()
+
+    return jsonify({
+        "ok": True,
+        "brand": "Learnix With Sk",
+        "platform": "studypanda-sf",
+        "title": title,
+        "original_url": raw_url,
+        "stream_url": unwrapped,
+        "proxy_endpoint": f"{PLATFORM_SOURCES['studypanda-sf'].rstrip('/')}/api/scienceandfun/video?url={unquote(raw_url)}",
+        "has_token": bool(token),
+        "has_userid": bool(userid),
     })
 
 
@@ -901,6 +1126,46 @@ def get_pw_video_url():
 
 @app.get("/api/batches/<platform_key>")
 def get_batches(platform_key):
+    if platform_key == "studypanda-sf":
+        token, userid = get_studypanda_creds()
+        try:
+            payload = fetch_studypanda_sf_active_batches(token=token, userid=userid)
+            raw_list = (
+                payload.get("data")
+                if isinstance(payload, dict) and isinstance(payload.get("data"), list)
+                else (payload.get("batches") if isinstance(payload, dict) and isinstance(payload.get("batches"), list) else [])
+            )
+            batches = []
+            for idx, item in enumerate(raw_list):
+                if not isinstance(item, dict):
+                    continue
+                cid = str(item.get("course_id") or item.get("id") or item.get("batch_id") or idx)
+                batches.append({
+                    "course_id": cid,
+                    "title": clean_txt(item.get("title") or item.get("course_name") or item.get("name") or f"S&F Batch {idx + 1}"),
+                    "is_new": True,
+                    "lang": clean_txt(item.get("lang") or item.get("language") or "Hinglish"),
+                    "mrp": str(item.get("mrp") or item.get("price") or "0"),
+                    "price": "FREE",
+                    "image": str(item.get("image") or item.get("cover_image") or item.get("thumbnail") or ""),
+                    "raw": item,
+                })
+            return jsonify({
+                "ok": True,
+                "brand": "Learnix With Sk",
+                "platform": "studypanda-sf",
+                "count": len(batches),
+                "batches": batches,
+            })
+        except Exception as exc:
+            return jsonify({
+                "ok": False,
+                "brand": "Learnix With Sk",
+                "platform": "studypanda-sf",
+                "error": str(exc),
+                "batches": [],
+            }), 502
+
     if platform_key == "sf":
         try:
             payload = fetch_sf_courses()
@@ -1046,6 +1311,45 @@ def get_batches(platform_key):
 
 @app.get("/api/course/<platform_key>/<course_id>")
 def get_course_detail(platform_key, course_id):
+    if platform_key == "studypanda-sf":
+        folder_id = str(request.args.get("folder_id") or request.args.get("parent_id") or "").strip()
+        video_id = str(request.args.get("video_id") or "").strip()
+        token, userid = get_studypanda_creds()
+        try:
+            course_payload = fetch_studypanda_sf_course(
+                course_id=course_id,
+                action="video",
+                video_id=video_id,
+                folder_id=folder_id,
+                token=token,
+                userid=userid,
+            )
+            items = []
+            if isinstance(course_payload, dict):
+                if isinstance(course_payload.get("data"), list):
+                    items = course_payload.get("data")
+                elif isinstance(course_payload.get("videos"), list):
+                    items = course_payload.get("videos")
+                elif isinstance(course_payload.get("lectures"), list):
+                    items = course_payload.get("lectures")
+            return jsonify({
+                "ok": True,
+                "brand": "Learnix With Sk",
+                "platform": "studypanda-sf",
+                "course_id": course_id,
+                "content": course_payload,
+                "data": items,
+            })
+        except Exception as exc:
+            return jsonify({
+                "ok": False,
+                "brand": "Learnix With Sk",
+                "platform": "studypanda-sf",
+                "course_id": course_id,
+                "error": str(exc),
+                "data": [],
+            }), 502
+
     if platform_key == "sf":
         parent_id = str(request.args.get("parent_id") or request.args.get("folder_id") or "-1").strip()
         try:
