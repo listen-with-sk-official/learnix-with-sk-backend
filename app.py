@@ -249,6 +249,37 @@ def build_pw_asset_url(asset):
     return f"{base.rstrip('/')}/{key.lstrip('/')}"
 
 
+def fetch_sf_courses():
+    sf_base = PLATFORM_SOURCES["sf"].rstrip("/")
+    resp = requests.get(f"{sf_base}/api/courses", headers=make_headers(sf_base), timeout=15)
+    resp.raise_for_status()
+    return sanitize_json_tree(resp.json())
+
+
+def fetch_sf_folder_contents(course_id: str, parent_id: str = "-1"):
+    sf_base = PLATFORM_SOURCES["sf"].rstrip("/")
+    resp = requests.post(
+        f"{sf_base}/api/folder-contents",
+        json={"course_id": str(course_id), "parent_id": str(parent_id)},
+        headers=make_headers(sf_base, str(course_id)),
+        timeout=15,
+    )
+    resp.raise_for_status()
+    return sanitize_json_tree(resp.json())
+
+
+def fetch_sf_video_details(course_id: str, video_id: str):
+    sf_base = PLATFORM_SOURCES["sf"].rstrip("/")
+    resp = requests.post(
+        f"{sf_base}/api/video-details",
+        json={"course_id": str(course_id), "video_id": str(video_id)},
+        headers=make_headers(sf_base, str(course_id)),
+        timeout=15,
+    )
+    resp.raise_for_status()
+    return sanitize_json_tree(resp.json())
+
+
 def fetch_pw_batches_live(search_query: str = "", page: str = "1"):
     pw_base = PLATFORM_SOURCES["pw"].rstrip("/")
     headers = make_headers(pw_base)
@@ -432,6 +463,9 @@ def home():
             "batches": "/api/batches/<platform_key>",
             "course": "/api/course/<platform_key>/<course_id>?tab_id=118&folder_id=0&page=1&limit=100",
             "media": "/api/media/<platform_key>?course_id=<id>&content_id=<id>",
+            "sf_courses": "/api/sf/courses",
+            "sf_folder_contents": "POST /api/sf/folder-contents",
+            "sf_video_details": "POST /api/sf/video-details",
             "pw_subjects": "/api/pw/subjects/<batch_id>",
             "pw_lectures": "/api/pw/lectures?batchId=<id>&subjectId=<slug>&topicId=all&contentType=videos&page=1",
             "pw_video_url": "/api/pw/video-url?batchId=<id>&subjectId=<slug>&childId=<id>&topicId=all",
@@ -443,6 +477,145 @@ def home():
             "test_solution": "/api/test/<platform_key>/solution?test_id=<id>",
         },
     })
+
+
+@app.get("/api/sf/courses")
+def sf_courses():
+    try:
+        payload = fetch_sf_courses()
+        raw_list = payload.get("data") if isinstance(payload, dict) else []
+        if not isinstance(raw_list, list):
+            raw_list = []
+
+        batches = []
+        for idx, item in enumerate(raw_list):
+            if not isinstance(item, dict):
+                continue
+            cid = str(item.get("id") or item.get("course_id") or idx)
+            batches.append({
+                "course_id": cid,
+                "id": cid,
+                "title": clean_txt(item.get("course_name") or item.get("title") or f"SF Batch {idx + 1}"),
+                "course_name": clean_txt(item.get("course_name") or item.get("title") or f"SF Batch {idx + 1}"),
+                "is_new": True,
+                "lang": "Hinglish",
+                "mrp": str(item.get("price") or "0"),
+                "price": "FREE",
+                "image": str(item.get("cover_image") or ""),
+                "cover_image": str(item.get("cover_image") or ""),
+                "video_count": item.get("video_count", 0),
+                "pdf_count": item.get("pdf_count", 0),
+                "root_folder_id": str(item.get("root_folder_id") or "-1"),
+                "raw": item,
+            })
+
+        return jsonify({
+            "ok": True,
+            "brand": "Learnix With Sk",
+            "platform": "sf",
+            "count": len(batches),
+            "batches": batches,
+            "data": raw_list,
+        })
+    except Exception as exc:
+        return jsonify({
+            "ok": False,
+            "brand": "Learnix With Sk",
+            "platform": "sf",
+            "error": str(exc),
+            "batches": [],
+            "data": [],
+        }), 502
+
+
+@app.post("/api/sf/folder-contents")
+def sf_folder_contents():
+    body = request.get_json(silent=True) or {}
+    course_id = str(body.get("course_id") or request.args.get("course_id") or "").strip()
+    parent_id = str(body.get("parent_id") or request.args.get("parent_id") or "-1").strip()
+
+    if not course_id:
+        return jsonify({
+            "ok": False,
+            "brand": "Learnix With Sk",
+            "platform": "sf",
+            "error": "course_id is required",
+            "data": [],
+        }), 400
+
+    try:
+        payload = fetch_sf_folder_contents(course_id=course_id, parent_id=parent_id)
+        items = payload.get("data") if isinstance(payload, dict) else []
+        if not isinstance(items, list):
+            items = []
+
+        return jsonify({
+            "ok": True,
+            "brand": "Learnix With Sk",
+            "platform": "sf",
+            "course_id": course_id,
+            "parent_id": parent_id,
+            "count": len(items),
+            "data": items,
+            "raw": payload,
+        })
+    except Exception as exc:
+        return jsonify({
+            "ok": False,
+            "brand": "Learnix With Sk",
+            "platform": "sf",
+            "error": str(exc),
+            "data": [],
+        }), 502
+
+
+@app.post("/api/sf/video-details")
+def sf_video_details():
+    body = request.get_json(silent=True) or {}
+    course_id = str(body.get("course_id") or request.args.get("course_id") or "").strip()
+    video_id = str(body.get("video_id") or request.args.get("video_id") or "").strip()
+
+    if not course_id or not video_id:
+        return jsonify({
+            "ok": False,
+            "brand": "Learnix With Sk",
+            "platform": "sf",
+            "error": "course_id and video_id are required",
+        }), 400
+
+    try:
+        payload = fetch_sf_video_details(course_id=course_id, video_id=video_id)
+        data_obj = payload.get("data") if isinstance(payload, dict) and isinstance(payload.get("data"), dict) else payload
+        if not isinstance(data_obj, dict):
+            data_obj = {}
+
+        stream_url = str(
+            data_obj.get("proxied_stream_url")
+            or data_obj.get("decrypted_stream_url")
+            or data_obj.get("stream_url")
+            or data_obj.get("file_link")
+            or ""
+        ).strip()
+
+        return jsonify({
+            "ok": True,
+            "brand": "Learnix With Sk",
+            "platform": "sf",
+            "course_id": course_id,
+            "video_id": video_id,
+            "proxied_stream_url": stream_url,
+            "decrypted_stream_url": stream_url,
+            "decrypted_links": data_obj.get("decrypted_links") or [],
+            "data": data_obj,
+            "raw": payload,
+        })
+    except Exception as exc:
+        return jsonify({
+            "ok": False,
+            "brand": "Learnix With Sk",
+            "platform": "sf",
+            "error": str(exc),
+        }), 502
 
 
 @app.get("/api/pw/parse-watch")
@@ -648,6 +821,45 @@ def get_pw_video_url():
 
 @app.get("/api/batches/<platform_key>")
 def get_batches(platform_key):
+    if platform_key == "sf":
+        try:
+            payload = fetch_sf_courses()
+            raw_list = payload.get("data") if isinstance(payload, dict) else []
+            if not isinstance(raw_list, list):
+                raw_list = []
+
+            batches = []
+            for idx, item in enumerate(raw_list):
+                if not isinstance(item, dict):
+                    continue
+                cid = str(item.get("id") or item.get("course_id") or idx)
+                batches.append({
+                    "course_id": cid,
+                    "title": clean_txt(item.get("course_name") or item.get("title") or f"SF Batch {idx + 1}"),
+                    "is_new": True,
+                    "lang": "Hinglish",
+                    "mrp": str(item.get("price") or "0"),
+                    "price": "FREE",
+                    "image": str(item.get("cover_image") or ""),
+                    "raw": item,
+                })
+
+            return jsonify({
+                "ok": True,
+                "brand": "Learnix With Sk",
+                "platform": "sf",
+                "count": len(batches),
+                "batches": batches,
+            })
+        except Exception as exc:
+            return jsonify({
+                "ok": False,
+                "brand": "Learnix With Sk",
+                "platform": "sf",
+                "error": str(exc),
+                "batches": [],
+            }), 502
+
     if platform_key == "pw":
         search_q = (request.args.get("search") or "").strip()
         page_q = (request.args.get("page") or "1").strip()
@@ -754,6 +966,34 @@ def get_batches(platform_key):
 
 @app.get("/api/course/<platform_key>/<course_id>")
 def get_course_detail(platform_key, course_id):
+    if platform_key == "sf":
+        parent_id = str(request.args.get("parent_id") or request.args.get("folder_id") or "-1").strip()
+        try:
+            folder_payload = fetch_sf_folder_contents(course_id=course_id, parent_id=parent_id)
+            items = folder_payload.get("data") if isinstance(folder_payload, dict) else []
+            if not isinstance(items, list):
+                items = []
+
+            return jsonify({
+                "ok": True,
+                "brand": "Learnix With Sk",
+                "platform": "sf",
+                "course_id": course_id,
+                "parent_id": parent_id,
+                "content": folder_payload,
+                "data": items,
+            })
+        except Exception as exc:
+            return jsonify({
+                "ok": False,
+                "brand": "Learnix With Sk",
+                "platform": "sf",
+                "course_id": course_id,
+                "parent_id": parent_id,
+                "error": str(exc),
+                "data": [],
+            }), 502
+
     if platform_key == "pw":
         matched = next((b for b in PW_EXTRACTED_BATCHES if b["course_id"] == course_id), None)
         title = matched["title"] if matched else "PW Batch"
