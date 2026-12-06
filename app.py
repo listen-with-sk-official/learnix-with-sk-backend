@@ -615,6 +615,24 @@ def fetch_pw_topic_content(
     return lectures
 
 
+def fetch_pw_schedule(batch_id: str, subject_slug: str, content_id: str):
+    pw_base = PLATFORM_SOURCES["pw"].rstrip("/")
+    headers = make_headers(pw_base)
+    headers["Referer"] = f"{pw_base}/watch?batchId={batch_id}&SubjectId={subject_slug}&ChildId={content_id}"
+    resp = requests.get(
+        f"{pw_base}/api/Schedule",
+        params={
+            "BatchId": batch_id,
+            "SubjectId": subject_slug,
+            "ContentId": content_id,
+        },
+        headers=headers,
+        timeout=15,
+    )
+    resp.raise_for_status()
+    return resp.json()
+
+
 @app.get("/")
 def home():
     return jsonify({
@@ -1080,6 +1098,7 @@ def get_pw_video_url():
     child_id = (request.args.get("childId") or request.args.get("child_id") or "").strip()
     topic_id = (request.args.get("topicId") or request.args.get("topic_id") or "all").strip()
     video_id = (request.args.get("videoId") or request.args.get("video_id") or "").strip()
+    raw_video_url = (request.args.get("videoUrl") or request.args.get("video_url") or "").strip()
 
     if not batch_id or not subject_slug or not child_id:
         return jsonify({
@@ -1089,23 +1108,49 @@ def get_pw_video_url():
         }), 400
 
     pw_base = PLATFORM_SOURCES["pw"].rstrip("/")
+
+    if not raw_video_url or not video_id:
+        try:
+            sched = fetch_pw_schedule(batch_id, subject_slug, child_id)
+            s_data = sched.get("data") if isinstance(sched, dict) and isinstance(sched.get("data"), dict) else sched
+            if isinstance(s_data, dict):
+                v_det = s_data.get("videoDetails") if isinstance(s_data.get("videoDetails"), dict) else {}
+                if not video_id:
+                    video_id = str(v_det.get("id") or v_det.get("_id") or s_data.get("videoId") or child_id).strip()
+                if not raw_video_url:
+                    raw_video_url = str(
+                        v_det.get("videoUrl")
+                        or s_data.get("videoUrl")
+                        or s_data.get("url")
+                        or ""
+                    ).strip()
+        except Exception:
+            pass
+
+    if not video_id:
+        video_id = child_id
+
     watch_url = (
         f"{pw_base}/watch?batchId={batch_id}&SubjectId={subject_slug}"
-        f"&ChildId={child_id}&Type=penpencilvdo&VideoUrl=&isLocked=false&topicId={topic_id}"
+        f"&ChildId={child_id}&Type=penpencilvdo&VideoUrl={raw_video_url}&isLocked=false&topicId={topic_id}"
     )
 
     try:
         headers = make_headers(pw_base)
         headers["Referer"] = watch_url
+        params = {
+            "batchId": batch_id,
+            "subjectId": subject_slug,
+            "childId": child_id,
+            "videoId": video_id,
+            "topicId": topic_id,
+        }
+        if raw_video_url:
+            params["videoUrl"] = raw_video_url
+
         resp = requests.get(
             f"{pw_base}/api/get-video-url",
-            params={
-                "batchId": batch_id,
-                "subjectId": subject_slug,
-                "childId": child_id,
-                "videoId": video_id,
-                "topicId": topic_id,
-            },
+            params=params,
             headers=headers,
             timeout=15,
         )
@@ -1126,11 +1171,25 @@ def get_pw_video_url():
                 "upstream": payload,
             }), 403
 
+        signed_url = ""
+        if isinstance(payload, dict):
+            d_obj = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+            signed_url = unwrap_stream_url(
+                payload.get("url")
+                or payload.get("videoUrl")
+                or payload.get("stream_url")
+                or d_obj.get("url")
+                or d_obj.get("videoUrl")
+                or d_obj.get("streamUrl")
+                or ""
+            )
+
         return jsonify({
             "ok": resp.ok,
             "brand": "Learnix With Sk",
             "platform": "pw",
             "requires_handshake": False,
+            "stream_url": signed_url,
             "watch_url": watch_url,
             "result": sanitize_json_tree(payload),
         }), resp.status_code
