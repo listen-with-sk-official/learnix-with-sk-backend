@@ -164,7 +164,7 @@ def get_course_detail(course_id):
     api_url = urljoin(root, "api.php")
     hdrs = make_headers(course_id)
 
-    tab_id = request.args.get("tab_id", "118")
+    requested_tab = request.args.get("tab_id")
     folder_id = request.args.get("folder_id", "0")
     page = request.args.get("page", "1")
     limit = request.args.get("limit", "100")
@@ -181,32 +181,46 @@ def get_course_detail(course_id):
         )
         if ov_resp.ok:
             overview_data = sanitize_json_tree(ov_resp.json())
+        else:
+            overview_data = {"error": f"HTTP {ov_resp.status_code}", "body": ov_resp.text[:300]}
     except Exception as e:
         overview_data = {"error": str(e)}
 
-    try:
-        ct_params = {
-            "action": "content",
-            "course_id": course_id,
-            "tab_id": tab_id,
-            "folder_id": folder_id,
-            "page": page,
-            "limit": limit,
-        }
-        for k, v in request.args.items():
-            if k not in ct_params:
-                ct_params[k] = v
+    tab_candidates = []
+    if requested_tab:
+        tab_candidates.append(str(requested_tab))
+    for tid in ("118", "0", "1", "2", "3", "119"):
+        if tid not in tab_candidates:
+            tab_candidates.append(tid)
 
-        ct_resp = requests.get(
-            api_url,
-            params=ct_params,
-            headers=hdrs,
-            timeout=12,
-        )
-        if ct_resp.ok:
-            content_data = sanitize_json_tree(ct_resp.json())
-    except Exception as e:
-        content_data = {"error": str(e)}
+    for tid in tab_candidates:
+        try:
+            ct_params = {
+                "action": "content",
+                "course_id": course_id,
+                "tab_id": tid,
+                "folder_id": folder_id,
+                "page": page,
+                "limit": limit,
+            }
+            for k, v in request.args.items():
+                if k not in ct_params and k != "tab_id":
+                    ct_params[k] = v
+
+            ct_resp = requests.get(
+                api_url,
+                params=ct_params,
+                headers=hdrs,
+                timeout=12,
+            )
+            if ct_resp.ok:
+                parsed = sanitize_json_tree(ct_resp.json())
+                items = parsed.get("data") if isinstance(parsed, dict) else []
+                content_data = parsed
+                if isinstance(items, list) and len(items) > 0:
+                    break
+        except Exception as e:
+            content_data = {"error": str(e)}
 
     return jsonify({
         "ok": True,
