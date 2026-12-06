@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Learnix With Sk — Next Topper</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dashjs@4.7.4/dist/dash.all.min.js"></script>
+  <style>
+    :root {
+      --bg: #0c0f14;
+      --surface: #141923;
+      --surface-2: #1c2331;
+      --border: #2a3346;
+      --text: #f3f6fb;
+      --muted: #9aa6bc;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --ok: #22c55e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 56px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(12, 15, 20, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.1rem;
+    }
+
+    .brand-badge {
+      background: var(--accent);
+      color: #111;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex: 1;
+      max-width: 520px;
+      justify-content: flex-end;
+    }
+
+    input {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+      outline: none;
+      flex: 1;
+      min-width: 180px;
+    }
+
+    input:focus { border-color: var(--accent); }
+
+    main {
+      max-width: 1120px;
+      margin: 18px auto 0;
+      padding: 0 16px;
+    }
+
+    .nav-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #111;
+      border-color: var(--accent);
+    }
+
+    .breadcrumb {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .crumb-link {
+      color: var(--accent);
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .overview-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 20px;
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .overview-box img {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      border-radius: 10px;
+      background: var(--surface-2);
+    }
+
+    .overview-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .overview-points {
+      list-style: disc;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      display: grid;
+      gap: 4px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+
+    .thumb {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      background: var(--surface-2);
+      display: block;
+    }
+
+    .card-body {
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .card-title { font-weight: 700; font-size: 0.98rem; }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .pill-free {
+      color: var(--ok);
+      border-color: rgba(34, 197, 94, 0.35);
+      background: rgba(34, 197, 94, 0.1);
+    }
+
+    .card-actions {
+      padding: 0 13px 13px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .card-actions .btn { flex: 1; text-align: center; }
+
+    .status {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .doc-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .doc-shell {
+      width: 100%;
+      max-width: 1040px;
+      height: 88vh;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .doc-header {
+      padding: 12px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .doc-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .doc-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .doc-frame { width: 100%; flex: 1; border: none; background: #fff; }
+
+    .player-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .player-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .video-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+    }
+
+    .video-stage video {
+      width: 100%;
+      height: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+      background: #000;
+    }
+
+    .top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 6;
+      padding: 12px 14px;
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.78), transparent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: opacity 0.2s ease;
+    }
+
+    .top-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+    .icon-btn {
+      background: transparent;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      width: 38px;
+      height: 38px;
+      font-size: 1.15rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.14); }
+
+    .player-title {
+      color: #fff;
+      font-size: 0.92rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bottom-wrap {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 6;
+      padding: 28px 14px 12px;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0.55), transparent);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: opacity 0.2s ease;
+    }
+
+    .controls-hidden .top-bar,
+    .controls-hidden .bottom-wrap {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .time-speed-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: #f3f4f6;
+      font-weight: 600;
+    }
+
+    .seek-bar {
+      width: 100%;
+      accent-color: #6366f1;
+      cursor: pointer;
+      height: 4px;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .left-controls, .right-controls { display: flex; align-items: center; gap: 14px; }
+
+    .ctrl-icon-btn {
+      background: transparent;
+      color: #fff;
+      border: none;
+      padding: 4px;
+      font-size: 1.15rem;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ctrl-icon-btn:hover { color: var(--accent); }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid var(--accent);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      z-index: 99;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 640px) {
+      .overview-box { grid-template-columns: 1fr; }
+      .controls { max-width: 100%; }
+      .doc-shell { height: 92vh; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <span>Learnix With Sk</span>
+        <span class="brand-badge">Next Topper</span>
+      </div>
+      <div class="controls">
+        <input id="searchInput" type="search" placeholder="Search batches, folders, lectures..." />
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="nav-bar">
+      <button id="backBtn" class="btn" style="display:none;" type="button">← Back</button>
+      <div id="breadcrumb" class="breadcrumb"></div>
+    </div>
+
+    <div id="overviewSection"></div>
+    <div id="contentArea"></div>
+  </main>
+
+  <div id="docModal" class="doc-modal hidden" role="dialog" aria-modal="true">
+    <div class="doc-shell">
+      <div class="doc-header">
+        <div id="docTitle" class="doc-title">Study Material</div>
+        <div class="doc-actions">
+          <a id="docExternalBtn" class="btn" href="#" target="_blank" rel="noopener noreferrer">New Tab ↗</a>
+          <button id="closeDocBtn" class="btn btn-primary" type="button">✕ Close</button>
+        </div>
+      </div>
+      <iframe id="docFrame" class="doc-frame" src="" title="Document Viewer"></iframe>
+    </div>
+  </div>
+
+  <div id="playerModal" class="player-modal hidden" role="dialog" aria-modal="true">
+    <div class="player-shell" id="playerShell">
+      <div class="video-stage" id="videoStage">
+        <video id="videoEl" playsinline preload="metadata"></video>
+
+        <div class="top-bar">
+          <div class="top-left">
+            <button id="closePlayerBtn" class="icon-btn" type="button" title="Close">←</button>
+            <div id="playerTitle" class="player-title">Lecture Video</div>
+          </div>
+        </div>
+
+        <div class="bottom-wrap">
+          <div class="time-speed-row">
+            <span id="curTime">00:00</span>
+            <span id="durTime">00:00</span>
+          </div>
+
+          <input id="seekBar" class="seek-bar" type="range" min="0" max="100" step="0.1" value="0" />
+
+          <div class="controls-row">
+            <div class="left-controls">
+              <button id="playPauseBtn" class="ctrl-icon-btn" type="button" title="Play / Pause">▶</button>
+              <button id="rewindBtn" class="ctrl-icon-btn" type="button" title="Rewind 10s">⏪</button>
+              <button id="forwardBtn" class="ctrl-icon-btn" type="button" title="Forward 10s">⏩</button>
+              <button id="muteBtn" class="ctrl-icon-btn" type="button" title="Mute / Unmute">🔊</button>
+            </div>
+
+            <div class="right-controls">
+              <button id="fullscreenBtn" class="ctrl-icon-btn" type="button" title="Fullscreen">⛶</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const BACKEND_URL = "https://learnix-with-sk-backend.onrender.com";
+
+    const state = {
+      view: "batches",
+      batches: [],
+      selectedBatch: null,
+      activeTabId: "118",
+      candidateTabIds: ["118"],
+      folderStack: [],
+      folders: [],
+      files: [],
+      overviewInfo: null,
+      search: "",
+      hlsInstance: null,
+      dashInstance: null,
+      hideControlsTimer: null
+    };
+
+    const searchInput = document.getElementById("searchInput");
+    const backBtn = document.getElementById("backBtn");
+    const breadcrumbEl = document.getElementById("breadcrumb");
+    const overviewSection = document.getElementById("overviewSection");
+    const contentArea = document.getElementById("contentArea");
+    const toastEl = document.getElementById("toast");
+
+    const docModal = document.getElementById("docModal");
+    const docTitle = document.getElementById("docTitle");
+    const docExternalBtn = document.getElementById("docExternalBtn");
+    const closeDocBtn = document.getElementById("closeDocBtn");
+    const docFrame = document.getElementById("docFrame");
+
+    const playerModal = document.getElementById("playerModal");
+    const playerShell = document.getElementById("playerShell");
+    const videoStage = document.getElementById("videoStage");
+    const playerTitle = document.getElementById("playerTitle");
+    const closePlayerBtn = document.getElementById("closePlayerBtn");
+    const videoEl = document.getElementById("videoEl");
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const rewindBtn = document.getElementById("rewindBtn");
+    const forwardBtn = document.getElementById("forwardBtn");
+    const muteBtn = document.getElementById("muteBtn");
+    const fullscreenBtn = document.getElementById("fullscreenBtn");
+    const seekBar = document.getElementById("seekBar");
+    const curTimeEl = document.getElementById("curTime");
+    const durTimeEl = document.getElementById("durTime");
+
+    let toastTimer = null;
+    function showToast(msg) {
+      clearTimeout(toastTimer);
+      toastEl.textContent = msg;
+      toastEl.classList.remove("hidden");
+      toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2800);
+    }
+
+    function safeDecode(str) {
+      let cur = String(str || "").trim();
+      for (let i = 0; i < 4; i++) {
+        try {
+          const next = decodeURIComponent(cur);
+          if (next === cur) break;
+          cur = next;
+        } catch {
+          break;
+        }
+      }
+      return cur.trim();
+    }
+
+    function unwrapVideoUrl(rawUrl) {
+      let current = safeDecode(rawUrl);
+      if (!current) return "";
+
+      const nestedKeys = ["url", "video_url", "videoUrl", "stream_url", "streamUrl", "src", "file_link", "m3u8", "mpd"];
+      for (let depth = 0; depth < 4; depth++) {
+        const match = current.match(/[?&](?:url|video_url|videoUrl|stream_url|streamUrl|src)=([^&]+)/i);
+        if (match && match[1]) {
+          const inner = safeDecode(match[1]);
+          if (inner && inner !== current) {
+            current = inner;
+            continue;
+          }
+        }
+        try {
+          const parsed = new URL(current);
+          let foundNested = "";
+          for (const k of nestedKeys) {
+            const val = parsed.searchParams.get(k);
+            if (val && val.trim()) {
+              foundNested = safeDecode(val);
+              break;
+            }
+          }
+          if (foundNested && foundNested !== current) {
+            current = foundNested;
+            continue;
+          }
+        } catch {}
+        break;
+      }
+      return current;
+    }
+
+    function isSafeHttpUrl(val) {
+      const s = String(val || "").trim();
+      if (!/^https?:\/\/[^\s"'<>]+$/i.test(s)) return false;
+      try {
+        const u = new URL(s);
+        return u.protocol === "https:" || u.protocol === "http:";
+      } catch {
+        return false;
+      }
+    }
+
+    function openInAppDocViewer(url, title) {
+      const cleanUrl = safeDecode(url);
+      if (!isSafeHttpUrl(cleanUrl)) {
+        showToast("PDF link available nahi hai.");
+        return;
+      }
+      const viewerUrl = cleanUrl.includes("studybeepro.site/pdf?url=")
+        ? cleanUrl
+        : `https://studybeepro.site/pdf?url=${encodeURIComponent(cleanUrl)}`;
+
+      docTitle.textContent = title || "Study Material";
+      docExternalBtn.href = viewerUrl;
+      docFrame.src = viewerUrl;
+      docModal.classList.remove("hidden");
+    }
+
+    function closeDocViewer() {
+      docFrame.src = "";
+      docModal.classList.add("hidden");
+    }
+
+    function clearSearch() {
+      state.search = "";
+      searchInput.value = "";
+    }
+
+    function setStatus(msg) {
+      contentArea.innerHTML = `<div class="status">${msg}</div>`;
+    }
+
+    function formatTime(sec) {
+      if (!Number.isFinite(sec) || sec < 0) return "00:00";
+      const total = Math.floor(sec);
+      const hrs = Math.floor(total / 3600);
+      const mins = Math.floor((total % 3600) / 60);
+      const rem = total % 60;
+      const mm = String(mins).padStart(2, "0");
+      const ss = String(rem).padStart(2, "0");
+      return hrs > 0 ? `${hrs}:${mm}:${ss}` : `${mm}:${ss}`;
+    }
+
+    function showPlayerControlsTemp() {
+      playerShell.classList.remove("controls-hidden");
+      clearTimeout(state.hideControlsTimer);
+      if (!videoEl.paused) {
+        state.hideControlsTimer = setTimeout(() => {
+          playerShell.classList.add("controls-hidden");
+        }, 3200);
+      }
+    }
+
+    function destroyStreamInstances() {
+      if (state.hlsInstance) {
+        state.hlsInstance.destroy();
+        state.hlsInstance = null;
+      }
+      if (state.dashInstance) {
+        state.dashInstance.reset();
+        state.dashInstance = null;
+      }
+    }
+
+    function openVideoPlayer(url, title) {
+      const unwrappedUrl = unwrapVideoUrl(url);
+      if (!isSafeHttpUrl(unwrappedUrl)) {
+        showToast("Video stream URL invalid/unavailable hai.");
+        return;
+      }
+
+      closeDocViewer();
+      destroyStreamInstances();
+      videoEl.pause();
+      videoEl.removeAttribute("src");
+      videoEl.load();
+
+      playerTitle.textContent = title || "Lecture Video";
+      seekBar.value = "0";
+      curTimeEl.textContent = "00:00";
+      durTimeEl.textContent = "00:00";
+      playPauseBtn.textContent = "▶";
+      playerShell.classList.remove("controls-hidden");
+      playerModal.classList.remove("hidden");
+
+      const lower = unwrappedUrl.toLowerCase();
+      if (lower.includes(".m3u8") && window.Hls && window.Hls.isSupported()) {
+        const hls = new window.Hls({ enableWorker: true });
+        state.hlsInstance = hls;
+        hls.loadSource(unwrappedUrl);
+        hls.attachMedia(videoEl);
+        hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+          videoEl.play().catch(() => {});
+        });
+      } else if (lower.includes(".mpd") && window.dashjs) {
+        const dash = window.dashjs.MediaPlayer().create();
+        state.dashInstance = dash;
+        dash.initialize(videoEl, unwrappedUrl, true);
+      } else {
+        videoEl.src = unwrappedUrl;
+        videoEl.play().catch(() => {});
+      }
+    }
+
+    function closeVideoPlayer() {
+      clearTimeout(state.hideControlsTimer);
+      destroyStreamInstances();
+      videoEl.pause();
+      videoEl.removeAttribute("src");
+      videoEl.load();
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        (document.exitFullscreen || document.webkitExitFullscreen || (() => Promise.resolve())).call(document).catch(() => {});
+      }
+      playerModal.classList.add("hidden");
+    }
+
+    async function toggleFullscreen() {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      if (!isFs) {
+        const reqFs = playerShell.requestFullscreen || playerShell.webkitRequestFullscreen || videoEl.requestFullscreen;
+        if (reqFs) {
+          try { await reqFs.call(playerShell); } catch {}
+        }
+      } else {
+        const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exitFs) {
+          try { await exitFs.call(document); } catch {}
+        }
+      }
+    }
+
+    function extractCandidateTabIds(overviewPayload) {
+      const ids = [];
+      const blocks = overviewPayload?.data || [];
+      for (const b of blocks) {
+        if (b && b.tab_id !== undefined && b.tab_id !== null) {
+          const val = String(b.tab_id);
+          if (!ids.includes(val)) ids.push(val);
+        }
+      }
+      if (!ids.includes("118")) ids.unshift("118");
+      return ids;
+    }
+
+    function parseOverview(overviewPayload) {
+      try {
+        const blocks = overviewPayload?.data || [];
+        let details = null;
+        let fallbackPkg = null;
+
+        for (const b of blocks) {
+          if (!Array.isArray(b.data)) continue;
+          for (const sub of b.data) {
+            if (sub.layout_type === "details" && Array.isArray(sub.layout_data) && sub.layout_data[0]) {
+              details = sub.layout_data[0];
+            } else if (!fallbackPkg && Array.isArray(sub.layout_data) && sub.layout_data[0]) {
+              fallbackPkg = sub.layout_data[0];
+            }
+          }
+        }
+
+        const target = details || fallbackPkg;
+        if (!target) return null;
+
+        const rawHtml = String(target.description || "");
+        const withBreaks = rawHtml
+          .replace(/<\s*br\s*\/?>/gi, "\n")
+          .replace(/<\/\s*p\s*>/gi, "\n");
+        const tmp = document.createElement("div");
+        tmp.innerHTML = withBreaks;
+        const cleanText = (tmp.textContent || tmp.innerText || "")
+          .replace(/study\s*bee/gi, "Learnix With Sk");
+
+        const points = cleanText
+          .split(/\n+/)
+          .map(line => line.replace(/\s+/g, " ").trim())
+          .filter(line => line.length > 3)
+          .slice(0, 6);
+
+        return {
+          title: target.title || state.selectedBatch?.title || "Batch Overview",
+          thumbnail: target.thumbnail || state.selectedBatch?.image || "",
+          points
+        };
+      } catch {
+        return null;
+      }
+    }
+
+    async function fetchBatches(keepSearch = false) {
+      if (!keepSearch) clearSearch();
+      state.view = "batches";
+      state.selectedBatch = null;
+      state.folderStack = [];
+      state.overviewInfo = null;
+      overviewSection.innerHTML = "";
+      setStatus("Loading Next Topper batches...");
+      renderNav();
+
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/batches/next-topper`);
+        const data = await res.json();
+        state.batches = Array.isArray(data.batches) ? data.batches : [];
+        renderBatches();
+      } catch (err) {
+        setStatus(`Unable to load batches: ${err.message}`);
+      }
+    }
+
+    async function openBatch(batch) {
+      clearSearch();
+      state.view = "content";
+      state.selectedBatch = batch;
+      state.overviewInfo = null;
+      state.activeTabId = "118";
+      state.candidateTabIds = ["118"];
+      overviewSection.innerHTML = "";
+      state.folderStack = [{ id: 0, title: "Subjects" }];
+      await fetchFolder(0, true);
+    }
+
+    async function fetchFolder(folderId, discoverTabs = false) {
+      if (!state.selectedBatch) return;
+      renderNav();
+      setStatus("Loading folders and study materials...");
+
+      try {
+        const courseId = state.selectedBatch.course_id;
+        const probeUrl = `${BACKEND_URL}/api/course/next-topper/${courseId}?tab_id=${state.activeTabId}&folder_id=${folderId}&page=1&limit=100`;
+        const probeRes = await fetch(probeUrl);
+        const probeData = await probeRes.json();
+
+        if (!state.overviewInfo && probeData.overview) {
+          state.overviewInfo = parseOverview(probeData.overview);
+          renderOverview();
+          state.candidateTabIds = extractCandidateTabIds(probeData.overview);
+        }
+
+        if (discoverTabs) {
+          const tabOrder = [...new Set([state.activeTabId, ...state.candidateTabIds])];
+          let chosenData = probeData;
+          let chosenTab = state.activeTabId;
+
+          const probeItems = Array.isArray(probeData?.content?.data) ? probeData.content.data : [];
+          if (!probeItems.length) {
+            for (const tid of tabOrder) {
+              if (tid === state.activeTabId) continue;
+              const tryUrl = `${BACKEND_URL}/api/course/next-topper/${courseId}?tab_id=${tid}&folder_id=${folderId}&page=1&limit=100`;
+              const tryRes = await fetch(tryUrl);
+              const tryJson = await tryRes.json();
+              const tryItems = Array.isArray(tryJson?.content?.data) ? tryJson.content.data : [];
+              if (tryItems.length > 0) {
+                chosenData = tryJson;
+                chosenTab = tid;
+                break;
+              }
+            }
+          }
+
+          state.activeTabId = chosenTab;
+          applyContentItems(chosenData);
+          return;
+        }
+
+        applyContentItems(probeData);
+      } catch (err) {
+        setStatus(`Unable to load course content: ${err.message}`);
+      }
+    }
+
+    function applyContentItems(data) {
+      const rawItems = Array.isArray(data?.content?.data) ? data.content.data : [];
+
+      state.folders = rawItems
+        .filter(item => item.type === "folder")
+        .map(item => ({
+          id: String(item.entity_id ?? item.data?.id ?? item.id ?? ""),
+          title: item.title || item.data?.title || "Folder",
+          thumbnail: (item.data?.thumbnail || "").trim(),
+          counts: item.data?.content_counts || {}
+        }));
+
+      state.files = rawItems
+        .filter(item => item.type === "file")
+        .map(item => ({
+          id: String(item.entity_id ?? item.data?.id ?? item.id ?? ""),
+          title: item.title || item.data?.title || "Lecture / File",
+          thumbnail: (item.data?.thumbnail || "").trim(),
+          fileType: item.data?.file_type ?? item.data?.content_type ?? 1,
+          duration: item.data?.duration || 0
+        }));
+
+      renderFolderContent();
+    }
+
+    async function openFileItem(fileItem, btnEl) {
+      if (!state.selectedBatch || !fileItem.id) return;
+      const origText = btnEl ? btnEl.textContent : "";
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = "Opening...";
+      }
+
+      try {
+        const courseId = state.selectedBatch.course_id;
+        const url = `${BACKEND_URL}/api/media/next-topper?course_id=${encodeURIComponent(courseId)}&content_id=${encodeURIComponent(fileItem.id)}`;
+        const res = await fetch(url);
+        const payload = await res.json();
+        const mediaData = payload?.media?.data || {};
+        const rawFileUrl = String(mediaData.file_url || "").trim();
+        const isVideo = fileItem.fileType === 2 || /\.(mp4|m3u8|mpd|webm|mkv)(\?|$)/i.test(unwrapVideoUrl(rawFileUrl));
+        const fileUrl = isVideo ? unwrapVideoUrl(rawFileUrl) : safeDecode(rawFileUrl);
+
+        if (!isSafeHttpUrl(fileUrl)) {
+          showToast("Direct link is not available for this item.");
+          return;
+        }
+
+        if (isVideo) {
+          openVideoPlayer(fileUrl, fileItem.title);
+        } else {
+          openInAppDocViewer(fileUrl, fileItem.title);
+        }
+      } catch (err) {
+        showToast(`Could not open resource: ${err.message}`);
+      } finally {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = origText || "Open File";
+        }
+      }
+    }
+
+    function renderNav() {
+      if (state.view === "batches") {
+        backBtn.style.display = "none";
+        breadcrumbEl.innerHTML = `<span>Next Topper Batches</span>`;
+        return;
+      }
+
+      backBtn.style.display = "inline-block";
+      const parts = [
+        `<span class="crumb-link" data-nav="batches">Batches</span>`,
+        `<span>/</span>`,
+        `<span>${escapeHtml(state.selectedBatch?.title || "Batch")}</span>`
+      ];
+
+      state.folderStack.forEach((node, idx) => {
+        parts.push(`<span>/</span>`);
+        if (idx < state.folderStack.length - 1) {
+          parts.push(`<span class="crumb-link" data-stack-idx="${idx}">${escapeHtml(node.title)}</span>`);
+        } else {
+          parts.push(`<span>${escapeHtml(node.title)}</span>`);
+        }
+      });
+
+      breadcrumbEl.innerHTML = parts.join(" ");
+    }
+
+    function renderOverview() {
+      const info = state.overviewInfo;
+      if (!info) {
+        overviewSection.innerHTML = "";
+        return;
+      }
+      const imgHtml = info.thumbnail
+        ? `<img src="${escapeAttr(info.thumbnail)}" alt="${escapeAttr(info.title)}" onerror="this.style.display='none'" />`
+        : "";
+      const ptsHtml = info.points.length
+        ? `<ul class="overview-points">${info.points.map(p => `<li>${escapeHtml(p)}</li>`).join("")}</ul>`
+        : "";
+
+      overviewSection.innerHTML = `
+        <div class="overview-box">
+          ${imgHtml}
+          <div>
+            <div class="overview-title">${escapeHtml(info.title)}</div>
+            ${ptsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBatches() {
+      const q = state.search.trim().toLowerCase();
+      const list = q
+        ? state.batches.filter(b => (b.title || "").toLowerCase().includes(q))
+        : state.batches;
+
+      if (!list.length) {
+        setStatus("No matching batches found.");
+        return;
+      }
+
+      contentArea.innerHTML = `<div class="grid">${list.map((b) => {
+        const img = b.image
+          ? `<img class="thumb" src="${escapeAttr(b.image)}" alt="${escapeAttr(b.title)}" onerror="this.style.display='none'" />`
+          : `<div class="thumb"></div>`;
+        return `
+          <div class="card">
+            <div>
+              ${img}
+              <div class="card-body">
+                <div class="card-title">${escapeHtml(b.title)}</div>
+                <div class="meta">
+                  <span class="pill pill-free">FREE ACCESS</span>
+                  <span class="pill">${escapeHtml(b.lang || "Hinglish")}</span>
+                </div>
+              </div>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-primary" type="button" data-batch-id="${escapeAttr(String(b.course_id))}">Open Batch</button>
+            </div>
+          </div>
+        `;
+      }).join("")}</div>`;
+    }
+
+    function formatCounts(counts) {
+      if (!counts) return "";
+      const tags = [];
+      const v = (counts.video?.free || 0) + (counts.video?.paid || 0);
+      const p = (counts.pdf?.free || 0) + (counts.pdf?.paid || 0);
+      const f = counts.folders?.direct || counts.folders?.total || 0;
+      if (f) tags.push(`${f} Chapters`);
+      if (v) tags.push(`${v} Lectures`);
+      if (p) tags.push(`${p} PDFs`);
+      return tags.map(x => `<span class="pill">${escapeHtml(x)}</span>`).join("");
+    }
+
+    function renderFolderContent() {
+      const q = state.search.trim().toLowerCase();
+      const folders = q
+        ? state.folders.filter(f => (f.title || "").toLowerCase().includes(q))
+        : state.folders;
+      const files = q
+        ? state.files.filter(f => (f.title || "").toLowerCase().includes(q))
+        : state.files;
+
+      if (!folders.length && !files.length) {
+        setStatus("No items found in this folder.");
+        return;
+      }
+
+      const folderCards = folders.map((f) => {
+        const thumb = f.thumbnail
+          ? `<img class="thumb" src="${escapeAttr(f.thumbnail)}" alt="${escapeAttr(f.title)}" onerror="this.style.display='none'" />`
+          : "";
+        return `
+          <div class="card">
+            <div>
+              ${thumb}
+              <div class="card-body">
+                <div class="card-title">📁 ${escapeHtml(f.title)}</div>
+                <div class="meta">${formatCounts(f.counts)}</div>
+              </div>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-primary" type="button" data-folder-id="${escapeAttr(String(f.id))}">Open Folder</button>
+            </div>
+          </div>
+        `;
+      });
+
+      const fileCards = files.map((file) => {
+        const isVid = file.fileType === 2;
+        const thumb = file.thumbnail
+          ? `<img class="thumb" src="${escapeAttr(file.thumbnail)}" alt="${escapeAttr(file.title)}" onerror="this.style.display='none'" />`
+          : "";
+        const badge = isVid
+          ? `<span class="pill">Video Lecture</span>`
+          : `<span class="pill pill-free">PDF / Resource</span>`;
+
+        return `
+          <div class="card">
+            <div>
+              ${thumb}
+              <div class="card-body">
+                <div class="card-title">${isVid ? "🎬" : "📄"} ${escapeHtml(file.title)}</div>
+                <div class="meta">${badge}</div>
+              </div>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-primary" type="button" data-file-id="${escapeAttr(String(file.id))}">${isVid ? "Watch Video" : "Open PDF"}</button>
+            </div>
+          </div>
+        `;
+      });
+
+      contentArea.innerHTML = `<div class="grid">${[...folderCards, ...fileCards].join("")}</div>`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "&#39;");
+    }
+
+    closeDocBtn.addEventListener("click", closeDocViewer);
+    docModal.addEventListener("click", (e) => {
+      if (e.target === docModal) closeDocViewer();
+    });
+
+    closePlayerBtn.addEventListener("click", closeVideoPlayer);
+    videoStage.addEventListener("click", (e) => {
+      if (e.target.closest("button, input")) return;
+      if (playerShell.classList.contains("controls-hidden")) showPlayerControlsTemp();
+      else playerShell.classList.add("controls-hidden");
+    });
+    videoStage.addEventListener("mousemove", showPlayerControlsTemp);
+
+    playPauseBtn.addEventListener("click", () => {
+      if (videoEl.paused) videoEl.play().catch(() => {});
+      else videoEl.pause();
+    });
+    videoEl.addEventListener("play", () => {
+      playPauseBtn.textContent = "⏸";
+      showPlayerControlsTemp();
+    });
+    videoEl.addEventListener("pause", () => {
+      playPauseBtn.textContent = "▶";
+      clearTimeout(state.hideControlsTimer);
+      playerShell.classList.remove("controls-hidden");
+    });
+    rewindBtn.addEventListener("click", () => {
+      videoEl.currentTime = Math.max(0, (videoEl.currentTime || 0) - 10);
+    });
+    forwardBtn.addEventListener("click", () => {
+      videoEl.currentTime = Math.min(videoEl.duration || Infinity, (videoEl.currentTime || 0) + 10);
+    });
+    muteBtn.addEventListener("click", () => {
+      videoEl.muted = !videoEl.muted;
+      muteBtn.textContent = videoEl.muted ? "🔇" : "🔊";
+    });
+    fullscreenBtn.addEventListener("click", toggleFullscreen);
+
+    videoEl.addEventListener("loadedmetadata", () => {
+      seekBar.max = String(videoEl.duration || 0);
+      durTimeEl.textContent = formatTime(videoEl.duration);
+    });
+    videoEl.addEventListener("timeupdate", () => {
+      if (!seekBar.matches(":active")) seekBar.value = String(videoEl.currentTime || 0);
+      curTimeEl.textContent = formatTime(videoEl.currentTime);
+      if (Number.isFinite(videoEl.duration)) durTimeEl.textContent = formatTime(videoEl.duration);
+    });
+    seekBar.addEventListener("input", (e) => {
+      videoEl.currentTime = Number(e.target.value);
+      curTimeEl.textContent = formatTime(videoEl.currentTime);
+    });
+
+    backBtn.addEventListener("click", () => {
+      clearSearch();
+      if (state.folderStack.length > 1) {
+        state.folderStack.pop();
+        fetchFolder(state.folderStack[state.folderStack.length - 1].id, false);
+      } else {
+        fetchBatches();
+      }
+    });
+
+    breadcrumbEl.addEventListener("click", (e) => {
+      if (e.target.dataset.nav === "batches") {
+        fetchBatches();
+      } else if (e.target.dataset.stackIdx !== undefined) {
+        clearSearch();
+        const idx = Number(e.target.dataset.stackIdx);
+        state.folderStack = state.folderStack.slice(0, idx + 1);
+        fetchFolder(state.folderStack[idx].id, false);
+      }
+    });
+
+    contentArea.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+
+      if (btn.dataset.batchId !== undefined) {
+        const batch = state.batches.find(b => String(b.course_id) === btn.dataset.batchId);
+        if (batch) openBatch(batch);
+      } else if (btn.dataset.folderId !== undefined) {
+        const folder = state.folders.find(f => String(f.id) === btn.dataset.folderId);
+        if (folder) {
+          clearSearch();
+          state.folderStack.push({ id: folder.id, title: folder.title });
+          fetchFolder(folder.id, false);
+        }
+      } else if (btn.dataset.fileId !== undefined) {
+        const fileItem = state.files.find(f => String(f.id) === btn.dataset.fileId);
+        if (fileItem) openFileItem(fileItem, btn);
+      }
+    });
+
+    searchInput.addEventListener("input", (e) => {
+      state.search = e.target.value;
+      if (state.view === "batches") renderBatches();
+      else renderFolderContent();
+    });
+
+    fetchBatches();
+  </script>
+</body>
+</html>
