@@ -1,7 +1,7 @@
 import re
 from html import unescape
 from urllib.parse import parse_qs, unquote, urljoin, urlparse
-from flask import Flask, jsonify, request
+from flask import Flask, Response, jsonify, request, stream_with_context
 from flask_cors import CORS
 import requests
 
@@ -16,8 +16,8 @@ def make_headers(course_id: str = ""):
     ref = f"{root}content.html?course_id={course_id}" if course_id else root
     return {
         "User-Agent": (
-            "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 "
-            "Chrome/120.0.0.0 Mobile Safari/537.36"
+            "Mozilla/5.0 (Linux; Android 15; Mobile) AppleWebKit/537.36 "
+            "Chrome/124.0.0.0 Mobile Safari/537.36"
         ),
         "Accept": "application/json, text/plain, */*",
         "Referer": ref,
@@ -275,6 +275,128 @@ def get_media_details():
             "brand": "Learnix With Sk",
             "error": str(exc),
         }), 502
+
+
+def pick_hls_variant_url(master_url: str, target_height: int, headers: dict) -> str:
+    resp = requests.get(master_url, headers=headers, timeout=15)
+    resp.raise_for_status()
+    lines = resp.text.splitlines()
+
+    variants = []
+    for idx, line in enumerate(lines):
+        line_s = line.strip()
+        if line_s.startswith("#EXT-X-STREAM-INF"):
+            res_m = re.search(r"RESOLUTION=\d+x(\d+)", line_s)
+            bw_m = re.search(r"BANDWIDTH=(\d+)", line_s)
+            h = int(res_m.group(1)) if res_m else 0
+            bw = int(bw_m.group(1)) if bw_m else 0
+            for nxt in lines[idx + 1:]:
+                nxt_s = nxt.strip()
+                if nxt_s and not nxt_s.startswith("#"):
+                    variants.append((h, bw, urljoin(master_url, nxt_s)))
+                    break
+
+    if not variants:
+        return master_url
+
+    if target_height > 0:
+        exact = [v for v in variants if v[0] == target_height]
+        if exact:
+            return exact[0][2]
+        variants.sort(key=lambda x: abs((x[0] or 9999) - target_height))
+        return variants[0][2]
+
+    variants.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    return variants[0][2]
+
+
+@app.get("/api/download-video")
+def download_video():
+    raw_url = (request.args.get("url") or "").strip()
+    title = (request.args.get("title") or "lecture").strip()
+    quality_str = (request.args.get("quality") or "0").strip()
+
+    stream_url = unwrap_stream_url(raw_url)
+    if not stream_url.startswith(("http://", "https://")):
+        return jsonify({"ok": False, "error": "Invalid video URL"}), 400
+
+    target_h = int(quality_str) if quality_str.isdigit() else 0
+    safe_name = re.sub(r"[^a-zA-Z0-9._-]+", "_", title).strip("_")[:60] or "lecture"
+    if target_h > 0:
+        safe_name = f"{safe_name}_{target_h}p"
+
+    dl_headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Linux; Android 15; Mobile) AppleWebKit/537.36 "
+            "Chrome/124.0.0.0 Mobile Safari/537.36"
+        ),
+        "Referer": NEXT_TOPPER_BASE.rstrip("/") + "/",
+    }
+
+    if ".m3u8" in stream_url.lower():
+        try:
+            variant_url = pick_hls_variant_url(stream_url, target_h, dl_headers)
+            pl_resp = requests.get(variant_url, headers=dl_headers, timeout=15)
+            pl_resp.raise_for_status()
+
+            segment_urls = []
+            for line in pl_resp.text.splitlines():
+                s = line.strip()
+                if not s or s.startswith("#"):
+                    continue
+                segment_urls.append(urljoin(variant_url, s))
+
+            if not segment_urls:
+                return jsonify({"ok": False, "error": "No video segments found in stream"}), 502
+
+            def generate_ts_stream():
+                for seg_url in segment_urls:
+                    try:
+                        with requests.get(seg_url, headers=dl_headers, stream=True, timeout=20) as seg_r:
+                            seg_r.raise_for_status()
+                            for chunk in seg_r.iter_content(chunk_size=131072):
+                                if chunk:
+                                    yield chunk
+                    except Exception:
+                        continue
+
+            return Response(
+                stream_with_context(generate_ts_stream()),
+                mimetype="video/mp2t",
+                headers={
+                    "Content-Disposition": f'attachment; filename="{safe_name}.ts"',
+                    "Cache-Control": "no-store",
+                },
+            )
+        except Exception as exc:
+            return jsonify({"ok": False, "error": f"HLS download failed: {exc}"}), 502
+
+    # Direct MP4 or progressive file
+    try:
+        upstream = requests.get(stream_url, headers=dl_headers, stream=True, timeout=20)
+        upstream.raise_for_status()
+        content_type = upstream.headers.get("Content-Type", "video/mp4")
+        content_length = upstream.headers.get("Content-Length")
+
+        resp_headers = {
+            "Content-Disposition": f'attachment; filename="{safe_name}.mp4"',
+            "Cache-Control": "no-store",
+        }
+        if content_length:
+            resp_headers["Content-Length"] = content_length
+
+        def generate_file():
+            for chunk in upstream.iter_content(chunk_size=131072):
+                if chunk:
+                    yield chunk
+
+        return Response(
+            stream_with_context(generate_file()),
+            mimetype=content_type,
+            headers=resp_headers,
+        )
+    except Exception as exc:
+        return jsonify({"ok": False, "error": f"Download failed: {exc}"}), 502
 
 
 if __name__ == "__main__":
