@@ -336,44 +336,74 @@ def download_video():
     if ".m3u8" in stream_url.lower():
         try:
             variant_url = pick_hls_variant_url(stream_url, target_h, dl_headers)
-            pl_resp = requests.get(variant_url, headers=dl_headers, timeout=15)
+            pl_resp = requests.get(variant_url, headers=dl_headers, timeout=20)
             pl_resp.raise_for_status()
 
             segment_urls = []
+            init_segment_url = ""
             for line in pl_resp.text.splitlines():
                 s = line.strip()
-                if not s or s.startswith("#"):
+                if not s:
+                    continue
+                if s.startswith("#EXT-X-MAP:"):
+                    uri_m = re.search(r'URI="([^"]+)"', s)
+                    if uri_m:
+                        init_segment_url = urljoin(variant_url, uri_m.group(1))
+                    continue
+                if s.startswith("#"):
                     continue
                 segment_urls.append(urljoin(variant_url, s))
 
             if not segment_urls:
                 return jsonify({"ok": False, "error": "No video segments found in stream"}), 502
 
-            def generate_ts_stream():
-                for seg_url in segment_urls:
+            all_parts = ([init_segment_url] if init_segment_url else []) + segment_urls
+
+            est_total_bytes = 0
+            try:
+                head_r = requests.head(all_parts[0], headers=dl_headers, timeout=10)
+                first_len = int(head_r.headers.get("Content-Length") or 0)
+                if first_len > 0:
+                    est_total_bytes = first_len * len(all_parts)
+            except Exception:
+                est_total_bytes = 0
+
+            def fetch_segment_with_retry(seg_url: str, retries: int = 3):
+                last_err = None
+                for _ in range(retries):
                     try:
-                        with requests.get(seg_url, headers=dl_headers, stream=True, timeout=20) as seg_r:
-                            seg_r.raise_for_status()
-                            for chunk in seg_r.iter_content(chunk_size=131072):
-                                if chunk:
-                                    yield chunk
-                    except Exception:
-                        continue
+                        r = requests.get(seg_url, headers=dl_headers, stream=True, timeout=25)
+                        r.raise_for_status()
+                        return r
+                    except Exception as err:
+                        last_err = err
+                raise last_err
+
+            def generate_ts_stream():
+                for seg_url in all_parts:
+                    seg_r = fetch_segment_with_retry(seg_url, retries=3)
+                    with seg_r:
+                        for chunk in seg_r.iter_content(chunk_size=131072):
+                            if chunk:
+                                yield chunk
+
+            out_headers = {
+                "Content-Disposition": f'attachment; filename="{safe_name}.ts"',
+                "Cache-Control": "no-store",
+            }
+            if est_total_bytes > 0:
+                out_headers["Content-Length"] = str(est_total_bytes)
 
             return Response(
                 stream_with_context(generate_ts_stream()),
                 mimetype="video/mp2t",
-                headers={
-                    "Content-Disposition": f'attachment; filename="{safe_name}.ts"',
-                    "Cache-Control": "no-store",
-                },
+                headers=out_headers,
             )
         except Exception as exc:
             return jsonify({"ok": False, "error": f"HLS download failed: {exc}"}), 502
 
-    # Direct MP4 or progressive file
     try:
-        upstream = requests.get(stream_url, headers=dl_headers, stream=True, timeout=20)
+        upstream = requests.get(stream_url, headers=dl_headers, stream=True, timeout=25)
         upstream.raise_for_status()
         content_type = upstream.headers.get("Content-Type", "video/mp4")
         content_length = upstream.headers.get("Content-Length")
