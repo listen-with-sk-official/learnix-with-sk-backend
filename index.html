@@ -334,7 +334,7 @@
       right: 0;
       z-index: 25;
       padding: 12px 16px;
-      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.35), transparent);
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.4), transparent);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -356,14 +356,14 @@
     }
 
     .hud-btn {
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.14);
       backdrop-filter: blur(8px);
       color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 10px;
       height: 38px;
-      padding: 0 12px;
-      font-size: 0.84rem;
+      padding: 0 13px;
+      font-size: 0.85rem;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
@@ -393,6 +393,73 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    /* Download Quality Dropdown */
+    .dl-wrapper {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .dl-menu {
+      position: absolute;
+      top: 46px;
+      right: 0;
+      z-index: 40;
+      width: 215px;
+      background: rgba(18, 22, 31, 0.97);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      padding: 8px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .dl-menu-header {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      padding: 4px 8px 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      margin-bottom: 2px;
+    }
+
+    .dl-option-btn {
+      width: 100%;
+      background: transparent;
+      color: #f3f6fb;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .dl-option-btn:hover {
+      background: var(--accent);
+      color: #111;
+    }
+
+    .dl-tag {
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .dl-option-btn:hover .dl-tag {
+      background: rgba(0, 0, 0, 0.2);
+      color: #111;
     }
 
     .plyr-container {
@@ -454,7 +521,6 @@
       .overview-box { grid-template-columns: 1fr; }
       .controls { max-width: 100%; }
       .doc-shell { height: 92vh; }
-      .hud-btn span.btn-label { display: none; }
     }
   </style>
 </head>
@@ -506,12 +572,20 @@
         </button>
         <div id="playerTitle" class="player-title">Lecture Video</div>
       </div>
-      <button id="downloadVideoBtn" class="hud-btn" type="button" title="Download Lecture">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-        </svg>
-        <span class="btn-label">Download</span>
-      </button>
+
+      <div class="dl-wrapper">
+        <button id="downloadVideoBtn" class="hud-btn" type="button" title="Download Quality">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Download</span>
+        </button>
+
+        <div id="downloadMenu" class="dl-menu hidden">
+          <div class="dl-menu-header">Select Download Quality</div>
+          <div id="downloadOptionsList"></div>
+        </div>
+      </div>
     </div>
 
     <div class="plyr-container" id="plyrContainer">
@@ -537,6 +611,7 @@
       search: "",
       currentVideoUrl: "",
       currentVideoTitle: "",
+      availableQualities: [],
       plyrInstance: null,
       hlsInstance: null,
       dashInstance: null
@@ -560,13 +635,15 @@
     const playerTitle = document.getElementById("playerTitle");
     const closePlayerBtn = document.getElementById("closePlayerBtn");
     const downloadVideoBtn = document.getElementById("downloadVideoBtn");
+    const downloadMenu = document.getElementById("downloadMenu");
+    const downloadOptionsList = document.getElementById("downloadOptionsList");
 
     let toastTimer = null;
     function showToast(msg) {
       clearTimeout(toastTimer);
       toastEl.textContent = msg;
       toastEl.classList.remove("hidden");
-      toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2800);
+      toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 3000);
     }
 
     function safeDecode(str) {
@@ -658,6 +735,57 @@
       contentArea.innerHTML = `<div class="status">${msg}</div>`;
     }
 
+    function renderDownloadOptions() {
+      const heights = state.availableQualities.length
+        ? state.availableQualities
+        : [1080, 720, 480, 360, 240];
+
+      const items = heights.map(h => {
+        const tag = h >= 1080 ? "Full HD" : (h >= 720 ? "HD" : (h <= 360 ? "Data Saver" : "SD"));
+        return `
+          <button class="dl-option-btn" type="button" data-dl-quality="${h}">
+            <span>⬇ ${h}p</span>
+            <span class="dl-tag">${tag}</span>
+          </button>
+        `;
+      });
+
+      items.push(`
+        <button class="dl-option-btn" type="button" data-dl-quality="0">
+          <span>⬇ Best Available</span>
+          <span class="dl-tag">Auto</span>
+        </button>
+      `);
+
+      downloadOptionsList.innerHTML = items.join("");
+    }
+
+    function triggerQualityDownload(qualityHeight) {
+      const url = unwrapVideoUrl(state.currentVideoUrl);
+      if (!isSafeHttpUrl(url)) {
+        showToast("Download link available nahi hai.");
+        return;
+      }
+
+      downloadMenu.classList.add("hidden");
+      const qs = new URLSearchParams({
+        url,
+        title: state.currentVideoTitle || "lecture",
+        quality: String(qualityHeight || 0)
+      });
+
+      const downloadUrl = `${BACKEND_URL}/api/download-video?${qs.toString()}`;
+      const a = document.createElement("a");
+      a.href = downloadUrl;
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+
+      const qLabel = Number(qualityHeight) > 0 ? `${qualityHeight}p` : "Best Quality";
+      showToast(`Downloading (${qLabel})... Check browser downloads.`);
+    }
+
     function destroyPlayerInstances() {
       if (state.hlsInstance) {
         state.hlsInstance.destroy();
@@ -709,7 +837,7 @@
         playerModal.classList.remove("hud-hidden");
       });
       player.on("controlshidden", () => {
-        if (!videoElement.paused) {
+        if (!videoElement.paused && downloadMenu.classList.contains("hidden")) {
           playerModal.classList.add("hud-hidden");
         }
       });
@@ -729,12 +857,16 @@
 
       closeDocViewer();
       destroyPlayerInstances();
+      downloadMenu.classList.add("hidden");
 
       plyrContainer.innerHTML = `<video id="videoEl" playsinline controls preload="metadata"></video>`;
       const videoElement = document.getElementById("videoEl");
 
       state.currentVideoUrl = unwrappedUrl;
       state.currentVideoTitle = title || "Lecture Video";
+      state.availableQualities = [];
+      renderDownloadOptions();
+
       playerTitle.textContent = state.currentVideoTitle;
       playerModal.classList.remove("hud-hidden");
       playerModal.classList.remove("hidden");
@@ -749,6 +881,9 @@
 
         hls.on(window.Hls.Events.MANIFEST_PARSED, (_, data) => {
           const heights = [...new Set((data.levels || []).map(l => Number(l.height)).filter(h => h > 0))].sort((a, b) => b - a);
+          state.availableQualities = heights;
+          renderDownloadOptions();
+
           const qualityOptions = heights.length ? [0, ...heights] : [0];
 
           const player = initPlyr(videoElement, {
@@ -769,7 +904,6 @@
             }
           });
 
-          // Label 0 as Auto in Plyr menu
           setTimeout(() => {
             document.querySelectorAll(".plyr__menu__container [data-plyr='quality']").forEach(btn => {
               if (btn.value === "0") btn.textContent = "Auto";
@@ -792,49 +926,13 @@
     }
 
     function closeVideoPlayer() {
+      downloadMenu.classList.add("hidden");
       destroyPlayerInstances();
       plyrContainer.innerHTML = "";
       if (document.fullscreenElement || document.webkitFullscreenElement) {
         (document.exitFullscreen || document.webkitExitFullscreen || (() => Promise.resolve())).call(document).catch(() => {});
       }
       playerModal.classList.add("hidden");
-    }
-
-    async function downloadCurrentVideo() {
-      const url = unwrapVideoUrl(state.currentVideoUrl);
-      if (!isSafeHttpUrl(url)) {
-        showToast("Download link available nahi hai.");
-        return;
-      }
-
-      const safeName = (state.currentVideoTitle || "lecture")
-        .replace(/[^a-zA-Z0-9._-]+/g, "_")
-        .slice(0, 60);
-
-      if (url.toLowerCase().includes(".m3u8") || url.toLowerCase().includes(".mpd")) {
-        window.open(url, "_blank", "noopener,noreferrer");
-        showToast("Stream link opened in new tab.");
-        return;
-      }
-
-      try {
-        showToast("Starting download...");
-        const resp = await fetch(url);
-        if (!resp.ok) throw new Error("Direct download blocked");
-        const blob = await resp.blob();
-        const objUrl = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = objUrl;
-        a.download = `${safeName}.mp4`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(objUrl), 4000);
-        showToast("Download started.");
-      } catch {
-        window.open(url, "_blank", "noopener,noreferrer");
-        showToast("Opened download link in new tab.");
-      }
     }
 
     function extractCandidateTabIds(overviewPayload) {
@@ -1216,7 +1314,23 @@
     });
 
     closePlayerBtn.addEventListener("click", closeVideoPlayer);
-    downloadVideoBtn.addEventListener("click", downloadCurrentVideo);
+
+    downloadVideoBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      downloadMenu.classList.toggle("hidden");
+    });
+
+    downloadOptionsList.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-dl-quality]");
+      if (!btn) return;
+      triggerQualityDownload(btn.dataset.dlQuality);
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".dl-wrapper")) {
+        downloadMenu.classList.add("hidden");
+      }
+    });
 
     backBtn.addEventListener("click", () => {
       clearSearch();
