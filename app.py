@@ -513,7 +513,7 @@ def download_video():
 
 
 # =========================================================
-# PW ROUTES (LEARNIX WITH SK - BATCHES, SUBJECTS, TOPICS, CONTENTS)
+# PW ROUTES (LEARNIX WITH SK)
 # =========================================================
 
 def format_pw_batch(b: dict) -> dict:
@@ -640,7 +640,7 @@ def fetch_pw_batch_details(batch_id: str) -> dict:
         )
         payload = safe_json_from_response(r) or {}
         data_obj = payload.get("data") if isinstance(payload.get("data"), dict) else payload
-        batch_name = batch_name or clean_txt(data_obj.get("name") or data_obj.get("title") or "")
+        batch_name = batch_name or clean_txt(data_obj.get("batchName") or data_obj.get("name") or data_obj.get("title") or "")
 
         raw_subjects = extract_rows_from_payload(data_obj, ("subjects", "subjectList", "data", "items"))
         for idx, s in enumerate(raw_subjects):
@@ -716,6 +716,8 @@ def pw_subject_topics():
     sub_key = subject_slug or subject_id
 
     topics_out = []
+    seen_topics = set()
+
     try:
         r = requests.get(
             f"{STREAM_API_BASE}/v2/batches/{batch_id}/subject/{sub_key}/topics",
@@ -728,16 +730,48 @@ def pw_subject_topics():
         for idx, t in enumerate(rows):
             tid = str(t.get("_id") or t.get("id") or t.get("slug") or f"topic-{idx}")
             tname = clean_txt(t.get("name") or t.get("title") or t.get("topic") or f"Chapter {idx + 1}")
-            topics_out.append({
-                "id": tid,
-                "name": tname,
-                "slug": str(t.get("slug") or tid),
-                "videos": int(t.get("videos") or t.get("lectureCount") or 0),
-                "notes": int(t.get("notes") or t.get("notesCount") or 0),
-                "dpps": int(t.get("dpps") or t.get("dppCount") or 0),
-            })
+            if tid and tid not in seen_topics:
+                seen_topics.add(tid)
+                topics_out.append({
+                    "id": tid,
+                    "name": tname,
+                    "slug": str(t.get("slug") or tid),
+                    "videos": int(t.get("videos") or t.get("lectureCount") or 0),
+                    "notes": int(t.get("notes") or t.get("notesCount") or 0),
+                    "dpps": int(t.get("dpps") or t.get("dppCount") or 0),
+                })
     except Exception as exc:
         print("PW topics error:", exc)
+
+    # Fallback: extract unique chapter tags from contents if /topics endpoint returned empty
+    if not topics_out and batch_id and sub_key:
+        try:
+            r_ct = requests.get(
+                f"{STREAM_API_BASE}/v2/batches/{batch_id}/subject/{sub_key}/contents",
+                params={"tag": "all", "contentType": "videos", "page": 1},
+                headers=make_pw_headers(batch_id),
+                timeout=20,
+            )
+            p_ct = safe_json_from_response(r_ct) or {}
+            c_rows = extract_rows_from_payload(p_ct, ("data", "contents", "items", "list", "results"))
+            for row in c_rows:
+                for tg in (row.get("tags") or []):
+                    if not isinstance(tg, dict):
+                        continue
+                    tid = str(tg.get("_id") or tg.get("id") or "").strip()
+                    tname = clean_txt(tg.get("name") or tg.get("title") or "")
+                    if tid and tname and tid not in seen_topics:
+                        seen_topics.add(tid)
+                        topics_out.append({
+                            "id": tid,
+                            "name": tname,
+                            "slug": tid,
+                            "videos": 0,
+                            "notes": 0,
+                            "dpps": 0,
+                        })
+        except Exception:
+            pass
 
     return jsonify({
         "ok": True,
@@ -780,21 +814,39 @@ def pw_topic_contents():
         )
         payload = safe_json_from_response(r) or {}
         rows = extract_rows_from_payload(payload, ("data", "contents", "items", "list", "results"))
+
+        pag = payload.get("paginate") if isinstance(payload.get("paginate"), dict) else {}
+        total_count = int(pag.get("totalCount") or payload.get("totalCount") or 0)
         total_pages = int(payload.get("totalPages") or payload.get("pages") or 1)
-        has_more = page_num < total_pages
+
+        if total_count > 0:
+            has_more = (skip + len(rows)) < total_count
+        elif total_pages > 1:
+            has_more = page_num < total_pages
+        else:
+            has_more = len(rows) >= limit
 
         for idx, row in enumerate(rows):
-            item_id = str(row.get("_id") or row.get("id") or f"item-{idx}")
-            title = clean_txt(row.get("topic") or row.get("title") or row.get("name") or f"Lecture {idx + 1}")
-            dur_sec = parse_duration_to_sec(row.get("duration") or row.get("videoDuration") or 0)
-            dur_str = format_duration(dur_sec) or str(row.get("duration") or "")
-            date_str = str(row.get("startDate") or row.get("date") or row.get("createdAt") or "")[:10]
+            vdet = row.get("videoDetails") if isinstance(row.get("videoDetails"), dict) else {}
+            item_id = str(row.get("_id") or row.get("id") or vdet.get("id") or f"item-{idx}")
+            title = clean_txt(row.get("topic") or row.get("title") or vdet.get("name") or f"Lecture {idx + 1}")
+
+            raw_dur = vdet.get("duration") or row.get("duration") or row.get("videoDuration") or 0
+            dur_sec = parse_duration_to_sec(raw_dur)
+            dur_str = format_duration(dur_sec) or (str(raw_dur).strip() if isinstance(raw_dur, str) else "")
+            date_str = str(row.get("date") or row.get("startDate") or row.get("createdAt") or "")[:10]
 
             vid_url = ""
-            for k in ("videoUrl", "url", "streamUrl", "stream_url", "file_url"):
-                cand = row.get(k)
-                if isinstance(cand, str) and cand.startswith("http"):
-                    vid_url = unwrap_stream_url(cand)
+            for cand in (
+                vdet.get("hls_url"),
+                vdet.get("videoUrl"),
+                row.get("videoUrl"),
+                row.get("url"),
+                row.get("streamUrl"),
+                row.get("stream_url"),
+            ):
+                if isinstance(cand, str) and cand.strip().startswith("http"):
+                    vid_url = unwrap_stream_url(cand.strip())
                     break
 
             pdfs = []
@@ -813,12 +865,12 @@ def pw_topic_contents():
             if not pdfs and isinstance(row.get("pdfUrl"), str) and row["pdfUrl"].startswith("http"):
                 pdfs.append({"name": f"{title} PDF", "url": row["pdfUrl"]})
 
-            has_video = bool(vid_url) or upstream_ct in ("videos", "DppVideos")
+            has_video = bool(vid_url) or bool(row.get("isVideoLecture")) or upstream_ct in ("videos", "DppVideos")
 
             items_out.append({
                 "id": item_id,
                 "title": title,
-                "poster": clean_image_url(str(row.get("image") or row.get("thumbnail") or "")),
+                "poster": clean_image_url(str(vdet.get("image") or row.get("image") or row.get("thumbnail") or "")),
                 "videoUrl": vid_url,
                 "date": date_str,
                 "duration": dur_str,
