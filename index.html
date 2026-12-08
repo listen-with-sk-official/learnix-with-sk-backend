@@ -1957,7 +1957,7 @@
     }
 
     /* =========================================================
-       PHYSICS WALLAH (LEARNIX WITH SK - SERVER 1 STREAM)
+       PHYSICS WALLAH (LEARNIX WITH SK)
        ========================================================= */
     async function loadPwBatches(append = false) {
       renderNav();
@@ -2141,16 +2141,17 @@
     }
 
     function getPwProxyStreamUrl(item) {
-      const m = String(item.videoUrl || "").match(/\/arjuna-media\/([^/?#]+)/i);
-      const cleanId = m ? m[1] : String(item.id || "").replace(/[^a-zA-Z0-9_-]/g, "");
-      return cleanId ? `${BACKEND_URL}/api/pw/stream/${encodeURIComponent(cleanId)}` : (item.videoUrl || "");
+      const raw = String(item?.videoUrl || "").trim();
+      if (!raw) return "";
+      if (raw.includes("/api/pw/proxy-stream")) return raw;
+      return `${BACKEND_URL}/api/pw/proxy-stream?url=${encodeURIComponent(raw)}`;
     }
 
     function getPwProxyPdfUrl(pdfObj) {
-      const raw = String(pdfObj?.url || "");
-      const m = raw.match(/\/pdf\/([^/?#]+)/i);
-      const cleanId = m ? m[1] : "";
-      return cleanId ? `${BACKEND_URL}/api/pw/pdf/${encodeURIComponent(cleanId)}` : raw;
+      const raw = String(pdfObj?.url || "").trim();
+      if (!raw) return "";
+      if (raw.includes("/api/pw/proxy-pdf")) return raw;
+      return `${BACKEND_URL}/api/pw/proxy-pdf?url=${encodeURIComponent(raw)}`;
     }
 
     function playPwLecture(item) {
@@ -2289,21 +2290,16 @@
     let currentPdfBlobUrl = null;
 
     async function openDocViewer(url, title) {
-      docTitle.textContent = title || "Study Material";
-      docExternalBtn.href = url;
-      docExternalBtn.removeAttribute("download");
       if (currentPdfBlobUrl) {
         URL.revokeObjectURL(currentPdfBlobUrl);
         currentPdfBlobUrl = null;
       }
-      docFrame.src = "about:blank";
-      docModal.classList.remove("hidden");
 
       try {
         const res = await fetch(url, { cache: "no-store" });
         const ct = (res.headers.get("Content-Type") || "").toLowerCase();
         if (!res.ok || ct.includes("application/json")) {
-          let errMsg = `PDF load nahi ho payi (Status ${res.status}).`;
+          let errMsg = "Is item ki PDF abhi available nahi hai.";
           try {
             const j = await res.json();
             if (j && j.error) errMsg = j.error;
@@ -2314,11 +2310,14 @@
         const blob = await res.blob();
         const pdfBlob = ct.includes("pdf") ? blob : new Blob([blob], { type: "application/pdf" });
         currentPdfBlobUrl = URL.createObjectURL(pdfBlob);
+
+        docTitle.textContent = title || "Study Material";
         docExternalBtn.href = currentPdfBlobUrl;
         docExternalBtn.setAttribute("download", `${(title || "notes").replace(/[^a-zA-Z0-9._-]+/g, "_")}.pdf`);
         docFrame.src = currentPdfBlobUrl;
+        docModal.classList.remove("hidden");
       } catch (e) {
-        showToast("PDF error: " + e.message, true);
+        showToast("PDF load nahi ho payi: " + e.message, true);
       }
     }
 
