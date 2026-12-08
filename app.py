@@ -501,8 +501,21 @@ def download_video():
 # =========================================================
 
 def format_pw_batch(b: dict) -> dict:
-    bid = str(b.get("id") or b.get("_id") or b.get("batchId") or "")
-    title = clean_txt(b.get("name") or b.get("title") or b.get("batchName") or "Untitled Batch")
+    bid = str(
+        b.get("id")
+        or b.get("_id")
+        or b.get("batchId")
+        or b.get("batch_id")
+        or b.get("slug")
+        or ""
+    ).strip()
+    title = clean_txt(
+        b.get("name")
+        or b.get("title")
+        or b.get("batchName")
+        or b.get("batch_name")
+        or "Untitled Batch"
+    )
     cls_match = re.search(r"\bClass\s*(\d{1,2}(?:th)?)\b", title, re.IGNORECASE)
     cls_label = f"Class {cls_match.group(1)}" if cls_match else clean_txt(b.get("class") or b.get("exam") or "")
     thumb = (
@@ -510,10 +523,13 @@ def format_pw_batch(b: dict) -> dict:
         or b.get("image")
         or b.get("thumbnail")
         or b.get("banner")
+        or b.get("coverImage")
         or ""
     )
     if isinstance(thumb, dict):
-        thumb = thumb.get("baseUrl") and thumb.get("key") and f"{thumb['baseUrl']}{thumb['key']}" or thumb.get("url") or ""
+        base = thumb.get("baseUrl") or ""
+        key = thumb.get("key") or ""
+        thumb = (f"{base}{key}" if (base and key) else (thumb.get("url") or ""))
     return {
         "id": bid,
         "name": title,
@@ -526,6 +542,22 @@ def format_pw_batch(b: dict) -> dict:
         "price": "FREE",
         "onDemand": bool(b.get("isPurchased") or b.get("onDemand") or True),
     }
+
+
+def _extract_batch_rows(payload):
+    if isinstance(payload, list):
+        return [x for x in payload if isinstance(x, dict)]
+    if not isinstance(payload, dict):
+        return []
+    for key in ("batches", "data", "items", "list", "results"):
+        val = payload.get(key)
+        if isinstance(val, list) and val and isinstance(val[0], dict):
+            return val
+        if isinstance(val, dict):
+            nested = _extract_batch_rows(val)
+            if nested:
+                return nested
+    return []
 
 
 def fetch_all_pw_batches():
@@ -548,36 +580,29 @@ def fetch_all_pw_batches():
             )
             payload = safe_json_from_response(r)
             if payload is None:
+                print(f"AllBatches page {page_num} non-JSON status={r.status_code} preview={(r.text or '')[:140]}")
                 break
 
-            rows = []
-            total_pages = 1
-            if isinstance(payload, dict):
-                rows = (
-                    payload.get("data")
-                    or payload.get("batches")
-                    or payload.get("items")
-                    or (payload.get("result", {}).get("data") if isinstance(payload.get("result"), dict) else [])
-                    or []
-                )
-                total_pages = int(
-                    payload.get("totalPages")
-                    or payload.get("pages")
-                    or (payload.get("pagination", {}).get("totalPages") if isinstance(payload.get("pagination"), dict) else 1)
-                    or 1
-                )
-            elif isinstance(payload, list):
-                rows = payload
-
+            rows = _extract_batch_rows(payload)
             if not rows:
                 break
 
+            total_pages = 1
+            if isinstance(payload, dict):
+                total_pages = int(
+                    payload.get("totalPages")
+                    or payload.get("pages")
+                    or payload.get("total_pages")
+                    or (payload.get("pagination", {}).get("totalPages") if isinstance(payload.get("pagination"), dict) else 1)
+                    or 1
+                )
+
             added_this_page = 0
-            for b in rows:
-                if not isinstance(b, dict):
-                    continue
+            for idx, b in enumerate(rows):
                 fmt = format_pw_batch(b)
-                if fmt["id"] and fmt["id"] not in seen:
+                if not fmt["id"]:
+                    fmt["id"] = f"batch-{page_num}-{idx}"
+                if fmt["id"] not in seen:
                     seen.add(fmt["id"])
                     merged.append(fmt)
                     added_this_page += 1
