@@ -839,7 +839,7 @@
     .doc-frame { width: 100%; flex: 1; border: none; background: #fff; }
 
     /* =========================================================
-       4. LEARNIX WITH SK CUSTOM PLAYER + QUALITY DOWNLOAD
+       4. LEARNIX WITH SK LECTURE PLAYER MODAL
        ========================================================= */
     .lws-player-modal {
       position: fixed;
@@ -2286,16 +2286,48 @@
     const docFrame = document.getElementById("docFrame");
     const docTitle = document.getElementById("docTitle");
     const docExternalBtn = document.getElementById("docExternalBtn");
+    let currentPdfBlobUrl = null;
 
-    function openDocViewer(url, title) {
+    async function openDocViewer(url, title) {
       docTitle.textContent = title || "Study Material";
       docExternalBtn.href = url;
-      docFrame.src = url;
+      docExternalBtn.removeAttribute("download");
+      if (currentPdfBlobUrl) {
+        URL.revokeObjectURL(currentPdfBlobUrl);
+        currentPdfBlobUrl = null;
+      }
+      docFrame.src = "about:blank";
       docModal.classList.remove("hidden");
+
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        const ct = (res.headers.get("Content-Type") || "").toLowerCase();
+        if (!res.ok || ct.includes("application/json")) {
+          let errMsg = `PDF load nahi ho payi (Status ${res.status}).`;
+          try {
+            const j = await res.json();
+            if (j && j.error) errMsg = j.error;
+          } catch {}
+          showToast(errMsg, true);
+          return;
+        }
+        const blob = await res.blob();
+        const pdfBlob = ct.includes("pdf") ? blob : new Blob([blob], { type: "application/pdf" });
+        currentPdfBlobUrl = URL.createObjectURL(pdfBlob);
+        docExternalBtn.href = currentPdfBlobUrl;
+        docExternalBtn.setAttribute("download", `${(title || "notes").replace(/[^a-zA-Z0-9._-]+/g, "_")}.pdf`);
+        docFrame.src = currentPdfBlobUrl;
+      } catch (e) {
+        showToast("PDF error: " + e.message, true);
+      }
     }
 
     function closeDocViewer() {
-      docFrame.src = "";
+      docFrame.src = "about:blank";
+      if (currentPdfBlobUrl) {
+        URL.revokeObjectURL(currentPdfBlobUrl);
+        currentPdfBlobUrl = null;
+      }
       docModal.classList.add("hidden");
     }
     document.getElementById("closeDocBtn").onclick = closeDocViewer;
