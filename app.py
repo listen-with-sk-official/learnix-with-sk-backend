@@ -1,3 +1,4 @@
+import json
 import re
 import time
 from html import unescape
@@ -21,6 +22,19 @@ BRAND_REGEX = re.compile(
 
 PW_BATCH_CACHE = {"data": [], "ts": 0}
 PW_CACHE_TTL = 600
+
+
+def safe_json_from_response(resp):
+    """Safely parse JSON; return None if response is HTML, empty, or non-JSON."""
+    if not resp or not resp.ok:
+        return None
+    txt = (resp.text or "").lstrip("\ufeff \t\r\n")
+    if not txt or txt[0] not in ("{", "["):
+        return None
+    try:
+        return json.loads(txt)
+    except Exception:
+        return None
 
 
 def make_headers(course_id: str = ""):
@@ -151,9 +165,16 @@ def get_batches():
     json_url = urljoin(root, "batches.json")
 
     try:
-        r = requests.get(json_url, headers=make_headers(), timeout=12)
-        r.raise_for_status()
-        payload = r.json()
+        r = requests.get(json_url, headers=make_headers(), timeout=15)
+        payload = safe_json_from_response(r)
+        if payload is None:
+            return jsonify({
+                "ok": False,
+                "brand": BRAND_NAME,
+                "platform": "next-topper",
+                "error": "Upstream batches.json returned non-JSON",
+                "batches": [],
+            }), 502
 
         raw_list = []
         if isinstance(payload, dict):
@@ -224,12 +245,13 @@ def get_course_detail(course_id):
             api_url,
             params={"action": "overview", "course_id": course_id},
             headers=hdrs,
-            timeout=12,
+            timeout=15,
         )
-        if ov_resp.ok:
-            overview_data = sanitize_text_only(ov_resp.json())
+        parsed_ov = safe_json_from_response(ov_resp)
+        if parsed_ov is not None:
+            overview_data = sanitize_text_only(parsed_ov)
         else:
-            overview_data = {"error": f"HTTP {ov_resp.status_code}", "body": ov_resp.text[:300]}
+            overview_data = {"error": f"Non-JSON overview ({ov_resp.status_code})"}
     except Exception as e:
         overview_data = {"error": str(e)}
 
@@ -258,10 +280,11 @@ def get_course_detail(course_id):
                 api_url,
                 params=ct_params,
                 headers=hdrs,
-                timeout=12,
+                timeout=15,
             )
-            if ct_resp.ok:
-                parsed = sanitize_text_only(ct_resp.json())
+            parsed = safe_json_from_response(ct_resp)
+            if parsed is not None:
+                parsed = sanitize_text_only(parsed)
                 items = parsed.get("data") if isinstance(parsed, dict) else []
                 content_data = parsed
                 if isinstance(items, list) and len(items) > 0:
@@ -299,10 +322,17 @@ def get_media_details():
             mj_url,
             params={"content_id": content_id, "course_id": course_id},
             headers=make_headers(course_id),
-            timeout=12,
+            timeout=15,
         )
-        resp.raise_for_status()
-        payload = sanitize_text_only(resp.json())
+        payload = safe_json_from_response(resp)
+        if payload is None:
+            return jsonify({
+                "ok": False,
+                "brand": BRAND_NAME,
+                "error": "Upstream media endpoint returned non-JSON",
+            }), 502
+
+        payload = sanitize_text_only(payload)
         media_obj = payload.get("data") if isinstance(payload, dict) and isinstance(payload.get("data"), dict) else {}
         raw_url = str(media_obj.get("file_url") or "").strip()
         unwrapped_url = unwrap_stream_url(raw_url) or raw_url
@@ -459,7 +489,7 @@ def download_video():
 
 
 # =========================================================
-# PW ROUTES
+# PW ROUTES (SAFE PARSING + GRACEFUL FALLBACKS)
 # =========================================================
 
 def pw_get_all_batches():
@@ -469,8 +499,10 @@ def pw_get_all_batches():
 
     try:
         r = requests.get(PW_BATCHES_JSON_URL, headers=make_pw_headers(), timeout=20)
-        r.raise_for_status()
-        raw = r.json()
+        raw = safe_json_from_response(r)
+        if raw is None:
+            return PW_BATCH_CACHE["data"] or []
+
         if isinstance(raw, list):
             items = raw
         elif isinstance(raw, dict):
@@ -489,7 +521,7 @@ def pw_get_all_batches():
 def pw_extract_image(b) -> str:
     if not isinstance(b, dict):
         return ""
-    img = b.get("previewImage") or b.get("image") or b.get("poster")
+    img = b.get("previewImage") or b.get("image") or b.get("poster") or b.get("photo")
     if isinstance(img, dict):
         base = str(img.get("baseUrl") or "").rstrip("/")
         key = str(img.get("key") or "").lstrip("/")
@@ -504,23 +536,26 @@ def pw_is_2026_batch(b) -> bool:
     fields = (
         str(b.get("name", "")),
         str(b.get("slug", "")),
-        str(b.get("startDate", "")),
-        str(b.get("endDate", "")),
+        str(b.get("startDate", "") or b.get("start_date", "")),
+        str(b.get("endDate", "") or b.get("end_date", "")),
         str(b.get("year", "")),
     )
     return any("2026" in f for f in fields)
 
 
 def pw_format_batch(b):
+    bid = str(b.get("batch_id") or b.get("_id") or b.get("id") or "")
+    s_date = str(b.get("startDate") or b.get("start_date") or "")[:10]
+    e_date = str(b.get("endDate") or b.get("end_date") or "")[:10]
     return {
-        "id": str(b.get("_id") or b.get("id") or ""),
+        "id": bid,
         "name": clean_txt(b.get("name") or "Untitled Batch"),
         "slug": str(b.get("slug") or ""),
         "image": pw_extract_image(b),
         "class": clean_txt(b.get("class") or b.get("exam") or ""),
         "language": clean_txt(b.get("language") or "Hinglish"),
-        "startDate": str(b.get("startDate") or "")[:10],
-        "endDate": str(b.get("endDate") or "")[:10],
+        "startDate": s_date,
+        "endDate": e_date,
         "price": "FREE",
     }
 
@@ -597,7 +632,10 @@ def pw_list_batches():
         ]
     else:
         filtered = [b for b in all_batches if pw_is_2026_batch(b)]
-        filtered.sort(key=lambda x: str(x.get("startDate", "")), reverse=True)
+        filtered.sort(
+            key=lambda x: str(x.get("startDate") or x.get("start_date") or ""),
+            reverse=True,
+        )
 
     total = len(filtered)
     start_idx = (page - 1) * limit
@@ -631,14 +669,15 @@ def pw_batch_details(batch_id):
     for url in urls:
         try:
             r = requests.get(url, headers=make_pw_headers(), timeout=15)
-            if not r.ok:
+            j = safe_json_from_response(r)
+            if not isinstance(j, dict):
                 continue
-            j = r.json()
+
             data = j.get("data") if isinstance(j.get("data"), dict) else j
             if isinstance(data.get("batch"), dict):
                 data = data["batch"]
 
-            batch_name = clean_txt(data.get("name") or data.get("title") or batch_name)
+            batch_name = clean_txt(data.get("name") or data.get("batchName") or data.get("title") or batch_name)
             cand = (
                 data.get("subjects")
                 or data.get("subjectList")
@@ -653,7 +692,8 @@ def pw_batch_details(batch_id):
 
     if not subjects:
         for b in pw_get_all_batches():
-            if str(b.get("_id") or b.get("id") or "") == str(batch_id):
+            bid = str(b.get("batch_id") or b.get("_id") or b.get("id") or "")
+            if bid == str(batch_id):
                 batch_name = batch_name or clean_txt(b.get("name") or "")
                 subjects = pw_parse_subjects_list(b.get("subjects") or b.get("subjectList") or [])
                 break
@@ -691,10 +731,10 @@ def pw_subject_topics():
     for url in urls:
         try:
             r = requests.get(url, headers=make_pw_headers(), timeout=15)
-            if not r.ok:
+            raw = safe_json_from_response(r)
+            if raw is None:
                 continue
-            raw = r.json()
-            arr = raw.get("data") if isinstance(raw.get("data"), list) else (raw if isinstance(raw, list) else [])
+            arr = raw.get("data") if isinstance(raw, dict) and isinstance(raw.get("data"), list) else (raw if isinstance(raw, list) else [])
             topics = []
             for t in arr:
                 if not isinstance(t, dict):
@@ -730,12 +770,12 @@ def pw_topic_contents():
 
     if not topic_id:
         return jsonify({
-            "ok": False,
-            "success": False,
+            "ok": True,
+            "success": True,
             "brand": BRAND_NAME,
-            "error": "tagId (topic_id) is required to load lectures/PDFs",
             "items": [],
-        }), 400
+            "has_more": False,
+        })
 
     sub_keys = []
     if subject_id:
@@ -752,9 +792,9 @@ def pw_topic_contents():
 
         try:
             r = requests.get(url, headers=make_pw_headers(), timeout=15)
-            if not r.ok:
+            raw = safe_json_from_response(r)
+            if not isinstance(raw, dict):
                 continue
-            raw = r.json()
             data_field = raw.get("data")
             if isinstance(data_field, list):
                 rows = data_field
