@@ -179,6 +179,22 @@ def format_duration(seconds_val) -> str:
     return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
 
 
+def extract_rows_from_payload(payload, keys=("data", "batches", "subjects", "topics", "contents", "items", "list", "results")):
+    if isinstance(payload, list):
+        return [x for x in payload if isinstance(x, dict)]
+    if not isinstance(payload, dict):
+        return []
+    for k in keys:
+        val = payload.get(k)
+        if isinstance(val, list) and val and isinstance(val[0], dict):
+            return val
+        if isinstance(val, dict):
+            nested = extract_rows_from_payload(val, keys)
+            if nested:
+                return nested
+    return []
+
+
 @app.get("/")
 def home():
     return jsonify({
@@ -497,7 +513,7 @@ def download_video():
 
 
 # =========================================================
-# PW ROUTES (PWMARCO + ARYAVIDYA - LEARNIX WITH SK)
+# PW ROUTES (LEARNIX WITH SK - BATCHES, SUBJECTS, TOPICS, CONTENTS)
 # =========================================================
 
 def format_pw_batch(b: dict) -> dict:
@@ -544,22 +560,6 @@ def format_pw_batch(b: dict) -> dict:
     }
 
 
-def _extract_batch_rows(payload):
-    if isinstance(payload, list):
-        return [x for x in payload if isinstance(x, dict)]
-    if not isinstance(payload, dict):
-        return []
-    for key in ("batches", "data", "items", "list", "results"):
-        val = payload.get(key)
-        if isinstance(val, list) and val and isinstance(val[0], dict):
-            return val
-        if isinstance(val, dict):
-            nested = _extract_batch_rows(val)
-            if nested:
-                return nested
-    return []
-
-
 def fetch_all_pw_batches():
     now = time.time()
     if PW_BATCH_CACHE["data"] and (now - PW_BATCH_CACHE["ts"] < PW_CACHE_TTL):
@@ -580,10 +580,9 @@ def fetch_all_pw_batches():
             )
             payload = safe_json_from_response(r)
             if payload is None:
-                print(f"AllBatches page {page_num} non-JSON status={r.status_code} preview={(r.text or '')[:140]}")
                 break
 
-            rows = _extract_batch_rows(payload)
+            rows = extract_rows_from_payload(payload)
             if not rows:
                 break
 
@@ -643,14 +642,8 @@ def fetch_pw_batch_details(batch_id: str) -> dict:
         data_obj = payload.get("data") if isinstance(payload.get("data"), dict) else payload
         batch_name = batch_name or clean_txt(data_obj.get("name") or data_obj.get("title") or "")
 
-        raw_subjects = (
-            data_obj.get("subjects")
-            or data_obj.get("subjectList")
-            or []
-        )
+        raw_subjects = extract_rows_from_payload(data_obj, ("subjects", "subjectList", "data", "items"))
         for idx, s in enumerate(raw_subjects):
-            if not isinstance(s, dict):
-                continue
             sid = str(s.get("_id") or s.get("id") or s.get("slug") or f"subj-{idx}")
             slug = str(s.get("slug") or sid)
             sname = clean_txt(s.get("subject") or s.get("name") or s.get("title") or f"Subject {idx + 1}")
@@ -731,15 +724,8 @@ def pw_subject_topics():
             timeout=20,
         )
         payload = safe_json_from_response(r) or {}
-        rows = (
-            payload.get("data")
-            or payload.get("topics")
-            or (payload.get("result", {}).get("data") if isinstance(payload.get("result"), dict) else [])
-            or []
-        )
+        rows = extract_rows_from_payload(payload, ("data", "topics", "items", "list", "results"))
         for idx, t in enumerate(rows):
-            if not isinstance(t, dict):
-                continue
             tid = str(t.get("_id") or t.get("id") or t.get("slug") or f"topic-{idx}")
             tname = clean_txt(t.get("name") or t.get("title") or t.get("topic") or f"Chapter {idx + 1}")
             topics_out.append({
@@ -793,18 +779,11 @@ def pw_topic_contents():
             timeout=20,
         )
         payload = safe_json_from_response(r) or {}
-        rows = (
-            payload.get("data")
-            or payload.get("contents")
-            or (payload.get("result", {}).get("data") if isinstance(payload.get("result"), dict) else [])
-            or []
-        )
+        rows = extract_rows_from_payload(payload, ("data", "contents", "items", "list", "results"))
         total_pages = int(payload.get("totalPages") or payload.get("pages") or 1)
         has_more = page_num < total_pages
 
         for idx, row in enumerate(rows):
-            if not isinstance(row, dict):
-                continue
             item_id = str(row.get("_id") or row.get("id") or f"item-{idx}")
             title = clean_txt(row.get("topic") or row.get("title") or row.get("name") or f"Lecture {idx + 1}")
             dur_sec = parse_duration_to_sec(row.get("duration") or row.get("videoDuration") or 0)
@@ -812,12 +791,11 @@ def pw_topic_contents():
             date_str = str(row.get("startDate") or row.get("date") or row.get("createdAt") or "")[:10]
 
             vid_url = ""
-            if isinstance(row.get("videoUrl"), str) and row["videoUrl"].startswith("http"):
-                vid_url = unwrap_stream_url(row["videoUrl"])
-            elif isinstance(row.get("url"), str) and (".m3u8" in row["url"] or ".mp4" in row["url"] or ".mpd" in row["url"]):
-                vid_url = unwrap_stream_url(row["url"])
-            elif isinstance(row.get("streamUrl"), str):
-                vid_url = unwrap_stream_url(row["streamUrl"])
+            for k in ("videoUrl", "url", "streamUrl", "stream_url", "file_url"):
+                cand = row.get(k)
+                if isinstance(cand, str) and cand.startswith("http"):
+                    vid_url = unwrap_stream_url(cand)
+                    break
 
             pdfs = []
             raw_pdfs = row.get("pdfs") or row.get("homeworkIds") or row.get("notes") or []
