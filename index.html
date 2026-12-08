@@ -1345,6 +1345,20 @@
   <script>
     const BACKEND_URL = "https://learnix-with-sk-backend.onrender.com";
 
+    async function safeFetchJson(url) {
+      const res = await fetch(url);
+      const rawText = await res.text();
+      const trimmed = rawText.replace(/^\uFEFF/, "").trim();
+      if (!trimmed || (trimmed[0] !== "{" && trimmed[0] !== "[")) {
+        throw new Error(`Server ne JSON ke bajay text/HTML bheja (status ${res.status}).`);
+      }
+      try {
+        return JSON.parse(trimmed);
+      } catch {
+        throw new Error("Server response ko JSON mein parse nahi kiya ja saka.");
+      }
+    }
+
     class ResilientDownloader {
       constructor({ maxRetries = 8, concurrency = 2 } = {}) {
         this.maxRetries = maxRetries;
@@ -1690,8 +1704,7 @@
       toolbar.innerHTML = "";
       contentArea.innerHTML = `<div class="empty-state"><h3>Loading Batches...</h3></div>`;
       try {
-        const res = await fetch(`${BACKEND_URL}/api/batches/next-topper`);
-        const data = await res.json();
+        const data = await safeFetchJson(`${BACKEND_URL}/api/batches/next-topper`);
         state.ntBatches = Array.isArray(data.batches) ? data.batches : [];
         renderNtBatches();
       } catch (e) {
@@ -1803,8 +1816,7 @@
       contentArea.innerHTML = `<div class="empty-state"><h3>Loading Content...</h3></div>`;
       try {
         const cid = state.ntBatch.course_id;
-        const res = await fetch(`${BACKEND_URL}/api/course/next-topper/${cid}?tab_id=${state.ntActiveTabId}&folder_id=${folderId}&page=1&limit=100`);
-        let data = await res.json();
+        let data = await safeFetchJson(`${BACKEND_URL}/api/course/next-topper/${cid}?tab_id=${state.ntActiveTabId}&folder_id=${folderId}&page=1&limit=100`);
 
         if (!state.ntOverview && data.overview) {
           state.ntOverview = parseNtOverview(data.overview);
@@ -1820,8 +1832,7 @@
         if (discoverTabs && !(data?.content?.data || []).length) {
           for (const tid of state.ntCandidateTabs) {
             if (tid === state.ntActiveTabId) continue;
-            const r2 = await fetch(`${BACKEND_URL}/api/course/next-topper/${cid}?tab_id=${tid}&folder_id=${folderId}&page=1&limit=100`);
-            const d2 = await r2.json();
+            const d2 = await safeFetchJson(`${BACKEND_URL}/api/course/next-topper/${cid}?tab_id=${tid}&folder_id=${folderId}&page=1&limit=100`);
             if ((d2?.content?.data || []).length) {
               data = d2;
               state.ntActiveTabId = tid;
@@ -1930,8 +1941,7 @@
       btn.textContent = "Opening...";
       btn.disabled = true;
       try {
-        const res = await fetch(`${BACKEND_URL}/api/media/next-topper?course_id=${encodeURIComponent(state.ntBatch.course_id)}&content_id=${encodeURIComponent(fileItem.id)}`);
-        const data = await res.json();
+        const data = await safeFetchJson(`${BACKEND_URL}/api/media/next-topper?course_id=${encodeURIComponent(state.ntBatch.course_id)}&content_id=${encodeURIComponent(fileItem.id)}`);
         const url = data.stream_url || data?.media?.data?.file_url || "";
         if (!url) { showToast("Link unavailable", true); return; }
         const isVid = fileItem.fileType === 2 || /\.(m3u8|mp4|mpd)(\?|$)/i.test(url);
@@ -1946,15 +1956,14 @@
     }
 
     /* =========================================================
-       PHYSICS WALLAH (BATCHES -> SUBJECTS -> CHAPTERS -> LECTURES/PDFs)
+       PHYSICS WALLAH
        ========================================================= */
     async function loadPwBatches(append = false) {
       renderNav();
       if (!append) contentArea.innerHTML = `<div class="empty-state"><h3>Loading Batches...</h3></div>`;
       try {
         const url = `${BACKEND_URL}/api/pw/batches?page=${state.pwPage}&limit=20&q=${encodeURIComponent(state.search.trim())}`;
-        const res = await fetch(url);
-        const data = await res.json();
+        const data = await safeFetchJson(url);
         if (!data.success) throw new Error(data.error || "Failed to load");
         state.pwBatches = append ? state.pwBatches.concat(data.batches) : data.batches;
         state.pwHasMore = data.has_more;
@@ -2047,12 +2056,11 @@
       renderNav();
       contentArea.innerHTML = `<div class="empty-state"><h3>Loading Subjects...</h3></div>`;
       try {
-        const res = await fetch(`${BACKEND_URL}/api/pw/batch/${encodeURIComponent(batchId)}`);
-        const data = await res.json();
+        const data = await safeFetchJson(`${BACKEND_URL}/api/pw/batch/${encodeURIComponent(batchId)}`);
         state.pwSubjects = data.subjects || [];
         renderPwSubjects();
       } catch (e) {
-        contentArea.innerHTML = `<div class="empty-state"><h3>Error</h3><p>${esc(e.message)}</p></div>`;
+        contentArea.innerHTML = `<div class="empty-state"><h3>Subjects Load Nahi Hue</h3><p>${esc(e.message)}</p></div>`;
       }
     }
 
@@ -2082,12 +2090,11 @@
       contentArea.innerHTML = `<div class="empty-state"><h3>Loading Chapters...</h3></div>`;
       try {
         const url = `${BACKEND_URL}/api/pw/topics?batch_id=${encodeURIComponent(state.pwBatch.id)}&subject_slug=${encodeURIComponent(sub.slug || "")}&subject_id=${encodeURIComponent(sub.id || "")}&page=1`;
-        const res = await fetch(url);
-        const data = await res.json();
+        const data = await safeFetchJson(url);
         state.pwTopics = data.topics || [];
         renderPwTopics();
       } catch (e) {
-        contentArea.innerHTML = `<div class="empty-state"><h3>Error</h3><p>${esc(e.message)}</p></div>`;
+        contentArea.innerHTML = `<div class="empty-state"><h3>Chapters Load Nahi Hue</h3><p>${esc(e.message)}</p></div>`;
       }
     }
 
@@ -2122,14 +2129,13 @@
       if (!append) contentArea.innerHTML = `<div class="empty-state"><h3>Loading ${state.pwContentType}...</h3></div>`;
       try {
         const url = `${BACKEND_URL}/api/pw/contents?batch_id=${encodeURIComponent(state.pwBatch.id)}&subject_id=${encodeURIComponent(state.pwSubject.id || "")}&subject_slug=${encodeURIComponent(state.pwSubject.slug || "")}&topic_id=${encodeURIComponent(state.pwTopic.id || "")}&content_type=${encodeURIComponent(state.pwContentType)}&skip=${state.pwContentSkip}&limit=20`;
-        const res = await fetch(url);
-        const data = await res.json();
+        const data = await safeFetchJson(url);
         if (!data.success) throw new Error(data.error || "Failed to load");
         state.pwContents = append ? state.pwContents.concat(data.items || []) : (data.items || []);
         state.pwContentHasMore = data.has_more;
         renderPwContents();
       } catch (e) {
-        contentArea.innerHTML = `<div class="empty-state"><h3>Error</h3><p>${esc(e.message)}</p></div>`;
+        contentArea.innerHTML = `<div class="empty-state"><h3>Content Load Nahi Hua</h3><p>${esc(e.message)}</p></div>`;
       }
     }
 
