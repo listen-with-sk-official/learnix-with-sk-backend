@@ -1,4 +1,5 @@
 import re
+import time
 from html import unescape
 from urllib.parse import parse_qs, unquote, urljoin, urlparse
 from flask import Flask, Response, jsonify, request, stream_with_context
@@ -9,6 +10,18 @@ app = Flask(__name__)
 CORS(app)
 
 NEXT_TOPPER_BASE = "https://nt.studybeepro.site"
+PW_BATCHES_JSON_URL = "https://semfy-gros.github.io/batches/batcha.json"
+PW_API_BASE = "https://s4-cdn.samfygros.com/radhaaaa"
+
+BRAND_NAME = "Learnix With Sk"
+BRAND_REGEX = re.compile(
+    r"(study\s*bee|study\s*ratna|studyratna\.cc|anmol\s*ratna|ratna\s*bhai)",
+    flags=re.IGNORECASE,
+)
+
+# In-memory cache for PW batcha.json (10 minutes)
+PW_BATCH_CACHE = {"data": [], "ts": 0}
+PW_CACHE_TTL = 600
 
 
 def make_headers(course_id: str = ""):
@@ -25,15 +38,38 @@ def make_headers(course_id: str = ""):
     }
 
 
+def make_pw_headers():
+    return {
+        "User-Agent": (
+            "Mozilla/5.0 (Linux; Android 15; Mobile) AppleWebKit/537.36 "
+            "Chrome/130.0.0.0 Mobile Safari/537.36"
+        ),
+        "Accept": "application/json, text/plain, */*",
+        "Origin": "https://s2-cdn.studyratna.cc",
+        "Referer": "https://s2-cdn.studyratna.cc/",
+    }
+
+
 def clean_txt(val) -> str:
     s = re.sub(r"<[^>]+>", " ", str(val or ""))
-    s = re.sub(r"study\s*bee", "Learnix With Sk", unescape(s), flags=re.IGNORECASE)
+    s = BRAND_REGEX.sub(BRAND_NAME, unescape(s))
     return re.sub(r"\s+", " ", s).strip()
+
+
+def clean_image_url(url: str) -> str:
+    u = str(url or "").strip()
+    if not u or not u.startswith(("http://", "https://")):
+        return ""
+    low = u.lower()
+    # Block third-party site logos/images
+    if "studyratna" in low or "studybee" in low:
+        return ""
+    return u
 
 
 def sanitize_json_tree(obj):
     if isinstance(obj, str):
-        return re.sub(r"study\s*bee", "Learnix With Sk", obj, flags=re.IGNORECASE)
+        return BRAND_REGEX.sub(BRAND_NAME, obj)
     if isinstance(obj, list):
         return [sanitize_json_tree(x) for x in obj]
     if isinstance(obj, dict):
@@ -56,10 +92,17 @@ def unwrap_stream_url(raw_url: str) -> str:
     if not current:
         return ""
 
-    nested_keys = ("url", "video_url", "videoUrl", "stream_url", "streamUrl", "src", "file_link", "m3u8", "mpd")
+    nested_keys = (
+        "url", "video_url", "videoUrl", "stream_url",
+        "streamUrl", "src", "file_link", "m3u8", "mpd"
+    )
 
     for _ in range(4):
-        m = re.search(r"[?&](?:url|video_url|videoUrl|stream_url|streamUrl|src)=([^&]+)", current, flags=re.IGNORECASE)
+        m = re.search(
+            r"[?&](?:url|video_url|videoUrl|stream_url|streamUrl|src)=([^&]+)",
+            current,
+            flags=re.IGNORECASE,
+        )
         if m and m.group(1):
             inner = safe_decode_str(m.group(1))
             if inner and inner != current:
@@ -91,11 +134,15 @@ def unwrap_stream_url(raw_url: str) -> str:
 def home():
     return jsonify({
         "ok": True,
-        "brand": "Learnix With Sk",
-        "platform": "next-topper",
+        "brand": BRAND_NAME,
+        "platforms": ["next-topper", "pw"],
         "status": "Backend running",
     })
 
+
+# =========================================================
+# NEXT TOPPER ROUTES (UNCHANGED)
+# =========================================================
 
 @app.get("/api/batches")
 @app.get("/api/batches/next-topper")
@@ -137,12 +184,12 @@ def get_batches():
                 "lang": clean_txt(item.get("lang") or item.get("language") or "Hinglish"),
                 "mrp": str(item.get("mrp") or item.get("original_price") or "2999"),
                 "price": "FREE",
-                "image": str(item.get("image") or item.get("thumbnail") or item.get("banner") or ""),
+                "image": clean_image_url(item.get("image") or item.get("thumbnail") or item.get("banner") or ""),
             })
 
         return jsonify({
             "ok": True,
-            "brand": "Learnix With Sk",
+            "brand": BRAND_NAME,
             "platform": "next-topper",
             "count": len(batches),
             "batches": batches,
@@ -150,7 +197,7 @@ def get_batches():
     except Exception as exc:
         return jsonify({
             "ok": False,
-            "brand": "Learnix With Sk",
+            "brand": BRAND_NAME,
             "platform": "next-topper",
             "error": str(exc),
             "batches": [],
@@ -224,7 +271,7 @@ def get_course_detail(course_id):
 
     return jsonify({
         "ok": True,
-        "brand": "Learnix With Sk",
+        "brand": BRAND_NAME,
         "platform": "next-topper",
         "course_id": course_id,
         "overview": overview_data,
@@ -240,7 +287,7 @@ def get_media_details():
     if not course_id or not content_id:
         return jsonify({
             "ok": False,
-            "brand": "Learnix With Sk",
+            "brand": BRAND_NAME,
             "error": "course_id and content_id are required",
         }), 400
 
@@ -262,7 +309,7 @@ def get_media_details():
 
         return jsonify({
             "ok": True,
-            "brand": "Learnix With Sk",
+            "brand": BRAND_NAME,
             "platform": "next-topper",
             "course_id": course_id,
             "content_id": content_id,
@@ -272,7 +319,7 @@ def get_media_details():
     except Exception as exc:
         return jsonify({
             "ok": False,
-            "brand": "Learnix With Sk",
+            "brand": BRAND_NAME,
             "error": str(exc),
         }), 502
 
@@ -427,6 +474,265 @@ def download_video():
         )
     except Exception as exc:
         return jsonify({"ok": False, "error": f"Download failed: {exc}"}), 502
+
+
+# =========================================================
+# PW (2026 HOME + FULL SEARCH + LOAD MORE + WHITE-LABELED)
+# =========================================================
+
+def pw_get_all_batches():
+    now = time.time()
+    if PW_BATCH_CACHE["data"] and (now - PW_BATCH_CACHE["ts"] < PW_CACHE_TTL):
+        return PW_BATCH_CACHE["data"]
+
+    try:
+        r = requests.get(PW_BATCHES_JSON_URL, headers=make_pw_headers(), timeout=20)
+        r.raise_for_status()
+        raw = r.json()
+        if isinstance(raw, list):
+            items = raw
+        elif isinstance(raw, dict):
+            items = raw.get("data") or raw.get("batches") or []
+        else:
+            items = []
+
+        PW_BATCH_CACHE["data"] = items
+        PW_BATCH_CACHE["ts"] = now
+        return items
+    except Exception as exc:
+        print("PW batcha.json fetch error:", exc)
+        return PW_BATCH_CACHE["data"] or []
+
+
+def pw_extract_image(b) -> str:
+    img = b.get("previewImage") or b.get("image") or b.get("poster")
+    if isinstance(img, dict):
+        base = str(img.get("baseUrl") or "").rstrip("/")
+        key = str(img.get("key") or "").lstrip("/")
+        if base and key:
+            return clean_image_url(f"{base}/{key}")
+    elif isinstance(img, str):
+        return clean_image_url(img)
+    return ""
+
+
+def pw_is_2026_batch(b) -> bool:
+    fields = (
+        str(b.get("name", "")),
+        str(b.get("slug", "")),
+        str(b.get("startDate", "")),
+        str(b.get("endDate", "")),
+        str(b.get("year", "")),
+    )
+    return any("2026" in f for f in fields)
+
+
+def pw_format_batch(b):
+    return {
+        "id": str(b.get("_id") or b.get("id") or ""),
+        "name": clean_txt(b.get("name") or "Untitled Batch"),
+        "slug": str(b.get("slug") or ""),
+        "image": pw_extract_image(b),
+        "class": clean_txt(b.get("class") or b.get("exam") or ""),
+        "language": clean_txt(b.get("language") or "Hinglish"),
+        "startDate": str(b.get("startDate") or "")[:10],
+        "endDate": str(b.get("endDate") or "")[:10],
+        "price": "FREE",
+    }
+
+
+def pw_extract_pdfs(item):
+    pdfs = []
+    for hw in item.get("homeworkIds", []) or []:
+        topic_label = clean_txt(hw.get("topic") or hw.get("note") or "PDF Document")
+        for att in hw.get("attachmentIds", []) or []:
+            base = str(att.get("baseUrl") or "").rstrip("/")
+            key = str(att.get("key") or "").lstrip("/")
+            if base and key:
+                pdfs.append({
+                    "name": clean_txt(att.get("name") or topic_label),
+                    "url": f"{base}/{key}",
+                })
+    for att in item.get("attachmentIds", []) or []:
+        base = str(att.get("baseUrl") or "").rstrip("/")
+        key = str(att.get("key") or "").lstrip("/")
+        if base and key:
+            pdfs.append({
+                "name": clean_txt(att.get("name") or item.get("topic") or "PDF Document"),
+                "url": f"{base}/{key}",
+            })
+    return pdfs
+
+
+@app.get("/api/pw/batches")
+def pw_list_batches():
+    q = (request.args.get("q") or "").strip().lower()
+    page = max(1, int(request.args.get("page", 1)))
+    limit = min(50, max(1, int(request.args.get("limit", 20))))
+
+    all_batches = pw_get_all_batches()
+
+    if q:
+        # Search across ALL batches
+        filtered = []
+        for b in all_batches:
+            haystack = " ".join([
+                str(b.get("name", "")),
+                str(b.get("slug", "")),
+                str(b.get("class", "")),
+                str(b.get("exam", "")),
+                str(b.get("language", "")),
+            ]).lower()
+            if q in haystack:
+                filtered.append(b)
+    else:
+        # Home page: latest 2026 batches only
+        filtered = [b for b in all_batches if pw_is_2026_batch(b)]
+        filtered.sort(key=lambda x: str(x.get("startDate", "")), reverse=True)
+
+    total = len(filtered)
+    start_idx = (page - 1) * limit
+    end_idx = start_idx + limit
+    page_items = [pw_format_batch(b) for b in filtered[start_idx:end_idx]]
+
+    return jsonify({
+        "ok": True,
+        "success": True,
+        "brand": BRAND_NAME,
+        "platform": "pw",
+        "query": q,
+        "page": page,
+        "limit": limit,
+        "total": total,
+        "has_more": end_idx < total,
+        "batches": page_items,
+    })
+
+
+@app.get("/api/pw/batch/<batch_id>")
+def pw_batch_details(batch_id):
+    url = f"{PW_API_BASE}/v3/batches/{batch_id}/details"
+    try:
+        r = requests.get(url, headers=make_pw_headers(), timeout=15)
+        r.raise_for_status()
+        data = sanitize_json_tree(r.json().get("data", {}))
+
+        subjects = []
+        for s in data.get("subjects", []) or []:
+            img_obj = s.get("imageId") or {}
+            img_url = ""
+            if isinstance(img_obj, dict) and img_obj.get("baseUrl") and img_obj.get("key"):
+                img_url = clean_image_url(
+                    f"{str(img_obj['baseUrl']).rstrip('/')}/{str(img_obj['key']).lstrip('/')}"
+                )
+            subjects.append({
+                "id": str(s.get("_id") or ""),
+                "name": clean_txt(s.get("subject") or "Subject"),
+                "slug": str(s.get("slug") or ""),
+                "image": img_url,
+                "lectureCount": s.get("lectureCount", 0),
+                "tagCount": s.get("tagCount", 0),
+            })
+
+        return jsonify({
+            "ok": True,
+            "success": True,
+            "brand": BRAND_NAME,
+            "batch": {
+                "id": str(data.get("_id") or batch_id),
+                "name": clean_txt(data.get("name") or ""),
+                "image": pw_extract_image(data),
+            },
+            "subjects": subjects,
+        })
+    except Exception as exc:
+        return jsonify({"ok": False, "success": False, "brand": BRAND_NAME, "error": str(exc)}), 502
+
+
+@app.get("/api/pw/topics")
+def pw_subject_topics():
+    batch_id = request.args.get("batch_id", "")
+    subject_slug = request.args.get("subject_slug", "")
+    subject_id = request.args.get("subject_id", "")
+    page = request.args.get("page", "1")
+
+    candidates = []
+    if subject_slug:
+        candidates.append(f"{PW_API_BASE}/v2/batches/{batch_id}/subject/{subject_slug}/topics?page={page}")
+    if subject_id:
+        candidates.append(f"{PW_API_BASE}/v2/batches/{batch_id}/subject/{subject_id}/topics?page={page}")
+
+    for url in candidates:
+        try:
+            r = requests.get(url, headers=make_pw_headers(), timeout=15)
+            if r.status_code == 200:
+                raw = sanitize_json_tree(r.json())
+                topics = []
+                for t in raw.get("data", []) or []:
+                    topics.append({
+                        "id": str(t.get("_id") or ""),
+                        "name": clean_txt(t.get("name") or "Chapter"),
+                        "slug": str(t.get("slug") or ""),
+                        "videos": t.get("videos") or t.get("lectureVideos", 0),
+                        "notes": t.get("notes", 0),
+                        "dpps": t.get("exercises") or t.get("dppNotes", 0),
+                    })
+                return jsonify({"ok": True, "success": True, "brand": BRAND_NAME, "topics": topics})
+        except Exception:
+            continue
+
+    return jsonify({"ok": True, "success": True, "brand": BRAND_NAME, "topics": []})
+
+
+@app.get("/api/pw/contents")
+def pw_topic_contents():
+    batch_id = request.args.get("batch_id", "")
+    subject_id = request.args.get("subject_id", "")
+    topic_id = request.args.get("topic_id", "")
+    content_type = request.args.get("content_type", "LECTURES")
+    skip = request.args.get("skip", "0")
+    limit = request.args.get("limit", "20")
+
+    url = (
+        f"{PW_API_BASE}/batch-service/v3/batch-subject-schedules/{batch_id}"
+        f"/subject/{subject_id}/contents?skip={skip}&limit={limit}&contentType={content_type}"
+    )
+    if topic_id:
+        url += f"&tagId={topic_id}"
+
+    try:
+        r = requests.get(url, headers=make_pw_headers(), timeout=15)
+        r.raise_for_status()
+        raw = sanitize_json_tree(r.json())
+        rows = raw.get("data", []) or []
+
+        items = []
+        for row in rows:
+            vd = row.get("videoDetails") or {}
+            vid_id = str(row.get("_id") or vd.get("_id") or "")
+            poster = clean_image_url(vd.get("image") or "")
+            title = clean_txt(row.get("topic") or vd.get("name") or "Untitled")
+            pdfs = pw_extract_pdfs(row)
+
+            items.append({
+                "id": vid_id,
+                "title": title,
+                "poster": poster,
+                "date": str(row.get("date") or row.get("startTime") or "")[:10],
+                "duration": str(vd.get("duration") or ""),
+                "hasVideo": bool(vd.get("videoUrl") or vd.get("embedCode") or content_type in ("LECTURES", "DppVideos")),
+                "pdfs": pdfs,
+            })
+
+        return jsonify({
+            "ok": True,
+            "success": True,
+            "brand": BRAND_NAME,
+            "items": items,
+            "has_more": len(rows) >= int(limit),
+        })
+    except Exception as exc:
+        return jsonify({"ok": False, "success": False, "brand": BRAND_NAME, "error": str(exc)}), 502
 
 
 if __name__ == "__main__":
