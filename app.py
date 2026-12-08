@@ -67,7 +67,6 @@ def clean_image_url(url: str) -> str:
 
 def sanitize_text_only(val):
     if isinstance(val, str):
-        # Do not alter URLs
         if val.startswith(("http://", "https://")):
             return val
         return BRAND_REGEX.sub(BRAND_NAME, val)
@@ -460,7 +459,7 @@ def download_video():
 
 
 # =========================================================
-# PW ROUTES (2026 HOME + FULL SEARCH + LOAD MORE + SUBJECTS/CONTENT)
+# PW ROUTES
 # =========================================================
 
 def pw_get_all_batches():
@@ -652,7 +651,6 @@ def pw_batch_details(batch_id):
         except Exception:
             continue
 
-    # Fallback: check cached batcha.json if subjects exist inside batch item
     if not subjects:
         for b in pw_get_all_batches():
             if str(b.get("_id") or b.get("id") or "") == str(batch_id):
@@ -701,8 +699,11 @@ def pw_subject_topics():
             for t in arr:
                 if not isinstance(t, dict):
                     continue
+                tid = str(t.get("_id") or t.get("id") or t.get("tagId") or "")
+                if not tid:
+                    continue
                 topics.append({
-                    "id": str(t.get("_id") or t.get("id") or t.get("tagId") or ""),
+                    "id": tid,
                     "name": clean_txt(t.get("name") or t.get("topic") or t.get("title") or "Chapter"),
                     "slug": str(t.get("slug") or ""),
                     "videos": t.get("videos") or t.get("lectureVideos") or 0,
@@ -727,6 +728,15 @@ def pw_topic_contents():
     skip = request.args.get("skip", "0")
     limit = request.args.get("limit", "20")
 
+    if not topic_id:
+        return jsonify({
+            "ok": False,
+            "success": False,
+            "brand": BRAND_NAME,
+            "error": "tagId (topic_id) is required to load lectures/PDFs",
+            "items": [],
+        }), 400
+
     sub_keys = []
     if subject_id:
         sub_keys.append(subject_id)
@@ -737,10 +747,8 @@ def pw_topic_contents():
     for sk in sub_keys:
         url = (
             f"{PW_API_BASE}/batch-service/v3/batch-subject-schedules/{batch_id}"
-            f"/subject/{sk}/contents?skip={skip}&limit={limit}&contentType={content_type}"
+            f"/subject/{sk}/contents?skip={skip}&limit={limit}&contentType={content_type}&tagId={topic_id}"
         )
-        if topic_id:
-            url += f"&tagId={topic_id}"
 
         try:
             r = requests.get(url, headers=make_pw_headers(), timeout=15)
