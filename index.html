@@ -1525,7 +1525,7 @@
         try {
           if (!url.toLowerCase().includes(".m3u8")) {
             let targetUrl = url;
-            if (url.includes("/arjuna-media/") && Number(quality) === 2) {
+            if (url.includes("/api/pw/stream/") && Number(quality) === 2) {
               targetUrl = url.includes("?") ? `${url}&server=2&format=mp4` : `${url}?server=2&format=mp4`;
             }
             const buf = await this._fetchBuffer(targetUrl, (b) => {
@@ -2146,13 +2146,35 @@
       }
     }
 
+    function getPwProxyStreamUrl(item) {
+      const m = String(item.videoUrl || "").match(/\/arjuna-media\/([^/?#]+)/i);
+      const cleanId = m ? m[1] : String(item.id || "").replace(/[^a-zA-Z0-9_-]/g, "");
+      return cleanId ? `${BACKEND_URL}/api/pw/stream/${encodeURIComponent(cleanId)}` : (item.videoUrl || "");
+    }
+
+    function getPwProxyPdfUrl(pdfObj) {
+      const raw = String(pdfObj?.url || "");
+      const m = raw.match(/\/pdf\/([^/?#]+)/i);
+      const cleanId = m ? m[1] : "";
+      return cleanId ? `${BACKEND_URL}/api/pw/pdf/${encodeURIComponent(cleanId)}` : raw;
+    }
+
     function playPwLecture(item) {
-      const streamUrl = item.videoUrl || (item.id ? `https://studytalk.online/arjuna-media/${item.id}` : "");
+      const streamUrl = getPwProxyStreamUrl(item);
       if (!streamUrl) {
         showToast("Lecture stream URL unavailable", true);
         return;
       }
       openPlayer(streamUrl, item.title || "PW Lecture", { isPw: true });
+    }
+
+    function openPwPdf(pdfObj) {
+      const pdfUrl = getPwProxyPdfUrl(pdfObj);
+      if (!pdfUrl) {
+        showToast("PDF link unavailable", true);
+        return;
+      }
+      openDocViewer(pdfUrl, pdfObj.name || "Study Material");
     }
 
     function renderPwContents() {
@@ -2184,7 +2206,7 @@
           </div>
           <div class="card-actions" style="flex:0 0 auto;">
             ${item.hasVideo ? `<button class="btn btn-study" type="button" onclick='playPwLecture(${JSON.stringify(item)})'>▶ Watch Lecture</button>` : ""}
-            ${(item.pdfs || []).map((p, i) => `<button class="btn btn-pdf" type="button" onclick='openDocViewer(${JSON.stringify(p.url)}, ${JSON.stringify(p.name || ("PDF " + (i + 1)))})'>📄 ${esc(p.name || ("PDF " + (i + 1)))}</button>`).join("")}
+            ${(item.pdfs || []).map((p, i) => `<button class="btn btn-pdf" type="button" onclick='openPwPdf(${JSON.stringify({ name: p.name || ("PDF " + (i + 1)), url: p.url })})'>📄 ${esc(p.name || ("PDF " + (i + 1)))}</button>`).join("")}
           </div>
         </div>
       `).join("")}</div>`;
@@ -2410,7 +2432,7 @@
       state.baseVideoUrl = url.split("?")[0];
       state.videoUrl = url;
       state.videoTitle = title || "Learnix With Sk Lecture";
-      state.isPwStream = Boolean(opts.isPw || url.includes("/arjuna-media/"));
+      state.isPwStream = Boolean(opts.isPw || url.includes("/api/pw/stream/") || url.includes("/arjuna-media/"));
       state.pwServerMode = "1";
       state.qualities = [];
 
@@ -2445,6 +2467,7 @@
         dash.initialize(videoEl, url, true);
       } else {
         videoEl.src = url;
+        videoEl.load();
         videoEl.play().catch(() => {});
       }
     }
@@ -2505,6 +2528,11 @@
     videoEl.addEventListener("timeupdate", syncTimelineUI);
     videoEl.addEventListener("durationchange", syncTimelineUI);
     videoEl.addEventListener("progress", syncTimelineUI);
+    videoEl.addEventListener("error", () => {
+      if (!playerModal.classList.contains("hidden")) {
+        showToast("Stream load karne mein dikkat aayi — Server ya connection check karein", true);
+      }
+    });
 
     seekBar.addEventListener("input", () => {
       const dur = getEffectiveDuration();
@@ -2578,6 +2606,7 @@
         currentQualityLabel.textContent = state.pwServerMode === "2" ? "Server 2 ›" : "Auto (S1) ›";
         renderSpeedAndQualityMenus([]);
         videoEl.src = nextUrl;
+        videoEl.load();
         videoEl.addEventListener("loadedmetadata", () => {
           videoEl.playbackRate = rate;
           if (resumeAt > 0) videoEl.currentTime = resumeAt;
