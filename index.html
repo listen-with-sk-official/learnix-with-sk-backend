@@ -977,7 +977,7 @@
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 14px;
       padding: 8px;
-      min-width: 205px;
+      min-width: 215px;
       box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85);
       z-index: 30;
     }
@@ -1186,7 +1186,7 @@
         <div class="platform-card" onclick="openPlatform('pw')">
           <div class="platform-icon-box">PW</div>
           <h2>Physics Wallah</h2>
-          <span class="platform-tag">2026 Batches</span>
+          <span class="platform-tag">HD Player + Download</span>
         </div>
       </nav>
     </div>
@@ -1524,7 +1524,11 @@
 
         try {
           if (!url.toLowerCase().includes(".m3u8")) {
-            const buf = await this._fetchBuffer(url, (b) => {
+            let targetUrl = url;
+            if (url.includes("/arjuna-media/") && Number(quality) === 2) {
+              targetUrl = url.includes("?") ? `${url}&server=2&format=mp4` : `${url}?server=2&format=mp4`;
+            }
+            const buf = await this._fetchBuffer(targetUrl, (b) => {
               bytesReceived += b;
               push("Downloading...", 0, 0, true);
             });
@@ -1626,7 +1630,10 @@
       hls: null,
       dash: null,
       videoUrl: "",
+      baseVideoUrl: "",
       videoTitle: "",
+      isPwStream: false,
+      pwServerMode: "1",
       qualities: [],
       downloader: null
     };
@@ -1685,7 +1692,7 @@
       landingView.classList.add("hidden");
       portalView.classList.remove("hidden");
       portalSubtitle.textContent = plat === "nt" ? "Next Topper Portal" : "Physics Wallah Portal";
-      searchInput.placeholder = plat === "nt" ? "Search Next Topper batches..." : "Search all PW batches (2025, 2026)...";
+      searchInput.placeholder = plat === "nt" ? "Search Next Topper batches..." : "Search all PW batches (Udaan, Arjuna, Yakeen...)";
 
       if (plat === "nt") loadNtBatches();
       else {
@@ -1945,7 +1952,7 @@
         const url = data.stream_url || data?.media?.data?.file_url || "";
         if (!url) { showToast("Link unavailable", true); return; }
         const isVid = fileItem.fileType === 2 || /\.(m3u8|mp4|mpd)(\?|$)/i.test(url);
-        if (isVid) openPlayer(url, fileItem.title);
+        if (isVid) openPlayer(url, fileItem.title, { isPw: false });
         else openDocViewer(url, fileItem.title);
       } catch (e) {
         showToast("Error: " + e.message, true);
@@ -1956,7 +1963,7 @@
     }
 
     /* =========================================================
-       PHYSICS WALLAH
+       PHYSICS WALLAH (WITH BUILT-IN LEARNIX WITH SK PLAYER)
        ========================================================= */
     async function loadPwBatches(append = false) {
       renderNav();
@@ -1996,7 +2003,7 @@
       toolbar.innerHTML = `
         <div class="tabs-bar">
           <button class="tab-btn ${state.tab === "all" ? "active" : ""}" onclick="state.tab='all'; renderPwBatches()">
-            ${state.search.trim() ? "Search Results" : "2026 Batches"} <span class="tab-count">${state.pwTotal}</span>
+            ${state.search.trim() ? "Search Results" : "All Batches"} <span class="tab-count">${state.pwTotal}</span>
           </button>
           <button class="tab-btn ${state.tab === "my" ? "active" : ""}" onclick="state.tab='my'; renderPwBatches()">
             My Batches <span class="tab-count">${myList.length}</span>
@@ -2017,7 +2024,7 @@
               ${b.image ? `<img src="${esc(b.image)}" loading="lazy" alt="" />` : ""}
               <div class="thumb-overlay"></div>
               <div class="badge-top-row">
-                <span class="new-badge">2026</span>
+                <span class="new-badge">${b.onDemand ? "FULL LIBRARY" : "PW BATCH"}</span>
                 ${isEnr ? `<span class="enrolled-badge">✓ Enrolled</span>` : ""}
               </div>
               <span class="lang-badge">${esc(b.language || "Hinglish")}</span>
@@ -2139,21 +2146,13 @@
       }
     }
 
-    function buildPwWatchUrl(item) {
-      const qs = new URLSearchParams({
-        video_url: item.videoUrl || "",
-        title: item.title || "Lecture",
-        poster: item.poster || "",
-        video_id: item.id || "",
-        video_key: item.id || "",
-        batch_id: state.pwBatch.id || "",
-        video_type: "pw",
-        subject_id_original: state.pwSubject.id || "",
-        topic_id: state.pwTopic.id || "",
-        subject_slug: state.pwSubject.slug || "",
-        topic_slug: state.pwTopic.slug || ""
-      });
-      return `https://s2-cdn.studyratna.cc/play.php?${qs.toString()}`;
+    function playPwLecture(item) {
+      const streamUrl = item.videoUrl || (item.id ? `https://studytalk.online/arjuna-media/${item.id}` : "");
+      if (!streamUrl) {
+        showToast("Lecture stream URL unavailable", true);
+        return;
+      }
+      openPlayer(streamUrl, item.title || "PW Lecture", { isPw: true });
     }
 
     function renderPwContents() {
@@ -2184,8 +2183,8 @@
             <div class="meta-item">${item.date ? esc(item.date) : ""} ${item.duration ? "• " + esc(item.duration) : ""}</div>
           </div>
           <div class="card-actions" style="flex:0 0 auto;">
-            ${item.hasVideo ? `<a class="btn btn-study" href="${esc(buildPwWatchUrl(item))}" target="_blank" rel="noopener">▶ Watch Lecture</a>` : ""}
-            ${(item.pdfs || []).map((p, i) => `<a class="btn btn-pdf" href="${esc(p.url)}" target="_blank" rel="noopener">📄 ${esc(p.name || ("PDF " + (i + 1)))}</a>`).join("")}
+            ${item.hasVideo ? `<button class="btn btn-study" type="button" onclick='playPwLecture(${JSON.stringify(item)})'>▶ Watch Lecture</button>` : ""}
+            ${(item.pdfs || []).map((p, i) => `<button class="btn btn-pdf" type="button" onclick='openDocViewer(${JSON.stringify(p.url)}, ${JSON.stringify(p.name || ("PDF " + (i + 1)))})'>📄 ${esc(p.name || ("PDF " + (i + 1)))}</button>`).join("")}
           </div>
         </div>
       `).join("")}</div>`;
@@ -2332,6 +2331,14 @@
       return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
     }
 
+    function getEffectiveDuration() {
+      if (isFinite(videoEl.duration) && videoEl.duration > 0) return videoEl.duration;
+      if (videoEl.buffered && videoEl.buffered.length > 0) {
+        return videoEl.buffered.end(videoEl.buffered.length - 1);
+      }
+      return 0;
+    }
+
     function showHudTemp() {
       playerModal.classList.remove("controls-hidden");
       clearTimeout(hudHideTimer);
@@ -2361,6 +2368,24 @@
         </button>
       `).join("");
 
+      if (state.isPwStream) {
+        qualityOptionsEl.innerHTML = `
+          <button class="lws-pop-item ${state.pwServerMode === "1" ? "active" : ""}" data-qplay="pw1" type="button">
+            <span>Auto (Server 1)</span>
+            <span>${state.pwServerMode === "1" ? "✓" : ""}</span>
+          </button>
+          <button class="lws-pop-item ${state.pwServerMode === "2" ? "active" : ""}" data-qplay="pw2" type="button">
+            <span>HD Fast-Seek (Server 2)</span>
+            <span>${state.pwServerMode === "2" ? "✓" : ""}</span>
+          </button>
+        `;
+        dlQualityList.innerHTML = `
+          <button class="lws-pop-item" data-qdl="0" type="button"><span>⬇ Server 1 MP4</span><span>Standard</span></button>
+          <button class="lws-pop-item" data-qdl="2" type="button"><span>⬇ Server 2 MP4</span><span>Prepared HD</span></button>
+        `;
+        return;
+      }
+
       const qList = heights && heights.length ? heights : [720, 480, 360];
       qualityOptionsEl.innerHTML =
         `<button class="lws-pop-item active" data-qplay="auto" type="button"><span>Auto</span><span>✓</span></button>` +
@@ -2379,18 +2404,24 @@
       videoEl.load();
     }
 
-    function openPlayer(url, title) {
+    function openPlayer(url, title, opts = {}) {
       destroyMediaEngines();
       closeAllPopovers();
+      state.baseVideoUrl = url.split("?")[0];
       state.videoUrl = url;
       state.videoTitle = title || "Learnix With Sk Lecture";
+      state.isPwStream = Boolean(opts.isPw || url.includes("/arjuna-media/"));
+      state.pwServerMode = "1";
       state.qualities = [];
 
       videoTitleEl.textContent = state.videoTitle;
       videoEl.playbackRate = 1;
       speedBadge.textContent = "1x";
       currentSpeedLabel.textContent = "1x ›";
-      currentQualityLabel.textContent = "Auto ›";
+      currentQualityLabel.textContent = state.isPwStream ? "Auto (S1) ›" : "Auto ›";
+      seekBar.value = 0;
+      curTimeEl.textContent = "00:00";
+      durTimeEl.textContent = "00:00";
       renderSpeedAndQualityMenus([]);
 
       playerModal.classList.remove("hidden", "controls-hidden");
@@ -2442,7 +2473,8 @@
 
     forwardBtn.onclick = (e) => {
       e.stopPropagation();
-      videoEl.currentTime = Math.min(videoEl.duration || Infinity, videoEl.currentTime + 10);
+      const maxDur = getEffectiveDuration();
+      videoEl.currentTime = Math.min(maxDur || Infinity, videoEl.currentTime + 10);
       showHudTemp();
     };
 
@@ -2459,18 +2491,25 @@
       else document.exitFullscreen?.().catch(() => {});
     };
 
+    function syncTimelineUI() {
+      const dur = getEffectiveDuration();
+      curTimeEl.textContent = fmtTime(videoEl.currentTime);
+      if (dur > 0) {
+        seekBar.value = Math.min(1000, Math.round((videoEl.currentTime / dur) * 1000));
+        durTimeEl.textContent = fmtTime(dur);
+      }
+    }
+
     videoEl.addEventListener("play", () => { playPauseBtn.textContent = "❚❚"; showHudTemp(); });
     videoEl.addEventListener("pause", () => { playPauseBtn.textContent = "▶"; playerModal.classList.remove("controls-hidden"); });
-    videoEl.addEventListener("timeupdate", () => {
-      if (!isFinite(videoEl.duration) || videoEl.duration <= 0) return;
-      seekBar.value = Math.round((videoEl.currentTime / videoEl.duration) * 1000);
-      curTimeEl.textContent = fmtTime(videoEl.currentTime);
-      durTimeEl.textContent = fmtTime(videoEl.duration);
-    });
+    videoEl.addEventListener("timeupdate", syncTimelineUI);
+    videoEl.addEventListener("durationchange", syncTimelineUI);
+    videoEl.addEventListener("progress", syncTimelineUI);
 
     seekBar.addEventListener("input", () => {
-      if (!isFinite(videoEl.duration) || videoEl.duration <= 0) return;
-      videoEl.currentTime = (Number(seekBar.value) / 1000) * videoEl.duration;
+      const dur = getEffectiveDuration();
+      if (dur <= 0) return;
+      videoEl.currentTime = (Number(seekBar.value) / 1000) * dur;
       showHudTemp();
     });
 
@@ -2526,6 +2565,29 @@
       const btn = e.target.closest("[data-qplay]");
       if (!btn) return;
       const val = btn.dataset.qplay;
+
+      if (state.isPwStream) {
+        const resumeAt = videoEl.currentTime || 0;
+        const wasPaused = videoEl.paused;
+        const rate = videoEl.playbackRate || 1;
+        state.pwServerMode = val === "pw2" ? "2" : "1";
+        const nextUrl = state.pwServerMode === "2"
+          ? `${state.baseVideoUrl}?server=2&format=mp4`
+          : state.baseVideoUrl;
+        state.videoUrl = nextUrl;
+        currentQualityLabel.textContent = state.pwServerMode === "2" ? "Server 2 ›" : "Auto (S1) ›";
+        renderSpeedAndQualityMenus([]);
+        videoEl.src = nextUrl;
+        videoEl.addEventListener("loadedmetadata", () => {
+          videoEl.playbackRate = rate;
+          if (resumeAt > 0) videoEl.currentTime = resumeAt;
+          if (!wasPaused) videoEl.play().catch(() => {});
+        }, { once: true });
+        showToast(state.pwServerMode === "2" ? "Switched to Server 2 (Fast Seek)" : "Switched to Server 1 (Auto)");
+        closeAllPopovers();
+        return;
+      }
+
       if (state.hls) {
         if (val === "auto") {
           state.hls.currentLevel = -1;
