@@ -971,7 +971,6 @@
 
     .lws-dl-trigger:hover { background: var(--gold); color: #111; }
 
-    /* Popover Menus (Download Quality & Settings Speed/Quality) */
     .lws-popover {
       position: absolute;
       background: rgba(20, 24, 33, 0.97);
@@ -1014,7 +1013,6 @@
     .lws-pop-item:hover { background: rgba(255, 255, 255, 0.1); }
     .lws-pop-item.active { color: var(--gold); font-weight: 800; background: rgba(250, 204, 21, 0.12); }
 
-    /* Bottom Bar Matching Screenshot Layout */
     .lws-bottom-wrap {
       padding: 0 14px 12px;
       display: flex;
@@ -1083,7 +1081,6 @@
       border-radius: 6px;
     }
 
-    /* Resilient Download Progress Card */
     .lws-dl-card {
       position: fixed;
       left: 12px;
@@ -1156,7 +1153,6 @@
 </head>
 <body>
 
-  <!-- Toast -->
   <div class="toast-container" id="toastContainer">
     <div class="toast" id="toastBox"></div>
   </div>
@@ -1260,7 +1256,6 @@
       <video id="lwsVideo" playsinline preload="metadata"></video>
 
       <div class="lws-hud-layer" id="lwsHud">
-        <!-- Top Bar -->
         <div class="lws-top-bar">
           <div class="lws-top-left">
             <button class="lws-icon-btn" id="lwsBackBtn" type="button" title="Back">←</button>
@@ -1279,7 +1274,6 @@
           </div>
         </div>
 
-        <!-- Bottom Controls (Matching Screenshot) -->
         <div class="lws-bottom-wrap">
           <div class="lws-seek-row">
             <span class="lws-time-txt" id="lwsCurTime">00:00</span>
@@ -1303,7 +1297,6 @@
           </div>
         </div>
 
-        <!-- Settings Menu (Speed + Quality) -->
         <div class="lws-popover lws-settings-popover hidden" id="lwsSettingsPopover">
           <div id="lwsSettingsMain">
             <div class="lws-pop-title">Playback Settings</div>
@@ -1331,7 +1324,7 @@
     </div>
   </div>
 
-  <!-- Resilient Download Progress Bar -->
+  <!-- Resilient Download Progress Card -->
   <div class="lws-dl-card hidden" id="lwsDlCard">
     <div class="lws-dl-top">
       <span id="lwsDlStatus">Preparing...</span>
@@ -1352,9 +1345,6 @@
   <script>
     const BACKEND_URL = "https://learnix-with-sk-backend.onrender.com";
 
-    /* =========================================================
-       GLITCH-FREE RESILIENT DOWNLOADER
-       ========================================================= */
     class ResilientDownloader {
       constructor({ maxRetries = 8, concurrency = 2 } = {}) {
         this.maxRetries = maxRetries;
@@ -1587,9 +1577,6 @@
       }
     }
 
-    /* =========================================================
-       PORTAL & PLATFORM STATE
-       ========================================================= */
     const state = {
       platform: null,
       view: "landing",
@@ -1696,7 +1683,7 @@
     }
 
     /* =========================================================
-       NEXT TOPPER ROUTES
+       NEXT TOPPER
        ========================================================= */
     async function loadNtBatches() {
       renderNav();
@@ -1959,7 +1946,7 @@
     }
 
     /* =========================================================
-       PHYSICS WALLAH ROUTES
+       PHYSICS WALLAH (SUBJECTS -> CHAPTERS -> LECTURES & PDFs)
        ========================================================= */
     async function loadPwBatches(append = false) {
       renderNav();
@@ -2053,6 +2040,9 @@
     async function openPwBatch(batchId, batchName) {
       state.view = "pw_subjects";
       state.pwBatch = { id: batchId, name: batchName };
+      state.search = "";
+      searchInput.value = "";
+      clearSearchBtn.classList.add("hidden");
       toolbar.innerHTML = "";
       renderNav();
       contentArea.innerHTML = `<div class="empty-state"><h3>Loading Subjects...</h3></div>`;
@@ -2069,13 +2059,13 @@
     function renderPwSubjects() {
       renderNav();
       if (!state.pwSubjects.length) {
-        contentArea.innerHTML = `<div class="empty-state"><h3>No Subjects Found</h3></div>`;
+        contentArea.innerHTML = `<div class="empty-state"><h3>Is Batch Ke Subjects Abhi Available Nahi Hain</h3></div>`;
         return;
       }
       contentArea.innerHTML = `<div class="grid">${state.pwSubjects.map(s => `
         <div class="card">
           <div class="card-body">
-            <div class="card-title">${esc(s.name)}</div>
+            <div class="card-title">📘 ${esc(s.name)}</div>
             <div class="meta-item">Chapters: ${s.tagCount || 0} • Lectures: ${s.lectureCount || 0}</div>
             <div class="card-actions" style="margin-top:auto;">
               <button class="btn btn-study" onclick='openPwSubject(${JSON.stringify(s)})'>Open Subject</button>
@@ -2091,11 +2081,16 @@
       renderNav();
       contentArea.innerHTML = `<div class="empty-state"><h3>Loading Chapters...</h3></div>`;
       try {
-        const url = `${BACKEND_URL}/api/pw/topics?batch_id=${encodeURIComponent(state.pwBatch.id)}&subject_slug=${encodeURIComponent(sub.slug)}&subject_id=${encodeURIComponent(sub.id)}&page=1`;
+        const url = `${BACKEND_URL}/api/pw/topics?batch_id=${encodeURIComponent(state.pwBatch.id)}&subject_slug=${encodeURIComponent(sub.slug || "")}&subject_id=${encodeURIComponent(sub.id || "")}&page=1`;
         const res = await fetch(url);
         const data = await res.json();
         state.pwTopics = data.topics || [];
-        renderPwTopics();
+        if (state.pwTopics.length) {
+          renderPwTopics();
+        } else {
+          // Directly open lectures/PDFs if no separate chapters list returned
+          openPwTopic({ id: "", name: sub.name || "All Lectures", slug: "" });
+        }
       } catch (e) {
         contentArea.innerHTML = `<div class="empty-state"><h3>Error</h3><p>${esc(e.message)}</p></div>`;
       }
@@ -2103,19 +2098,10 @@
 
     function renderPwTopics() {
       renderNav();
-      if (!state.pwTopics.length) {
-        contentArea.innerHTML = `
-          <div class="empty-state">
-            <h3>Chapters Not Listed</h3>
-            <button class="btn btn-study" style="margin-top:12px;" onclick='openPwTopic({id:"", name:"All Lectures", slug:""})'>Open All Lectures</button>
-          </div>
-        `;
-        return;
-      }
       contentArea.innerHTML = `<div class="list-stack">${state.pwTopics.map(t => `
         <div class="list-row">
           <div>
-            <div class="card-title">${esc(t.name)}</div>
+            <div class="card-title">📂 ${esc(t.name)}</div>
             <div class="meta-item">Videos: ${t.videos || 0} • Notes: ${t.notes || 0} • DPPs: ${t.dpps || 0}</div>
           </div>
           <button class="btn btn-study" style="flex:0 0 auto; padding:10px 18px;" onclick='openPwTopic(${JSON.stringify(t)})'>Open →</button>
@@ -2136,7 +2122,7 @@
       renderNav();
       if (!append) contentArea.innerHTML = `<div class="empty-state"><h3>Loading ${state.pwContentType}...</h3></div>`;
       try {
-        const url = `${BACKEND_URL}/api/pw/contents?batch_id=${encodeURIComponent(state.pwBatch.id)}&subject_id=${encodeURIComponent(state.pwSubject.id)}&topic_id=${encodeURIComponent(state.pwTopic.id)}&content_type=${encodeURIComponent(state.pwContentType)}&skip=${state.pwContentSkip}&limit=20`;
+        const url = `${BACKEND_URL}/api/pw/contents?batch_id=${encodeURIComponent(state.pwBatch.id)}&subject_id=${encodeURIComponent(state.pwSubject.id || "")}&subject_slug=${encodeURIComponent(state.pwSubject.slug || "")}&topic_id=${encodeURIComponent(state.pwTopic.id || "")}&content_type=${encodeURIComponent(state.pwContentType)}&skip=${state.pwContentSkip}&limit=20`;
         const res = await fetch(url);
         const data = await res.json();
         state.pwContents = append ? state.pwContents.concat(data.items || []) : (data.items || []);
@@ -2145,6 +2131,23 @@
       } catch (e) {
         contentArea.innerHTML = `<div class="empty-state"><h3>Error</h3><p>${esc(e.message)}</p></div>`;
       }
+    }
+
+    function buildPwWatchUrl(item) {
+      const qs = new URLSearchParams({
+        video_url: item.videoUrl || "",
+        title: item.title || "Lecture",
+        poster: item.poster || "",
+        video_id: item.id || "",
+        video_key: item.id || "",
+        batch_id: state.pwBatch.id || "",
+        video_type: "pw",
+        subject_id_original: state.pwSubject.id || "",
+        topic_id: state.pwTopic.id || "",
+        subject_slug: state.pwSubject.slug || "",
+        topic_slug: state.pwTopic.slug || ""
+      });
+      return `https://s2-cdn.studyratna.cc/play.php?${qs.toString()}`;
     }
 
     function renderPwContents() {
@@ -2164,7 +2167,7 @@
       `;
 
       if (!state.pwContents.length) {
-        contentArea.innerHTML = `<div class="empty-state"><h3>No Content Found</h3></div>`;
+        contentArea.innerHTML = `<div class="empty-state"><h3>Is Section Mein Koi Data Nahi Mila</h3></div>`;
         return;
       }
 
@@ -2175,7 +2178,8 @@
             <div class="meta-item">${item.date ? esc(item.date) : ""} ${item.duration ? "• " + esc(item.duration) : ""}</div>
           </div>
           <div class="card-actions" style="flex:0 0 auto;">
-            ${(item.pdfs || []).map((p, i) => `<button class="btn btn-pdf" onclick='openDocViewer(${JSON.stringify(p.url)}, ${JSON.stringify(p.name || ("PDF " + (i + 1)))})'>📄 ${esc(p.name || ("PDF " + (i + 1)))}</button>`).join("")}
+            ${item.hasVideo ? `<a class="btn btn-study" href="${esc(buildPwWatchUrl(item))}" target="_blank" rel="noopener">▶ Watch Lecture</a>` : ""}
+            ${(item.pdfs || []).map((p, i) => `<a class="btn btn-pdf" href="${esc(p.url)}" target="_blank" rel="noopener">📄 ${esc(p.name || ("PDF " + (i + 1)))}</a>`).join("")}
           </div>
         </div>
       `).join("")}</div>`;
@@ -2201,7 +2205,9 @@
       } else {
         const parts = [esc(state.pwBatch?.name || "")];
         if (state.pwSubject && state.view !== "pw_subjects") parts.push(esc(state.pwSubject.name));
-        if (state.pwTopic && state.view === "pw_contents") parts.push(esc(state.pwTopic.name));
+        if (state.pwTopic && state.view === "pw_contents" && state.pwTopic.name !== state.pwSubject?.name) {
+          parts.push(esc(state.pwTopic.name));
+        }
         breadcrumb.innerHTML = parts.join(" / ");
       }
     }
@@ -2217,9 +2223,17 @@
           renderNtBatches();
         }
       } else {
-        if (state.view === "pw_contents") { state.view = "pw_topics"; toolbar.innerHTML = ""; renderPwTopics(); }
-        else if (state.view === "pw_topics") { state.view = "pw_subjects"; renderPwSubjects(); }
-        else { state.view = "batches"; renderPwBatches(); }
+        if (state.view === "pw_contents") {
+          toolbar.innerHTML = "";
+          if (state.pwTopics.length) { state.view = "pw_topics"; renderPwTopics(); }
+          else { state.view = "pw_subjects"; renderPwSubjects(); }
+        } else if (state.view === "pw_topics") {
+          state.view = "pw_subjects";
+          renderPwSubjects();
+        } else {
+          state.view = "batches";
+          renderPwBatches();
+        }
       }
     });
 
@@ -2255,7 +2269,7 @@
     });
 
     /* =========================================================
-       PDF VIEWER MODAL
+       PDF MODAL & PHOTO-STYLE PLAYER
        ========================================================= */
     const docModal = document.getElementById("docModal");
     const docFrame = document.getElementById("docFrame");
@@ -2275,13 +2289,9 @@
     }
     document.getElementById("closeDocBtn").onclick = closeDocViewer;
 
-    /* =========================================================
-       PHOTO-STYLE PLAYER + SETTINGS (SPEED & QUALITY) + DOWNLOAD
-       ========================================================= */
     const playerModal = document.getElementById("lwsPlayerModal");
     const playerBox = document.getElementById("lwsPlayerBox");
     const videoEl = document.getElementById("lwsVideo");
-    const hudEl = document.getElementById("lwsHud");
     const videoTitleEl = document.getElementById("lwsVideoTitle");
     const playPauseBtn = document.getElementById("lwsPlayPauseBtn");
     const rewindBtn = document.getElementById("lwsRewindBtn");
@@ -2477,7 +2487,6 @@
       playerModal.classList.toggle("controls-hidden");
     });
 
-    // Settings Popover (Speed & Quality)
     settingsBtn.onclick = (e) => {
       e.stopPropagation();
       dlPopover.classList.add("hidden");
@@ -2536,7 +2545,6 @@
       closeAllPopovers();
     };
 
-    // Download Quality Popover + Resilient Download
     const toggleDlMenu = (e) => {
       e.stopPropagation();
       settingsPopover.classList.add("hidden");
