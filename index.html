@@ -2,281 +2,811 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Learnix With Sk — Next Topper</title>
-  <link rel="stylesheet" href="https://cdn.plyr.io/3.8.5/plyr.css" />
-  <script src="https://cdn.plyr.io/3.8.5/plyr.polyfilled.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Learnix With Sk | Free Education Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dashjs@4.7.4/dist/dash.all.min.js"></script>
+
   <style>
-    :root {
-      --bg: #0c0f14;
-      --surface: #141923;
-      --surface-2: #1c2331;
-      --border: #2a3346;
-      --text: #f3f6fb;
-      --muted: #9aa6bc;
-      --accent: #f59e0b;
-      --accent-soft: rgba(245, 158, 11, 0.14);
-      --ok: #22c55e;
-      --plyr-color-main: #f59e0b;
-      --plyr-video-background: #000;
-      --plyr-menu-background: rgba(18, 22, 31, 0.96);
-      --plyr-menu-color: #f3f6fb;
-      --plyr-tooltip-background: rgba(18, 22, 31, 0.95);
-      --plyr-tooltip-color: #fff;
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg-light: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --border-hover: #c7d2fe;
+      --text: #0f172a;
+      --text-enrolled: #312e81;
+      --muted: #64748b;
+      --primary-start: #2563eb;
+      --primary-end: #4f46e5;
+      --green: #16a34a;
+      --green-dark: #15803d;
+      --green-soft: #dcfce7;
+      --green-border: #86efac;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --red-border: #fecaca;
+      --gold: #facc15;
+      --amber: #f59e0b;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
 
     body {
-      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      padding-bottom: 56px;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
     }
 
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: rgba(12, 15, 20, 0.92);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 16px;
-    }
+    .hidden { display: none !important; }
 
-    .header-inner {
-      max-width: 1120px;
-      margin: 0 auto;
+    /* =========================================================
+       1. DARK GOLDEN HOME PAGE (2 CARDS ONLY)
+       ========================================================= */
+    #landingView {
+      min-height: 100dvh;
+      background-color: #060605;
+      background-image: radial-gradient(circle at 50% 18%, rgba(250, 204, 21, 0.15) 0%, rgba(161, 98, 7, 0.05) 36%, #060605 72%);
+      color: #f4f4f5;
       display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
+      flex-direction: column;
       align-items: center;
       justify-content: space-between;
+      padding: 52px 18px 28px;
+    }
+
+    .landing-main {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    @keyframes levitate {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .landing-logo-wrap {
+      position: relative;
+      width: 88px;
+      height: 88px;
+      margin-bottom: 22px;
+      animation: levitate 4s ease-in-out infinite;
+    }
+
+    .landing-logo-glow {
+      position: absolute;
+      inset: -12px;
+      border-radius: 50%;
+      background: rgba(250, 204, 21, 0.22);
+      filter: blur(18px);
+    }
+
+    .landing-logo-circle {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #181814, #0a0a08);
+      border: 1.5px solid rgba(250, 204, 21, 0.48);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Playfair Display', serif;
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--gold);
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.75);
+      letter-spacing: -1px;
+    }
+
+    .landing-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.4rem, 7vw, 3.8rem);
+      font-weight: 800;
+      line-height: 1.1;
+      animation: fadeUp 0.55s var(--ease) both;
+    }
+
+    .landing-title .gold {
+      display: block;
+      color: var(--gold);
+      text-shadow: 0 0 28px rgba(250, 204, 21, 0.32);
+      margin-top: 4px;
+    }
+
+    .landing-sub {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(0.98rem, 3vw, 1.18rem);
+      color: #e4e4e7;
+      font-weight: 600;
+      margin-top: 16px;
+      margin-bottom: 40px;
+      animation: fadeUp 0.55s var(--ease) 0.1s both;
+    }
+
+    .landing-sub span { color: var(--gold); font-weight: 800; }
+
+    .platform-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(145px, 240px));
+      gap: 18px;
+      width: 100%;
+      justify-content: center;
+      animation: fadeUp 0.55s var(--ease) 0.2s both;
+    }
+
+    .platform-card {
+      background: linear-gradient(180deg, rgba(22, 22, 20, 0.9) 0%, rgba(14, 14, 13, 0.96) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 24px;
+      padding: 26px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+      cursor: pointer;
+      transition: transform 0.28s var(--ease), border-color 0.28s ease, box-shadow 0.28s ease;
+    }
+
+    .platform-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(250, 204, 21, 0.45);
+      box-shadow: 0 18px 36px -12px rgba(250, 204, 21, 0.24);
+    }
+
+    .platform-card:active { transform: scale(0.96); }
+
+    .platform-icon-box {
+      width: 82px;
+      height: 82px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #0c0c0a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Playfair Display', serif;
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--gold);
+      box-shadow: inset 0 0 18px rgba(250, 204, 21, 0.08);
+      transition: transform 0.25s var(--ease), border-color 0.25s ease;
+    }
+
+    .platform-card:hover .platform-icon-box {
+      transform: scale(1.06);
+      border-color: rgba(250, 204, 21, 0.6);
+    }
+
+    .platform-card h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: #f4f4f5;
+      transition: color 0.2s ease;
+    }
+
+    .platform-card:hover h2 { color: var(--gold); }
+
+    .platform-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: #a1a1aa;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .landing-footer {
+      margin-top: 44px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      width: 100%;
+      max-width: 760px;
+      text-align: center;
+      color: #71717a;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    /* =========================================================
+       2. PROFESSIONAL LIGHT PORTAL (BATCHES & CONTENT)
+       ========================================================= */
+    #portalView {
+      min-height: 100vh;
+      background-color: var(--bg-light);
+      color: var(--text);
+      padding-bottom: 72px;
+      position: relative;
+    }
+
+    #portalView::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.1) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(245, 158, 11, 0.08) 0px, transparent 45%),
+        linear-gradient(to right, rgba(148, 163, 184, 0.07) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+    }
+
+    .portal-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+      padding: 13px 16px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.03);
+    }
+
+    .nav-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      font-size: 1.1rem;
+      gap: 11px;
+      cursor: pointer;
     }
 
-    .brand-badge {
-      background: var(--accent);
-      color: #111;
-      font-size: 0.72rem;
+    .brand-emblem {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: var(--gold);
+      font-family: 'Playfair Display', serif;
       font-weight: 800;
-      padding: 3px 8px;
-      border-radius: 999px;
-      text-transform: uppercase;
-    }
-
-    .controls {
+      font-size: 18px;
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      flex: 1;
-      max-width: 520px;
-      justify-content: flex-end;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.18);
+      flex-shrink: 0;
     }
 
-    input[type="search"] {
-      background: var(--surface);
+    .brand-name {
+      font-size: 1.22rem;
+      font-weight: 800;
       color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 12px;
-      font-size: 0.9rem;
-      outline: none;
-      flex: 1;
-      min-width: 180px;
+      letter-spacing: -0.4px;
+      line-height: 1.15;
     }
 
-    input[type="search"]:focus { border-color: var(--accent); }
+    .brand-name span {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
 
-    main {
-      max-width: 1120px;
-      margin: 18px auto 0;
+    .brand-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 220px;
+      max-width: 420px;
+      position: relative;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #64748b;
+      pointer-events: none;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 11px 38px 11px 42px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: #f1f5f9;
+      color: var(--text);
+      font-size: 0.92rem;
+      font-weight: 600;
+      outline: none;
+      transition: 0.2s ease;
+    }
+
+    .search-box input:focus {
+      background: #fff;
+      border-color: var(--primary-end);
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
+    }
+
+    .clear-search {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: #cbd5e1;
+      color: #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .portal-main {
+      position: relative;
+      z-index: 2;
+      max-width: 1200px;
+      margin: 22px auto 0;
       padding: 0 16px;
     }
 
-    .nav-bar {
+    .top-nav-row {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
       gap: 10px;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
     }
 
-    .btn {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 14px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: 0.15s ease;
-      text-decoration: none;
+    .back-pill {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
       gap: 6px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
     }
 
-    .btn:hover:not(:disabled) {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #111;
-      border-color: var(--accent);
-    }
+    .back-pill:hover { border-color: var(--primary-end); color: var(--primary-end); }
 
     .breadcrumb {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
+      font-weight: 600;
       color: var(--muted);
     }
 
-    .crumb-link {
-      color: var(--accent);
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .tabs-bar {
+      display: inline-flex;
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 5px;
+      gap: 6px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+    }
+
+    .tab-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 700;
+      padding: 10px 12px;
+      border-radius: 12px;
       cursor: pointer;
-      text-decoration: underline;
-      text-underline-offset: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--primary-start), var(--primary-end));
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(79, 70, 229, 0.3);
+    }
+
+    .tab-count {
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--muted);
+    }
+
+    .tab-btn.active .tab-count {
+      background: rgba(255, 255, 255, 0.24);
+      color: #fff;
+    }
+
+    .filter-bar {
+      display: inline-flex;
+      align-items: center;
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 15px;
+      padding: 5px;
+      gap: 5px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+      overflow-x: auto;
+    }
+
+    .filter-pill {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 8.5px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.2s ease;
+    }
+
+    .filter-pill.active {
+      background: #0f172a;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 22px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 8px 26px rgba(15, 23, 42, 0.05);
+      transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), border-color 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      border-color: var(--border-hover);
+      box-shadow: 0 20px 38px rgba(79, 70, 229, 0.12);
+    }
+
+    .card.is-enrolled { border-color: #c7d2fe; }
+
+    .thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #0f172a;
+      overflow: hidden;
+    }
+
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .thumb-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(15, 23, 42, 0.6) 0%, transparent 50%);
+      pointer-events: none;
+    }
+
+    .badge-top-row {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .new-badge {
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      color: #0f172a;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 4.5px 11px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .enrolled-badge {
+      background: rgba(22, 163, 74, 0.94);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4.5px 11px;
+      border-radius: 999px;
+      margin-left: auto;
+    }
+
+    .lang-badge {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      background: rgba(15, 23, 42, 0.82);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    .card-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 12px;
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      line-height: 1.38;
+      color: var(--text);
+    }
+
+    .card.is-enrolled .card-title { color: var(--text-enrolled); }
+
+    .meta-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.83rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .price-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 12px;
+      border-top: 1.5px dashed #e2e8f0;
+      margin-top: auto;
+    }
+
+    .price-free {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--green);
+    }
+
+    .free-pill {
+      background: var(--green-soft);
+      color: var(--green-dark);
+      border: 1.5px solid var(--green-border);
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 11px 13px;
+      border-radius: 13px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      border: none;
+      transition: 0.18s ease;
+    }
+
+    .btn:active { transform: scale(0.96); }
+
+    .btn-study {
+      background: linear-gradient(135deg, var(--primary-start), var(--primary-end));
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(79, 70, 229, 0.28);
+    }
+
+    .btn-enroll {
+      background: #fff;
+      border: 1.5px solid #cbd5e1;
+      color: var(--text);
+    }
+
+    .btn-unenroll {
+      background: var(--red-soft);
+      border: 1.5px solid var(--red-border);
+      color: var(--red);
+    }
+
+    .btn-pdf {
+      background: var(--green-soft);
+      border: 1.5px solid var(--green-border);
+      color: var(--green-dark);
     }
 
     .overview-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
       padding: 16px;
       margin-bottom: 20px;
       display: grid;
       grid-template-columns: 180px 1fr;
       gap: 16px;
       align-items: start;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
     }
 
     .overview-box img {
       width: 100%;
       aspect-ratio: 16 / 10;
       object-fit: cover;
-      border-radius: 10px;
-      background: var(--surface-2);
-    }
-
-    .overview-title {
-      font-size: 1.15rem;
-      font-weight: 700;
-      margin-bottom: 6px;
+      border-radius: 12px;
     }
 
     .overview-points {
-      list-style: disc;
       padding-left: 18px;
       color: var(--muted);
-      font-size: 0.9rem;
+      font-size: 0.88rem;
+      margin-top: 6px;
       display: grid;
       gap: 4px;
     }
 
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-      gap: 14px;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      overflow: hidden;
+    .list-stack {
       display: flex;
       flex-direction: column;
+      gap: 12px;
+    }
+
+    .list-row {
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
       justify-content: space-between;
-      transition: transform 0.15s ease, border-color 0.15s ease;
-    }
-
-    .card:hover {
-      transform: translateY(-2px);
-      border-color: var(--accent);
-    }
-
-    .thumb {
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      object-fit: cover;
-      background: var(--surface-2);
-      display: block;
-    }
-
-    .card-body {
-      padding: 13px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      flex: 1;
-    }
-
-    .card-title { font-weight: 700; font-size: 0.98rem; }
-
-    .meta {
-      display: flex;
+      gap: 14px;
       flex-wrap: wrap;
-      gap: 6px;
-      font-size: 0.78rem;
-      color: var(--muted);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
     }
 
-    .pill {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      padding: 2px 8px;
-      border-radius: 999px;
+    .load-more-wrap { text-align: center; margin-top: 26px; }
+
+    .load-more-btn {
+      padding: 12px 28px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
     }
 
-    .pill-free {
-      color: var(--ok);
-      border-color: rgba(34, 197, 94, 0.35);
-      background: rgba(34, 197, 94, 0.1);
-    }
-
-    .card-actions {
-      padding: 0 13px 13px;
-      display: flex;
-      gap: 8px;
-    }
-
-    .card-actions .btn { flex: 1; text-align: center; }
-
-    .status {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 22px;
+    .empty-state {
+      grid-column: 1 / -1;
+      background: #fff;
+      border: 1.5px dashed #cbd5e1;
+      padding: 46px 20px;
+      border-radius: 22px;
       text-align: center;
       color: var(--muted);
     }
 
-    /* PDF / Doc Modal */
+    .empty-state h3 { color: var(--text); margin-bottom: 6px; }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translate3d(-50%, -140%, 0);
+      width: calc(100% - 24px);
+      max-width: 440px;
+      z-index: 999;
+      transition: transform 0.3s var(--ease), opacity 0.25s ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .toast-container.show {
+      transform: translate3d(-50%, 0, 0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .toast {
+      background: #15803d;
+      color: #fff;
+      padding: 13px 16px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      box-shadow: 0 16px 36px rgba(21, 128, 61, 0.32);
+      text-align: center;
+    }
+
+    .toast.dark { background: #1e293b; }
+
+    /* =========================================================
+       3. PDF VIEWER MODAL
+       ========================================================= */
     .doc-modal {
       position: fixed;
       inset: 0;
-      z-index: 55;
-      background: rgba(0, 0, 0, 0.88);
+      z-index: 500;
+      background: rgba(0, 0, 0, 0.85);
       backdrop-filter: blur(8px);
       display: flex;
       align-items: center;
@@ -288,8 +818,8 @@
       width: 100%;
       max-width: 1040px;
       height: 88vh;
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: #141923;
+      border: 1px solid #2a3346;
       border-radius: 14px;
       display: flex;
       flex-direction: column;
@@ -298,426 +828,1444 @@
 
     .doc-header {
       padding: 12px 14px;
-      background: var(--surface-2);
-      border-bottom: 1px solid var(--border);
+      background: #1c2331;
+      color: #fff;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
 
-    .doc-title {
-      font-size: 0.95rem;
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .doc-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .doc-frame { width: 100%; flex: 1; border: none; background: #fff; }
 
-    /* Premium Video Player Modal */
-    .player-modal {
+    /* =========================================================
+       4. PHOTO-INSPIRED CUSTOM PLAYER + QUALITY DOWNLOAD
+       ========================================================= */
+    .lws-player-modal {
       position: fixed;
       inset: 0;
-      z-index: 60;
+      z-index: 600;
       background: #000;
       display: flex;
-      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
     }
 
-    .player-top-overlay {
+    .lws-player-box {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .lws-player-box video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+    }
+
+    .lws-hud-layer {
       position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 25;
-      padding: 12px 16px;
-      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.4), transparent);
+      inset: 0;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.72) 0%,
+        rgba(0, 0, 0, 0.08) 28%,
+        rgba(0, 0, 0, 0.08) 68%,
+        rgba(0, 0, 0, 0.86) 100%
+      );
+      transition: opacity 0.22s ease;
+    }
+
+    .lws-player-modal.controls-hidden .lws-hud-layer {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .lws-top-bar {
+      padding: 12px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      transition: opacity 0.25s ease, transform 0.25s ease;
+      gap: 10px;
     }
 
-    .player-modal.hud-hidden .player-top-overlay {
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(-8px);
-    }
-
-    .player-top-left {
+    .lws-top-left {
       display: flex;
       align-items: center;
       gap: 10px;
       min-width: 0;
     }
 
-    .hud-btn {
-      background: rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(8px);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 10px;
+    .lws-icon-btn {
+      width: 38px;
       height: 38px;
-      padding: 0 13px;
-      font-size: 0.85rem;
-      font-weight: 600;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(15, 23, 42, 0.65);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      cursor: pointer;
-      transition: 0.15s ease;
       flex-shrink: 0;
     }
 
-    .hud-btn:hover {
-      background: var(--accent);
-      color: #111;
-      border-color: var(--accent);
+    .lws-icon-btn:hover { background: rgba(255, 255, 255, 0.22); }
+
+    .lws-brand-badge {
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(250, 204, 21, 0.16);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: var(--gold);
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      flex-shrink: 0;
     }
 
-    .hud-btn.icon-only {
-      width: 38px;
-      padding: 0;
-      border-radius: 50%;
-    }
-
-    .player-title {
+    .lws-video-title {
       color: #fff;
-      font-size: 0.95rem;
-      font-weight: 600;
+      font-size: 13.5px;
+      font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    /* Download Quality Dropdown */
-    .dl-wrapper {
+    .lws-top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       position: relative;
       flex-shrink: 0;
     }
 
-    .dl-menu {
+    .lws-dl-trigger {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      background: rgba(250, 204, 21, 0.16);
+      color: var(--gold);
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .lws-dl-trigger:hover { background: var(--gold); color: #111; }
+
+    /* Popover Menus (Download Quality & Settings Speed/Quality) */
+    .lws-popover {
       position: absolute;
-      top: 46px;
-      right: 0;
-      z-index: 40;
-      width: 215px;
-      background: rgba(18, 22, 31, 0.97);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 12px;
+      background: rgba(20, 24, 33, 0.97);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
       padding: 8px;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.85);
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
+      min-width: 205px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85);
+      z-index: 30;
     }
 
-    .dl-menu-header {
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-      padding: 4px 8px 6px;
+    .lws-dl-popover { top: 44px; right: 0; }
+    .lws-settings-popover { bottom: 68px; right: 14px; }
+
+    .lws-pop-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #94a3b8;
+      padding: 4px 10px 6px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-      margin-bottom: 2px;
+      margin-bottom: 4px;
+      text-transform: uppercase;
     }
 
-    .dl-option-btn {
+    .lws-pop-item {
       width: 100%;
       background: transparent;
-      color: #f3f6fb;
       border: none;
       border-radius: 8px;
-      padding: 9px 10px;
-      font-size: 0.85rem;
+      padding: 8px 10px;
+      color: #f1f5f9;
+      font-size: 12.5px;
       font-weight: 600;
       display: flex;
       align-items: center;
       justify-content: space-between;
       cursor: pointer;
-      transition: 0.15s ease;
     }
 
-    .dl-option-btn:hover {
-      background: var(--accent);
-      color: #111;
+    .lws-pop-item:hover { background: rgba(255, 255, 255, 0.1); }
+    .lws-pop-item.active { color: var(--gold); font-weight: 800; background: rgba(250, 204, 21, 0.12); }
+
+    /* Bottom Bar Matching Screenshot Layout */
+    .lws-bottom-wrap {
+      padding: 0 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
-    .dl-tag {
-      font-size: 0.7rem;
-      padding: 2px 6px;
-      border-radius: 5px;
-      background: rgba(255, 255, 255, 0.12);
-    }
-
-    .dl-option-btn:hover .dl-tag {
-      background: rgba(0, 0, 0, 0.2);
-      color: #111;
-    }
-
-    .plyr-container {
-      width: 100%;
-      height: 100%;
+    .lws-seek-row {
       display: flex;
       align-items: center;
-      justify-content: center;
-      background: #000;
-      position: relative;
+      gap: 10px;
     }
 
-    .plyr-container .plyr {
-      width: 100%;
-      height: 100%;
+    .lws-time-txt {
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
     }
 
-    .plyr-container video {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
+    input[type="range"].lws-seek {
+      flex: 1;
+      height: 5px;
+      accent-color: #6366f1;
+      cursor: pointer;
     }
 
-    .plyr--video .plyr__control--overlaid {
-      background: rgba(245, 158, 11, 0.92);
-      color: #111;
-      padding: 18px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    .lws-controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
 
-    .plyr--video .plyr__control--overlaid:hover {
-      background: #fbbf24;
-      transform: translate(-50%, -50%) scale(1.06);
+    .lws-ctrl-left,
+    .lws-ctrl-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
     }
 
-    .plyr--full-ui input[type="range"] {
-      color: var(--accent);
-    }
-
-    .toast {
-      position: fixed;
-      bottom: 22px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #1e293b;
+    .lws-ctrl-btn {
+      background: transparent;
+      border: none;
       color: #fff;
-      border: 1px solid var(--accent);
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-size: 0.86rem;
-      font-weight: 600;
-      z-index: 99;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px;
+      border-radius: 8px;
     }
 
-    .hidden { display: none !important; }
+    .lws-ctrl-btn:hover { background: rgba(255, 255, 255, 0.12); }
+
+    .lws-speed-pill {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    /* Resilient Download Progress Card */
+    .lws-dl-card {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: 14px;
+      max-width: 500px;
+      margin: 0 auto;
+      z-index: 650;
+      background: rgba(15, 20, 30, 0.97);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      border-radius: 14px;
+      padding: 12px 14px;
+      color: #f8fafc;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.8);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .lws-dl-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .lws-dl-bar {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: #1e293b;
+      overflow: hidden;
+    }
+
+    .lws-dl-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #22c55e);
+      transition: width 0.2s ease;
+    }
+
+    .lws-dl-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .lws-mini-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
 
     @media (max-width: 640px) {
+      .grid { grid-template-columns: 1fr; gap: 16px; }
       .overview-box { grid-template-columns: 1fr; }
-      .controls { max-width: 100%; }
-      .doc-shell { height: 92vh; }
+      .tabs-bar, .filter-bar, .search-box { max-width: 100%; width: 100%; }
+      .filter-pill { flex: 1; text-align: center; }
+      .lws-ctrl-left, .lws-ctrl-right { gap: 8px; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <div class="header-inner">
-      <div class="brand">
-        <span>Learnix With Sk</span>
-        <span class="brand-badge">Next Topper</span>
+
+  <!-- Toast -->
+  <div class="toast-container" id="toastContainer">
+    <div class="toast" id="toastBox"></div>
+  </div>
+
+  <!-- =========================================================
+       1. LANDING HOME PAGE (2 CARDS ONLY)
+       ========================================================= -->
+  <section id="landingView">
+    <div class="landing-main">
+      <div class="landing-logo-wrap">
+        <div class="landing-logo-glow"></div>
+        <div class="landing-logo-circle">LS</div>
       </div>
-      <div class="controls">
-        <input id="searchInput" type="search" placeholder="Search batches, folders, lectures..." />
+
+      <h1 class="landing-title">
+        Welcome to
+        <span class="gold">Learnix With Sk</span>
+      </h1>
+
+      <p class="landing-sub">
+        Education Must Be <span>Free</span> For Everyone
+      </p>
+
+      <nav class="platform-grid">
+        <div class="platform-card" onclick="openPlatform('nt')">
+          <div class="platform-icon-box">NT</div>
+          <h2>Next Topper</h2>
+          <span class="platform-tag">HD Player + Download</span>
+        </div>
+
+        <div class="platform-card" onclick="openPlatform('pw')">
+          <div class="platform-icon-box">PW</div>
+          <h2>Physics Wallah</h2>
+          <span class="platform-tag">2026 Batches</span>
+        </div>
+      </nav>
+    </div>
+
+    <footer class="landing-footer">
+      © 2026 Learnix With Sk Ecosystem
+    </footer>
+  </section>
+
+  <!-- =========================================================
+       2. PROFESSIONAL LIGHT PORTAL VIEW
+       ========================================================= -->
+  <section id="portalView" class="hidden">
+    <header class="portal-header">
+      <div class="nav-container">
+        <div class="brand" onclick="goLanding()">
+          <div class="brand-emblem">LS</div>
+          <div>
+            <div class="brand-name">Learnix <span>With Sk</span></div>
+            <div class="brand-tag" id="portalSubtitle">Smart Learning Portal</div>
+          </div>
+        </div>
+
+        <div class="search-box">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="text" id="searchInput" placeholder="Search batches..." autocomplete="off" />
+          <button class="clear-search hidden" id="clearSearchBtn" type="button">✕</button>
+        </div>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <main>
-    <div class="nav-bar">
-      <button id="backBtn" class="btn" style="display:none;" type="button">← Back</button>
-      <div id="breadcrumb" class="breadcrumb"></div>
-    </div>
+    <main class="portal-main">
+      <div class="top-nav-row">
+        <button class="back-pill" id="backBtn" type="button">← Home</button>
+        <div class="breadcrumb" id="breadcrumb"></div>
+      </div>
 
-    <div id="overviewSection"></div>
-    <div id="contentArea"></div>
-  </main>
+      <div class="toolbar" id="toolbar"></div>
+      <div id="overviewSection"></div>
+      <div id="contentArea"></div>
+    </main>
+  </section>
 
-  <!-- PDF / Resource Modal -->
-  <div id="docModal" class="doc-modal hidden" role="dialog" aria-modal="true">
+  <!-- =========================================================
+       3. PDF VIEWER MODAL
+       ========================================================= -->
+  <div id="docModal" class="doc-modal hidden">
     <div class="doc-shell">
       <div class="doc-header">
-        <div id="docTitle" class="doc-title">Study Material</div>
-        <div class="doc-actions">
-          <a id="docExternalBtn" class="btn" href="#" target="_blank" rel="noopener noreferrer">New Tab ↗</a>
-          <button id="closeDocBtn" class="btn btn-primary" type="button">✕ Close</button>
+        <div id="docTitle" style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Study Material</div>
+        <div style="display:flex; gap:8px;">
+          <a id="docExternalBtn" class="lws-icon-btn" style="width:auto; padding:0 12px; border-radius:10px; font-size:12px; text-decoration:none;" href="#" target="_blank" rel="noopener">New Tab ↗</a>
+          <button id="closeDocBtn" class="lws-icon-btn" style="width:auto; padding:0 12px; border-radius:10px; font-size:12px;" type="button">✕ Close</button>
         </div>
       </div>
-      <iframe id="docFrame" class="doc-frame" src="" title="Document Viewer"></iframe>
+      <iframe id="docFrame" class="doc-frame" src=""></iframe>
     </div>
   </div>
 
-  <!-- Premium Plyr Video Modal -->
-  <div id="playerModal" class="player-modal hidden" role="dialog" aria-modal="true">
-    <div class="player-top-overlay" id="playerTopOverlay">
-      <div class="player-top-left">
-        <button id="closePlayerBtn" class="hud-btn icon-only" type="button" title="Back">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/>
-          </svg>
-        </button>
-        <div id="playerTitle" class="player-title">Lecture Video</div>
-      </div>
+  <!-- =========================================================
+       4. PHOTO-INSPIRED LECTURE PLAYER MODAL
+       ========================================================= -->
+  <div id="lwsPlayerModal" class="lws-player-modal hidden">
+    <div class="lws-player-box" id="lwsPlayerBox">
+      <video id="lwsVideo" playsinline preload="metadata"></video>
 
-      <div class="dl-wrapper">
-        <button id="downloadVideoBtn" class="hud-btn" type="button" title="Download Quality">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-          </svg>
-          <span>Download</span>
-        </button>
+      <div class="lws-hud-layer" id="lwsHud">
+        <!-- Top Bar -->
+        <div class="lws-top-bar">
+          <div class="lws-top-left">
+            <button class="lws-icon-btn" id="lwsBackBtn" type="button" title="Back">←</button>
+            <span class="lws-brand-badge">LEARNIX WITH SK</span>
+            <div class="lws-video-title" id="lwsVideoTitle">Lecture</div>
+          </div>
 
-        <div id="downloadMenu" class="dl-menu hidden">
-          <div class="dl-menu-header">Select Download Quality</div>
-          <div id="downloadOptionsList"></div>
+          <div class="lws-top-right">
+            <button class="lws-dl-trigger" id="lwsDlBtn" type="button">⬇ Download</button>
+            <button class="lws-icon-btn" id="lwsMoreBtn" type="button" title="Options">⋮</button>
+
+            <div class="lws-popover lws-dl-popover hidden" id="lwsDlPopover">
+              <div class="lws-pop-title">Download Quality</div>
+              <div id="lwsDlQualityList"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Controls (Matching Screenshot) -->
+        <div class="lws-bottom-wrap">
+          <div class="lws-seek-row">
+            <span class="lws-time-txt" id="lwsCurTime">00:00</span>
+            <span class="lws-speed-pill" id="lwsSpeedBadge">1x</span>
+            <input type="range" class="lws-seek" id="lwsSeekBar" min="0" max="1000" value="0" step="1" />
+            <span class="lws-time-txt" id="lwsDurTime">00:00</span>
+          </div>
+
+          <div class="lws-controls-row">
+            <div class="lws-ctrl-left">
+              <button class="lws-ctrl-btn" id="lwsPlayPauseBtn" type="button" title="Play/Pause">▶</button>
+              <button class="lws-ctrl-btn" id="lwsRewindBtn" type="button" title="Rewind 10s">↺ 10</button>
+              <button class="lws-ctrl-btn" id="lwsForwardBtn" type="button" title="Forward 10s">↻ 10</button>
+              <button class="lws-ctrl-btn" id="lwsMuteBtn" type="button" title="Mute/Unmute">🔊</button>
+            </div>
+
+            <div class="lws-ctrl-right">
+              <button class="lws-ctrl-btn" id="lwsSettingsBtn" type="button" title="Speed & Quality">⚙</button>
+              <button class="lws-ctrl-btn" id="lwsFullscreenBtn" type="button" title="Fullscreen">⛶</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Settings Menu (Speed + Quality) -->
+        <div class="lws-popover lws-settings-popover hidden" id="lwsSettingsPopover">
+          <div id="lwsSettingsMain">
+            <div class="lws-pop-title">Playback Settings</div>
+            <button class="lws-pop-item" id="lwsOpenSpeedMenu" type="button">
+              <span>Speed</span>
+              <span id="lwsCurrentSpeedLabel">1x ›</span>
+            </button>
+            <button class="lws-pop-item" id="lwsOpenQualityMenu" type="button">
+              <span>Quality</span>
+              <span id="lwsCurrentQualityLabel">Auto ›</span>
+            </button>
+          </div>
+
+          <div id="lwsSpeedSubmenu" class="hidden">
+            <div class="lws-pop-title" id="lwsBackFromSpeed" style="cursor:pointer;">‹ Speed</div>
+            <div id="lwsSpeedOptions"></div>
+          </div>
+
+          <div id="lwsQualitySubmenu" class="hidden">
+            <div class="lws-pop-title" id="lwsBackFromQuality" style="cursor:pointer;">‹ Quality</div>
+            <div id="lwsQualityOptions"></div>
+          </div>
         </div>
       </div>
     </div>
-
-    <div class="plyr-container" id="plyrContainer">
-      <video id="videoEl" playsinline controls preload="metadata"></video>
-    </div>
   </div>
 
-  <div id="toast" class="toast hidden"></div>
+  <!-- Resilient Download Progress Bar -->
+  <div class="lws-dl-card hidden" id="lwsDlCard">
+    <div class="lws-dl-top">
+      <span id="lwsDlStatus">Preparing...</span>
+      <span id="lwsDlMetric">0.0 MB</span>
+    </div>
+    <div class="lws-dl-bar">
+      <div class="lws-dl-fill" id="lwsDlFill"></div>
+    </div>
+    <div class="lws-dl-foot">
+      <span>Auto-resume on network change</span>
+      <div style="display:flex; gap:6px;">
+        <button class="lws-mini-btn" id="lwsDlPauseBtn" type="button">Pause</button>
+        <button class="lws-mini-btn" id="lwsDlCancelBtn" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     const BACKEND_URL = "https://learnix-with-sk-backend.onrender.com";
 
-    const state = {
-      view: "batches",
-      batches: [],
-      selectedBatch: null,
-      activeTabId: "118",
-      candidateTabIds: ["118"],
-      folderStack: [],
-      folders: [],
-      files: [],
-      overviewInfo: null,
-      search: "",
-      currentVideoUrl: "",
-      currentVideoTitle: "",
-      availableQualities: [],
-      plyrInstance: null,
-      hlsInstance: null,
-      dashInstance: null
-    };
-
-    const searchInput = document.getElementById("searchInput");
-    const backBtn = document.getElementById("backBtn");
-    const breadcrumbEl = document.getElementById("breadcrumb");
-    const overviewSection = document.getElementById("overviewSection");
-    const contentArea = document.getElementById("contentArea");
-    const toastEl = document.getElementById("toast");
-
-    const docModal = document.getElementById("docModal");
-    const docTitle = document.getElementById("docTitle");
-    const docExternalBtn = document.getElementById("docExternalBtn");
-    const closeDocBtn = document.getElementById("closeDocBtn");
-    const docFrame = document.getElementById("docFrame");
-
-    const playerModal = document.getElementById("playerModal");
-    const plyrContainer = document.getElementById("plyrContainer");
-    const playerTitle = document.getElementById("playerTitle");
-    const closePlayerBtn = document.getElementById("closePlayerBtn");
-    const downloadVideoBtn = document.getElementById("downloadVideoBtn");
-    const downloadMenu = document.getElementById("downloadMenu");
-    const downloadOptionsList = document.getElementById("downloadOptionsList");
-
-    let toastTimer = null;
-    function showToast(msg) {
-      clearTimeout(toastTimer);
-      toastEl.textContent = msg;
-      toastEl.classList.remove("hidden");
-      toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 3000);
-    }
-
-    function safeDecode(str) {
-      let cur = String(str || "").trim();
-      for (let i = 0; i < 4; i++) {
-        try {
-          const next = decodeURIComponent(cur);
-          if (next === cur) break;
-          cur = next;
-        } catch {
-          break;
-        }
+    /* =========================================================
+       GLITCH-FREE RESILIENT DOWNLOADER
+       ========================================================= */
+    class ResilientDownloader {
+      constructor({ maxRetries = 8, concurrency = 2 } = {}) {
+        this.maxRetries = maxRetries;
+        this.concurrency = concurrency;
+        this.paused = false;
+        this.cancelled = false;
+        this._waiters = [];
       }
-      return cur.trim();
-    }
 
-    function unwrapVideoUrl(rawUrl) {
-      let current = safeDecode(rawUrl);
-      if (!current) return "";
+      pause() { this.paused = true; }
 
-      const nestedKeys = ["url", "video_url", "videoUrl", "stream_url", "streamUrl", "src", "file_link", "m3u8", "mpd"];
-      for (let depth = 0; depth < 4; depth++) {
-        const match = current.match(/[?&](?:url|video_url|videoUrl|stream_url|streamUrl|src)=([^&]+)/i);
-        if (match && match[1]) {
-          const inner = safeDecode(match[1]);
-          if (inner && inner !== current) {
-            current = inner;
-            continue;
+      resume() {
+        if (!this.paused) return;
+        this.paused = false;
+        const list = this._waiters.splice(0);
+        list.forEach(fn => fn());
+      }
+
+      cancel() {
+        this.cancelled = true;
+        this.resume();
+      }
+
+      async _checkPause() {
+        if (this.cancelled) throw new Error("Cancelled");
+        if (!this.paused) return;
+        await new Promise(res => this._waiters.push(res));
+        if (this.cancelled) throw new Error("Cancelled");
+      }
+
+      _sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+      async _waitOnline() {
+        if (navigator.onLine) return;
+        await new Promise(res => window.addEventListener("online", res, { once: true }));
+      }
+
+      async _fetchText(url) {
+        let lastErr;
+        for (let i = 1; i <= this.maxRetries; i++) {
+          await this._checkPause();
+          await this._waitOnline();
+          try {
+            const r = await fetch(url, { cache: "no-store" });
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            return await r.text();
+          } catch (e) {
+            lastErr = e;
+            await this._sleep(Math.min(6000, 800 * i));
           }
         }
+        throw lastErr || new Error("Playlist fetch failed");
+      }
+
+      async _fetchBuffer(url, onBytes) {
+        let lastErr;
+        for (let i = 1; i <= this.maxRetries; i++) {
+          await this._checkPause();
+          await this._waitOnline();
+          try {
+            const r = await fetch(url, { cache: "no-store" });
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+
+            if (!r.body) {
+              const ab = await r.arrayBuffer();
+              if (onBytes) onBytes(ab.byteLength);
+              return ab;
+            }
+
+            const reader = r.body.getReader();
+            const parts = [];
+            let got = 0;
+            while (true) {
+              if (this.cancelled) {
+                reader.cancel().catch(() => {});
+                throw new Error("Cancelled");
+              }
+              await this._checkPause();
+              const { done, value } = await reader.read();
+              if (done) break;
+              if (value && value.byteLength) {
+                parts.push(value);
+                got += value.byteLength;
+                if (onBytes) onBytes(value.byteLength);
+              }
+            }
+            const out = new Uint8Array(got);
+            let off = 0;
+            for (const p of parts) { out.set(p, off); off += p.byteLength; }
+            return out.buffer;
+          } catch (e) {
+            lastErr = e;
+            await this._sleep(Math.min(6000, 900 * i));
+          }
+        }
+        throw lastErr || new Error("Segment fetch failed");
+      }
+
+      async _pickVariant(masterUrl, targetH) {
+        const txt = await this._fetchText(masterUrl);
+        const lines = txt.split(/\r?\n/);
+        const vars = [];
+        for (let i = 0; i < lines.length; i++) {
+          const l = lines[i].trim();
+          if (l.startsWith("#EXT-X-STREAM-INF")) {
+            const rm = l.match(/RESOLUTION=\d+x(\d+)/i);
+            const bm = l.match(/BANDWIDTH=(\d+)/i);
+            const h = rm ? Number(rm[1]) : 0;
+            const bw = bm ? Number(bm[1]) : 0;
+            for (let j = i + 1; j < lines.length; j++) {
+              const nl = lines[j].trim();
+              if (nl && !nl.startsWith("#")) {
+                vars.push({ h, bw, url: new URL(nl, masterUrl).toString() });
+                break;
+              }
+            }
+          }
+        }
+        if (!vars.length) return masterUrl;
+        if (targetH > 0) {
+          const exact = vars.find(v => v.h === Number(targetH));
+          if (exact) return exact.url;
+          vars.sort((a, b) => Math.abs((a.h || 9999) - targetH) - Math.abs((b.h || 9999) - targetH));
+          return vars[0].url;
+        }
+        vars.sort((a, b) => (b.h - a.h) || (b.bw - a.bw));
+        return vars[0].url;
+      }
+
+      async start({ url, title, quality, onUpdate }) {
+        this.paused = false;
+        this.cancelled = false;
+
+        const cleanName = (title || "Learnix_With_Sk_Lecture")
+          .replace(/[^a-zA-Z0-9._-]+/g, "_")
+          .replace(/^_+|_+$/g, "")
+          .slice(0, 60) || "Learnix_With_Sk_Lecture";
+        const qSuffix = quality > 0 ? `_${quality}p` : "";
+        let bytesReceived = 0;
+
+        const push = (status, doneCount, totalCount, indeterminate = false) => {
+          const mb = (bytesReceived / (1024 * 1024)).toFixed(1);
+          const pct = (!indeterminate && totalCount > 0)
+            ? Math.min(100, Math.round((doneCount / totalCount) * 100))
+            : null;
+          onUpdate({ status, mb, pct, doneCount, totalCount, indeterminate });
+        };
+
+        push("Connecting...", 0, 0, true);
+
+        const onOffline = () => {
+          this.pause();
+          push("Network drop — waiting to resume", 0, 0, true);
+        };
+        const onOnline = () => {
+          if (!this.cancelled) {
+            push("Network back — resuming...", 0, 0, true);
+            this.resume();
+          }
+        };
+        window.addEventListener("offline", onOffline);
+        window.addEventListener("online", onOnline);
+
         try {
-          const parsed = new URL(current);
-          let foundNested = "";
-          for (const k of nestedKeys) {
-            const val = parsed.searchParams.get(k);
-            if (val && val.trim()) {
-              foundNested = safeDecode(val);
+          if (!url.toLowerCase().includes(".m3u8")) {
+            const buf = await this._fetchBuffer(url, (b) => {
+              bytesReceived += b;
+              push("Downloading...", 0, 0, true);
+            });
+            const blob = new Blob([buf], { type: "video/mp4" });
+            this._save(blob, `${cleanName}${qSuffix}.mp4`);
+            push("Download complete!", 1, 1, false);
+            return;
+          }
+
+          const varUrl = await this._pickVariant(url, quality);
+          const pl = await this._fetchText(varUrl);
+          const segs = [];
+          for (const raw of pl.split(/\r?\n/)) {
+            const l = raw.trim();
+            if (!l) continue;
+            if (l.startsWith("#EXT-X-MAP:")) {
+              const um = l.match(/URI="([^"]+)"/i);
+              if (um) segs.push(new URL(um[1], varUrl).toString());
+              continue;
+            }
+            if (!l.startsWith("#")) segs.push(new URL(l, varUrl).toString());
+          }
+          if (!segs.length) throw new Error("Segments not found");
+
+          const total = segs.length;
+          const chunks = new Array(total);
+          let doneSegs = 0;
+          let cursor = 0;
+
+          const worker = async () => {
+            while (!this.cancelled) {
+              await this._checkPause();
+              const idx = cursor++;
+              if (idx >= total) return;
+              const buf = await this._fetchBuffer(segs[idx], (b) => {
+                bytesReceived += b;
+              });
+              chunks[idx] = buf;
+              doneSegs++;
+              push(`Downloading (${doneSegs}/${total})`, doneSegs, total, false);
+            }
+          };
+
+          await Promise.all(Array.from({ length: Math.min(this.concurrency, total) }, worker));
+
+          const blob = new Blob(chunks, { type: "video/mp2t" });
+          this._save(blob, `${cleanName}${qSuffix}.ts`);
+          push("Download complete!", total, total, false);
+        } finally {
+          window.removeEventListener("offline", onOffline);
+          window.removeEventListener("online", onOnline);
+        }
+      }
+
+      _save(blob, filename) {
+        const u = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = u;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(u), 15000);
+      }
+    }
+
+    /* =========================================================
+       PORTAL & PLATFORM STATE
+       ========================================================= */
+    const state = {
+      platform: null,
+      view: "landing",
+      tab: "all",
+      search: "",
+
+      ntBatches: [],
+      ntSessionFilter: "all",
+      ntEnrolled: new Set(JSON.parse(localStorage.getItem("lws_enrolled_nt") || "[]").map(String)),
+      ntBatch: null,
+      ntActiveTabId: "118",
+      ntCandidateTabs: ["118"],
+      ntFolderStack: [],
+      ntFolders: [],
+      ntFiles: [],
+      ntOverview: null,
+
+      pwBatches: [],
+      pwPage: 1,
+      pwHasMore: false,
+      pwTotal: 0,
+      pwEnrolled: JSON.parse(localStorage.getItem("lws_enrolled_pw") || "{}"),
+      pwBatch: null,
+      pwSubjects: [],
+      pwSubject: null,
+      pwTopics: [],
+      pwTopic: null,
+      pwContentType: "LECTURES",
+      pwContentSkip: 0,
+      pwContentHasMore: false,
+      pwContents: [],
+
+      hls: null,
+      dash: null,
+      videoUrl: "",
+      videoTitle: "",
+      qualities: [],
+      downloader: null
+    };
+
+    const landingView = document.getElementById("landingView");
+    const portalView = document.getElementById("portalView");
+    const portalSubtitle = document.getElementById("portalSubtitle");
+    const searchInput = document.getElementById("searchInput");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
+    const backBtn = document.getElementById("backBtn");
+    const breadcrumb = document.getElementById("breadcrumb");
+    const toolbar = document.getElementById("toolbar");
+    const overviewSection = document.getElementById("overviewSection");
+    const contentArea = document.getElementById("contentArea");
+
+    const toastContainer = document.getElementById("toastContainer");
+    const toastBox = document.getElementById("toastBox");
+    let toastTimer = null;
+
+    function showToast(msg, dark = false) {
+      clearTimeout(toastTimer);
+      toastBox.textContent = msg;
+      toastBox.classList.toggle("dark", dark);
+      toastContainer.classList.add("show");
+      toastTimer = setTimeout(() => toastContainer.classList.remove("show"), 2800);
+    }
+
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function goLanding() {
+      closePlayer();
+      closeDocViewer();
+      state.platform = null;
+      state.view = "landing";
+      portalView.classList.add("hidden");
+      landingView.classList.remove("hidden");
+      window.scrollTo(0, 0);
+    }
+
+    function openPlatform(plat) {
+      state.platform = plat;
+      state.view = "batches";
+      state.tab = "all";
+      state.search = "";
+      searchInput.value = "";
+      clearSearchBtn.classList.add("hidden");
+      overviewSection.innerHTML = "";
+
+      landingView.classList.add("hidden");
+      portalView.classList.remove("hidden");
+      portalSubtitle.textContent = plat === "nt" ? "Next Topper Portal" : "Physics Wallah Portal";
+      searchInput.placeholder = plat === "nt" ? "Search Next Topper batches..." : "Search all PW batches (2025, 2026)...";
+
+      if (plat === "nt") loadNtBatches();
+      else {
+        state.pwPage = 1;
+        state.pwBatches = [];
+        loadPwBatches(false);
+      }
+      window.scrollTo(0, 0);
+    }
+
+    /* =========================================================
+       NEXT TOPPER ROUTES
+       ========================================================= */
+    async function loadNtBatches() {
+      renderNav();
+      toolbar.innerHTML = "";
+      contentArea.innerHTML = `<div class="empty-state"><h3>Loading Batches...</h3></div>`;
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/batches/next-topper`);
+        const data = await res.json();
+        state.ntBatches = Array.isArray(data.batches) ? data.batches : [];
+        renderNtBatches();
+      } catch (e) {
+        contentArea.innerHTML = `<div class="empty-state"><h3>Load Failed</h3><p>${esc(e.message)}</p></div>`;
+      }
+    }
+
+    function toggleNtEnroll(id) {
+      const sid = String(id);
+      const b = state.ntBatches.find(x => String(x.course_id) === sid);
+      if (state.ntEnrolled.has(sid)) {
+        state.ntEnrolled.delete(sid);
+        showToast(`Unenrolled from "${b?.title || "Batch"}"`, true);
+      } else {
+        state.ntEnrolled.add(sid);
+        showToast(`Enrolled in "${b?.title || "Batch"}"`);
+      }
+      localStorage.setItem("lws_enrolled_nt", JSON.stringify([...state.ntEnrolled]));
+      renderNtBatches();
+    }
+
+    function renderNtBatches() {
+      renderNav();
+      overviewSection.innerHTML = "";
+      const q = state.search.trim().toLowerCase();
+
+      const filtered = state.ntBatches.filter(b => {
+        const title = (b.title || "").toLowerCase();
+        if (q && !title.includes(q)) return false;
+        const isOld = !b.is_new || /2025\s*-\s*26|25\s*-\s*26/i.test(title);
+        if (state.ntSessionFilter === "latest" && isOld) return false;
+        if (state.ntSessionFilter === "old" && !isOld) return false;
+        return true;
+      });
+
+      const enrolledList = filtered.filter(b => state.ntEnrolled.has(String(b.course_id)));
+      const list = state.tab === "all" ? filtered : enrolledList;
+
+      toolbar.innerHTML = `
+        <div class="tabs-bar">
+          <button class="tab-btn ${state.tab === "all" ? "active" : ""}" onclick="state.tab='all'; renderNtBatches()">
+            All Batches <span class="tab-count">${filtered.length}</span>
+          </button>
+          <button class="tab-btn ${state.tab === "my" ? "active" : ""}" onclick="state.tab='my'; renderNtBatches()">
+            My Batches <span class="tab-count">${enrolledList.length}</span>
+          </button>
+        </div>
+        <div class="filter-bar">
+          <button class="filter-pill ${state.ntSessionFilter === "all" ? "active" : ""}" onclick="state.ntSessionFilter='all'; renderNtBatches()">All</button>
+          <button class="filter-pill ${state.ntSessionFilter === "latest" ? "active" : ""}" onclick="state.ntSessionFilter='latest'; renderNtBatches()">Latest (26-27)</button>
+          <button class="filter-pill ${state.ntSessionFilter === "old" ? "active" : ""}" onclick="state.ntSessionFilter='old'; renderNtBatches()">Old (25-26)</button>
+        </div>
+      `;
+
+      if (!list.length) {
+        contentArea.innerHTML = `<div class="empty-state"><h3>No Batches Found</h3></div>`;
+        return;
+      }
+
+      contentArea.innerHTML = `<div class="grid">${list.map(b => {
+        const isEnr = state.ntEnrolled.has(String(b.course_id));
+        return `
+          <div class="card ${isEnr ? "is-enrolled" : ""}">
+            <div class="thumb-wrap">
+              ${b.image ? `<img src="${esc(b.image)}" loading="lazy" alt="" />` : ""}
+              <div class="thumb-overlay"></div>
+              <div class="badge-top-row">
+                ${b.is_new ? `<span class="new-badge">NEW BATCH</span>` : `<span></span>`}
+                ${isEnr ? `<span class="enrolled-badge">✓ Enrolled</span>` : ""}
+              </div>
+              <span class="lang-badge">${esc(b.lang || "Hinglish")}</span>
+            </div>
+            <div class="card-body">
+              <div class="card-title">${esc(b.title)}</div>
+              <div class="meta-item">Complete Batch Lectures & Notes</div>
+              <div class="price-row">
+                <span class="price-free">FREE</span>
+                <span class="free-pill">100% Free</span>
+              </div>
+              <div class="card-actions">
+                <button class="btn btn-study" onclick="openNtBatch('${esc(b.course_id)}')">Study Now</button>
+                <button class="btn ${isEnr ? "btn-unenroll" : "btn-enroll"}" onclick="toggleNtEnroll('${esc(b.course_id)}')">
+                  ${isEnr ? "Unenroll" : "Enroll"}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("")}</div>`;
+    }
+
+    async function openNtBatch(courseId) {
+      const b = state.ntBatches.find(x => String(x.course_id) === String(courseId));
+      if (!b) return;
+      state.view = "nt_content";
+      state.ntBatch = b;
+      state.ntOverview = null;
+      state.ntActiveTabId = "118";
+      state.ntCandidateTabs = ["118"];
+      state.ntFolderStack = [{ id: 0, title: "Subjects" }];
+      state.search = "";
+      searchInput.value = "";
+      toolbar.innerHTML = "";
+      await fetchNtFolder(0, true);
+    }
+
+    async function fetchNtFolder(folderId, discoverTabs = false) {
+      renderNav();
+      contentArea.innerHTML = `<div class="empty-state"><h3>Loading Content...</h3></div>`;
+      try {
+        const cid = state.ntBatch.course_id;
+        const res = await fetch(`${BACKEND_URL}/api/course/next-topper/${cid}?tab_id=${state.ntActiveTabId}&folder_id=${folderId}&page=1&limit=100`);
+        let data = await res.json();
+
+        if (!state.ntOverview && data.overview) {
+          state.ntOverview = parseNtOverview(data.overview);
+          renderNtOverview();
+          const ids = [];
+          for (const blk of (data.overview.data || [])) {
+            if (blk?.tab_id != null && !ids.includes(String(blk.tab_id))) ids.push(String(blk.tab_id));
+          }
+          if (!ids.includes("118")) ids.unshift("118");
+          state.ntCandidateTabs = ids;
+        }
+
+        if (discoverTabs && !(data?.content?.data || []).length) {
+          for (const tid of state.ntCandidateTabs) {
+            if (tid === state.ntActiveTabId) continue;
+            const r2 = await fetch(`${BACKEND_URL}/api/course/next-topper/${cid}?tab_id=${tid}&folder_id=${folderId}&page=1&limit=100`);
+            const d2 = await r2.json();
+            if ((d2?.content?.data || []).length) {
+              data = d2;
+              state.ntActiveTabId = tid;
               break;
             }
           }
-          if (foundNested && foundNested !== current) {
-            current = foundNested;
-            continue;
-          }
-        } catch {}
-        break;
+        }
+
+        const raw = Array.isArray(data?.content?.data) ? data.content.data : [];
+        state.ntFolders = raw.filter(i => i.type === "folder").map(i => ({
+          id: String(i.entity_id ?? i.data?.id ?? i.id ?? ""),
+          title: i.title || i.data?.title || "Folder",
+          thumbnail: i.data?.thumbnail || ""
+        }));
+        state.ntFiles = raw.filter(i => i.type === "file").map(i => ({
+          id: String(i.entity_id ?? i.data?.id ?? i.id ?? ""),
+          title: i.title || i.data?.title || "Lecture",
+          thumbnail: i.data?.thumbnail || "",
+          fileType: i.data?.file_type ?? i.data?.content_type ?? 1
+        }));
+        renderNtFolderContent();
+      } catch (e) {
+        contentArea.innerHTML = `<div class="empty-state"><h3>Error</h3><p>${esc(e.message)}</p></div>`;
       }
-      return current;
     }
 
-    function isSafeHttpUrl(val) {
-      const s = String(val || "").trim();
-      if (!/^https?:\/\/[^\s"'<>]+$/i.test(s)) return false;
+    function parseNtOverview(ov) {
       try {
-        const u = new URL(s);
-        return u.protocol === "https:" || u.protocol === "http:";
-      } catch {
-        return false;
-      }
+        let target = null;
+        for (const b of (ov?.data || [])) {
+          for (const s of (b.data || [])) {
+            if (s.layout_type === "details" && s.layout_data?.[0]) target = s.layout_data[0];
+          }
+        }
+        if (!target) return null;
+        const tmp = document.createElement("div");
+        tmp.innerHTML = String(target.description || "").replace(/<br\s*\/?>/gi, "\n");
+        const pts = (tmp.textContent || "").split(/\n+/).map(x => x.trim()).filter(x => x.length > 3).slice(0, 5);
+        return { title: target.title || state.ntBatch.title, thumbnail: target.thumbnail || state.ntBatch.image, points: pts };
+      } catch { return null; }
     }
 
-    function openInAppDocViewer(url, title) {
-      const cleanUrl = safeDecode(url);
-      if (!isSafeHttpUrl(cleanUrl)) {
-        showToast("PDF link available nahi hai.");
+    function renderNtOverview() {
+      const o = state.ntOverview;
+      if (!o) { overviewSection.innerHTML = ""; return; }
+      overviewSection.innerHTML = `
+        <div class="overview-box">
+          ${o.thumbnail ? `<img src="${esc(o.thumbnail)}" alt="" />` : ""}
+          <div>
+            <div class="card-title">${esc(o.title)}</div>
+            <ul class="overview-points">${o.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderNtFolderContent() {
+      const q = state.search.trim().toLowerCase();
+      const folders = q ? state.ntFolders.filter(f => f.title.toLowerCase().includes(q)) : state.ntFolders;
+      const files = q ? state.ntFiles.filter(f => f.title.toLowerCase().includes(q)) : state.ntFiles;
+
+      if (!folders.length && !files.length) {
+        contentArea.innerHTML = `<div class="empty-state"><h3>Empty Folder</h3></div>`;
         return;
       }
-      const viewerUrl = cleanUrl.includes("studybeepro.site/pdf?url=")
-        ? cleanUrl
-        : `https://studybeepro.site/pdf?url=${encodeURIComponent(cleanUrl)}`;
 
+      const fHtml = folders.map(f => `
+        <div class="card">
+          ${f.thumbnail ? `<div class="thumb-wrap"><img src="${esc(f.thumbnail)}" loading="lazy" /></div>` : ""}
+          <div class="card-body">
+            <div class="card-title">📁 ${esc(f.title)}</div>
+            <div class="card-actions" style="margin-top:auto;">
+              <button class="btn btn-study" onclick='openNtSubfolder(${JSON.stringify(f.id)}, ${JSON.stringify(f.title)})'>Open Folder</button>
+            </div>
+          </div>
+        </div>
+      `);
+
+      const fileHtml = files.map(f => {
+        const isVid = f.fileType === 2;
+        return `
+          <div class="card">
+            ${f.thumbnail ? `<div class="thumb-wrap"><img src="${esc(f.thumbnail)}" loading="lazy" /></div>` : ""}
+            <div class="card-body">
+              <div class="card-title">${isVid ? "🎬" : "📄"} ${esc(f.title)}</div>
+              <div class="card-actions" style="margin-top:auto;">
+                <button class="btn ${isVid ? "btn-study" : "btn-pdf"}" onclick='openNtFile(${JSON.stringify(f)}, this)'>
+                  ${isVid ? "▶ Watch Lecture" : "📄 Open PDF"}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+
+      contentArea.innerHTML = `<div class="grid">${[...fHtml, ...fileHtml].join("")}</div>`;
+    }
+
+    function openNtSubfolder(id, title) {
+      state.ntFolderStack.push({ id, title });
+      fetchNtFolder(id, false);
+    }
+
+    async function openNtFile(fileItem, btn) {
+      const orig = btn.textContent;
+      btn.textContent = "Opening...";
+      btn.disabled = true;
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/media/next-topper?course_id=${encodeURIComponent(state.ntBatch.course_id)}&content_id=${encodeURIComponent(fileItem.id)}`);
+        const data = await res.json();
+        const url = data.stream_url || data?.media?.data?.file_url || "";
+        if (!url) { showToast("Link unavailable", true); return; }
+        const isVid = fileItem.fileType === 2 || /\.(m3u8|mp4|mpd)(\?|$)/i.test(url);
+        if (isVid) openPlayer(url, fileItem.title);
+        else openDocViewer(url, fileItem.title);
+      } catch (e) {
+        showToast("Error: " + e.message, true);
+      } finally {
+        btn.textContent = orig;
+        btn.disabled = false;
+      }
+    }
+
+    /* =========================================================
+       PHYSICS WALLAH ROUTES
+       ========================================================= */
+    async function loadPwBatches(append = false) {
+      renderNav();
+      if (!append) contentArea.innerHTML = `<div class="empty-state"><h3>Loading Batches...</h3></div>`;
+      try {
+        const url = `${BACKEND_URL}/api/pw/batches?page=${state.pwPage}&limit=20&q=${encodeURIComponent(state.search.trim())}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || "Failed to load");
+        state.pwBatches = append ? state.pwBatches.concat(data.batches) : data.batches;
+        state.pwHasMore = data.has_more;
+        state.pwTotal = data.total;
+        renderPwBatches();
+      } catch (e) {
+        contentArea.innerHTML = `<div class="empty-state"><h3>Load Failed</h3><p>${esc(e.message)}</p></div>`;
+      }
+    }
+
+    function togglePwEnroll(batchObj) {
+      const id = String(batchObj.id);
+      if (state.pwEnrolled[id]) {
+        delete state.pwEnrolled[id];
+        showToast(`Unenrolled from "${batchObj.name}"`, true);
+      } else {
+        state.pwEnrolled[id] = batchObj;
+        showToast(`Enrolled in "${batchObj.name}"`);
+      }
+      localStorage.setItem("lws_enrolled_pw", JSON.stringify(state.pwEnrolled));
+      renderPwBatches();
+    }
+
+    function renderPwBatches() {
+      renderNav();
+      overviewSection.innerHTML = "";
+      const myList = Object.values(state.pwEnrolled);
+      const list = state.tab === "all" ? state.pwBatches : myList;
+
+      toolbar.innerHTML = `
+        <div class="tabs-bar">
+          <button class="tab-btn ${state.tab === "all" ? "active" : ""}" onclick="state.tab='all'; renderPwBatches()">
+            ${state.search.trim() ? "Search Results" : "2026 Batches"} <span class="tab-count">${state.pwTotal}</span>
+          </button>
+          <button class="tab-btn ${state.tab === "my" ? "active" : ""}" onclick="state.tab='my'; renderPwBatches()">
+            My Batches <span class="tab-count">${myList.length}</span>
+          </button>
+        </div>
+      `;
+
+      if (!list.length) {
+        contentArea.innerHTML = `<div class="empty-state"><h3>No Batches Found</h3></div>`;
+        return;
+      }
+
+      let html = `<div class="grid">${list.map(b => {
+        const isEnr = Boolean(state.pwEnrolled[String(b.id)]);
+        return `
+          <div class="card ${isEnr ? "is-enrolled" : ""}">
+            <div class="thumb-wrap">
+              ${b.image ? `<img src="${esc(b.image)}" loading="lazy" alt="" />` : ""}
+              <div class="thumb-overlay"></div>
+              <div class="badge-top-row">
+                <span class="new-badge">2026</span>
+                ${isEnr ? `<span class="enrolled-badge">✓ Enrolled</span>` : ""}
+              </div>
+              <span class="lang-badge">${esc(b.language || "Hinglish")}</span>
+            </div>
+            <div class="card-body">
+              <div class="card-title">${esc(b.name)}</div>
+              <div class="meta-item">${b.startDate ? `Starts: ${esc(b.startDate)}` : "Complete Batch Lectures & Notes"}</div>
+              <div class="price-row">
+                <span class="price-free">FREE</span>
+                <span class="free-pill">100% Free</span>
+              </div>
+              <div class="card-actions">
+                <button class="btn btn-study" onclick='openPwBatch(${JSON.stringify(b.id)}, ${JSON.stringify(b.name)})'>Study Now</button>
+                <button class="btn ${isEnr ? "btn-unenroll" : "btn-enroll"}" onclick='togglePwEnroll(${JSON.stringify(b)})'>
+                  ${isEnr ? "Unenroll" : "Enroll"}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("")}</div>`;
+
+      if (state.tab === "all" && state.pwHasMore) {
+        html += `<div class="load-more-wrap"><button class="load-more-btn" onclick="state.pwPage++; loadPwBatches(true)">Load More Batches</button></div>`;
+      }
+      contentArea.innerHTML = html;
+    }
+
+    async function openPwBatch(batchId, batchName) {
+      state.view = "pw_subjects";
+      state.pwBatch = { id: batchId, name: batchName };
+      toolbar.innerHTML = "";
+      renderNav();
+      contentArea.innerHTML = `<div class="empty-state"><h3>Loading Subjects...</h3></div>`;
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/pw/batch/${encodeURIComponent(batchId)}`);
+        const data = await res.json();
+        state.pwSubjects = data.subjects || [];
+        renderPwSubjects();
+      } catch (e) {
+        contentArea.innerHTML = `<div class="empty-state"><h3>Error</h3><p>${esc(e.message)}</p></div>`;
+      }
+    }
+
+    function renderPwSubjects() {
+      renderNav();
+      if (!state.pwSubjects.length) {
+        contentArea.innerHTML = `<div class="empty-state"><h3>No Subjects Found</h3></div>`;
+        return;
+      }
+      contentArea.innerHTML = `<div class="grid">${state.pwSubjects.map(s => `
+        <div class="card">
+          <div class="card-body">
+            <div class="card-title">${esc(s.name)}</div>
+            <div class="meta-item">Chapters: ${s.tagCount || 0} • Lectures: ${s.lectureCount || 0}</div>
+            <div class="card-actions" style="margin-top:auto;">
+              <button class="btn btn-study" onclick='openPwSubject(${JSON.stringify(s)})'>Open Subject</button>
+            </div>
+          </div>
+        </div>
+      `).join("")}</div>`;
+    }
+
+    async function openPwSubject(sub) {
+      state.view = "pw_topics";
+      state.pwSubject = sub;
+      renderNav();
+      contentArea.innerHTML = `<div class="empty-state"><h3>Loading Chapters...</h3></div>`;
+      try {
+        const url = `${BACKEND_URL}/api/pw/topics?batch_id=${encodeURIComponent(state.pwBatch.id)}&subject_slug=${encodeURIComponent(sub.slug)}&subject_id=${encodeURIComponent(sub.id)}&page=1`;
+        const res = await fetch(url);
+        const data = await res.json();
+        state.pwTopics = data.topics || [];
+        renderPwTopics();
+      } catch (e) {
+        contentArea.innerHTML = `<div class="empty-state"><h3>Error</h3><p>${esc(e.message)}</p></div>`;
+      }
+    }
+
+    function renderPwTopics() {
+      renderNav();
+      if (!state.pwTopics.length) {
+        contentArea.innerHTML = `
+          <div class="empty-state">
+            <h3>Chapters Not Listed</h3>
+            <button class="btn btn-study" style="margin-top:12px;" onclick='openPwTopic({id:"", name:"All Lectures", slug:""})'>Open All Lectures</button>
+          </div>
+        `;
+        return;
+      }
+      contentArea.innerHTML = `<div class="list-stack">${state.pwTopics.map(t => `
+        <div class="list-row">
+          <div>
+            <div class="card-title">${esc(t.name)}</div>
+            <div class="meta-item">Videos: ${t.videos || 0} • Notes: ${t.notes || 0} • DPPs: ${t.dpps || 0}</div>
+          </div>
+          <button class="btn btn-study" style="flex:0 0 auto; padding:10px 18px;" onclick='openPwTopic(${JSON.stringify(t)})'>Open →</button>
+        </div>
+      `).join("")}</div>`;
+    }
+
+    function openPwTopic(topic) {
+      state.view = "pw_contents";
+      state.pwTopic = topic;
+      state.pwContentType = "LECTURES";
+      state.pwContentSkip = 0;
+      state.pwContents = [];
+      loadPwContents(false);
+    }
+
+    async function loadPwContents(append = false) {
+      renderNav();
+      if (!append) contentArea.innerHTML = `<div class="empty-state"><h3>Loading ${state.pwContentType}...</h3></div>`;
+      try {
+        const url = `${BACKEND_URL}/api/pw/contents?batch_id=${encodeURIComponent(state.pwBatch.id)}&subject_id=${encodeURIComponent(state.pwSubject.id)}&topic_id=${encodeURIComponent(state.pwTopic.id)}&content_type=${encodeURIComponent(state.pwContentType)}&skip=${state.pwContentSkip}&limit=20`;
+        const res = await fetch(url);
+        const data = await res.json();
+        state.pwContents = append ? state.pwContents.concat(data.items || []) : (data.items || []);
+        state.pwContentHasMore = data.has_more;
+        renderPwContents();
+      } catch (e) {
+        contentArea.innerHTML = `<div class="empty-state"><h3>Error</h3><p>${esc(e.message)}</p></div>`;
+      }
+    }
+
+    function renderPwContents() {
+      renderNav();
+      const tabs = [
+        ["LECTURES", "Lectures"],
+        ["NOTES", "Notes PDF"],
+        ["DppNotes", "DPP PDF"],
+        ["DppVideos", "DPP Solutions"]
+      ];
+      toolbar.innerHTML = `
+        <div class="filter-bar">
+          ${tabs.map(([k, lbl]) => `
+            <button class="filter-pill ${state.pwContentType === k ? "active" : ""}" onclick="state.pwContentType='${k}'; state.pwContentSkip=0; loadPwContents(false)">${lbl}</button>
+          `).join("")}
+        </div>
+      `;
+
+      if (!state.pwContents.length) {
+        contentArea.innerHTML = `<div class="empty-state"><h3>No Content Found</h3></div>`;
+        return;
+      }
+
+      let html = `<div class="list-stack">${state.pwContents.map(item => `
+        <div class="list-row">
+          <div style="flex:1; min-width:220px;">
+            <div class="card-title">${esc(item.title)}</div>
+            <div class="meta-item">${item.date ? esc(item.date) : ""} ${item.duration ? "• " + esc(item.duration) : ""}</div>
+          </div>
+          <div class="card-actions" style="flex:0 0 auto;">
+            ${(item.pdfs || []).map((p, i) => `<button class="btn btn-pdf" onclick='openDocViewer(${JSON.stringify(p.url)}, ${JSON.stringify(p.name || ("PDF " + (i + 1)))})'>📄 ${esc(p.name || ("PDF " + (i + 1)))}</button>`).join("")}
+          </div>
+        </div>
+      `).join("")}</div>`;
+
+      if (state.pwContentHasMore) {
+        html += `<div class="load-more-wrap"><button class="load-more-btn" onclick="state.pwContentSkip+=20; loadPwContents(true)">Load More</button></div>`;
+      }
+      contentArea.innerHTML = html;
+    }
+
+    /* =========================================================
+       NAVIGATION & SEARCH
+       ========================================================= */
+    function renderNav() {
+      if (state.view === "batches") {
+        backBtn.textContent = "← Home";
+        breadcrumb.innerHTML = `<span>${state.platform === "nt" ? "Next Topper Batches" : "Physics Wallah Batches"}</span>`;
+        return;
+      }
+      backBtn.textContent = "← Back";
+      if (state.platform === "nt") {
+        breadcrumb.innerHTML = `<span>${esc(state.ntBatch?.title || "")}</span> / <span>${esc(state.ntFolderStack[state.ntFolderStack.length - 1]?.title || "")}</span>`;
+      } else {
+        const parts = [esc(state.pwBatch?.name || "")];
+        if (state.pwSubject && state.view !== "pw_subjects") parts.push(esc(state.pwSubject.name));
+        if (state.pwTopic && state.view === "pw_contents") parts.push(esc(state.pwTopic.name));
+        breadcrumb.innerHTML = parts.join(" / ");
+      }
+    }
+
+    backBtn.addEventListener("click", () => {
+      if (state.view === "batches") return goLanding();
+      if (state.platform === "nt") {
+        if (state.ntFolderStack.length > 1) {
+          state.ntFolderStack.pop();
+          fetchNtFolder(state.ntFolderStack[state.ntFolderStack.length - 1].id, false);
+        } else {
+          state.view = "batches";
+          renderNtBatches();
+        }
+      } else {
+        if (state.view === "pw_contents") { state.view = "pw_topics"; toolbar.innerHTML = ""; renderPwTopics(); }
+        else if (state.view === "pw_topics") { state.view = "pw_subjects"; renderPwSubjects(); }
+        else { state.view = "batches"; renderPwBatches(); }
+      }
+    });
+
+    let searchTimer = null;
+    searchInput.addEventListener("input", () => {
+      state.search = searchInput.value;
+      clearSearchBtn.classList.toggle("hidden", !state.search.trim());
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        if (state.platform === "nt") {
+          if (state.view === "batches") renderNtBatches();
+          else renderNtFolderContent();
+        } else if (state.platform === "pw" && state.view === "batches") {
+          state.pwPage = 1;
+          state.pwBatches = [];
+          loadPwBatches(false);
+        }
+      }, 280);
+    });
+
+    clearSearchBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      state.search = "";
+      clearSearchBtn.classList.add("hidden");
+      if (state.platform === "nt") {
+        if (state.view === "batches") renderNtBatches();
+        else renderNtFolderContent();
+      } else if (state.platform === "pw" && state.view === "batches") {
+        state.pwPage = 1;
+        state.pwBatches = [];
+        loadPwBatches(false);
+      }
+    });
+
+    /* =========================================================
+       PDF VIEWER MODAL
+       ========================================================= */
+    const docModal = document.getElementById("docModal");
+    const docFrame = document.getElementById("docFrame");
+    const docTitle = document.getElementById("docTitle");
+    const docExternalBtn = document.getElementById("docExternalBtn");
+
+    function openDocViewer(url, title) {
       docTitle.textContent = title || "Study Material";
-      docExternalBtn.href = viewerUrl;
-      docFrame.src = viewerUrl;
+      docExternalBtn.href = url;
+      docFrame.src = url;
       docModal.classList.remove("hidden");
     }
 
@@ -725,661 +2273,329 @@
       docFrame.src = "";
       docModal.classList.add("hidden");
     }
+    document.getElementById("closeDocBtn").onclick = closeDocViewer;
 
-    function clearSearch() {
-      state.search = "";
-      searchInput.value = "";
+    /* =========================================================
+       PHOTO-STYLE PLAYER + SETTINGS (SPEED & QUALITY) + DOWNLOAD
+       ========================================================= */
+    const playerModal = document.getElementById("lwsPlayerModal");
+    const playerBox = document.getElementById("lwsPlayerBox");
+    const videoEl = document.getElementById("lwsVideo");
+    const hudEl = document.getElementById("lwsHud");
+    const videoTitleEl = document.getElementById("lwsVideoTitle");
+    const playPauseBtn = document.getElementById("lwsPlayPauseBtn");
+    const rewindBtn = document.getElementById("lwsRewindBtn");
+    const forwardBtn = document.getElementById("lwsForwardBtn");
+    const muteBtn = document.getElementById("lwsMuteBtn");
+    const seekBar = document.getElementById("lwsSeekBar");
+    const curTimeEl = document.getElementById("lwsCurTime");
+    const durTimeEl = document.getElementById("lwsDurTime");
+    const speedBadge = document.getElementById("lwsSpeedBadge");
+    const settingsBtn = document.getElementById("lwsSettingsBtn");
+    const fullscreenBtn = document.getElementById("lwsFullscreenBtn");
+
+    const settingsPopover = document.getElementById("lwsSettingsPopover");
+    const settingsMain = document.getElementById("lwsSettingsMain");
+    const speedSubmenu = document.getElementById("lwsSpeedSubmenu");
+    const qualitySubmenu = document.getElementById("lwsQualitySubmenu");
+    const speedOptionsEl = document.getElementById("lwsSpeedOptions");
+    const qualityOptionsEl = document.getElementById("lwsQualityOptions");
+    const currentSpeedLabel = document.getElementById("lwsCurrentSpeedLabel");
+    const currentQualityLabel = document.getElementById("lwsCurrentQualityLabel");
+
+    const dlBtn = document.getElementById("lwsDlBtn");
+    const moreBtn = document.getElementById("lwsMoreBtn");
+    const dlPopover = document.getElementById("lwsDlPopover");
+    const dlQualityList = document.getElementById("lwsDlQualityList");
+    const dlCard = document.getElementById("lwsDlCard");
+    const dlStatusEl = document.getElementById("lwsDlStatus");
+    const dlMetricEl = document.getElementById("lwsDlMetric");
+    const dlFillEl = document.getElementById("lwsDlFill");
+    const dlPauseBtn = document.getElementById("lwsDlPauseBtn");
+    const dlCancelBtn = document.getElementById("lwsDlCancelBtn");
+
+    let hudHideTimer = null;
+
+    function fmtTime(sec) {
+      if (!isFinite(sec) || sec < 0) return "00:00";
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = Math.floor(sec % 60);
+      const mm = String(m).padStart(2, "0");
+      const ss = String(s).padStart(2, "0");
+      return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
     }
 
-    function setStatus(msg) {
-      contentArea.innerHTML = `<div class="status">${msg}</div>`;
+    function showHudTemp() {
+      playerModal.classList.remove("controls-hidden");
+      clearTimeout(hudHideTimer);
+      if (!videoEl.paused) {
+        hudHideTimer = setTimeout(() => {
+          if (settingsPopover.classList.contains("hidden") && dlPopover.classList.contains("hidden")) {
+            playerModal.classList.add("controls-hidden");
+          }
+        }, 3200);
+      }
     }
 
-    function renderDownloadOptions() {
-      const heights = state.availableQualities.length
-        ? state.availableQualities
-        : [1080, 720, 480, 360, 240];
+    function closeAllPopovers() {
+      settingsPopover.classList.add("hidden");
+      dlPopover.classList.add("hidden");
+      settingsMain.classList.remove("hidden");
+      speedSubmenu.classList.add("hidden");
+      qualitySubmenu.classList.add("hidden");
+    }
 
-      const items = heights.map(h => {
-        const tag = h >= 1080 ? "Full HD" : (h >= 720 ? "HD" : (h <= 360 ? "Data Saver" : "SD"));
-        return `
-          <button class="dl-option-btn" type="button" data-dl-quality="${h}">
-            <span>⬇ ${h}p</span>
-            <span class="dl-tag">${tag}</span>
-          </button>
-        `;
-      });
-
-      items.push(`
-        <button class="dl-option-btn" type="button" data-dl-quality="0">
-          <span>⬇ Best Available</span>
-          <span class="dl-tag">Auto</span>
+    function renderSpeedAndQualityMenus(heights) {
+      const speeds = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+      speedOptionsEl.innerHTML = speeds.map(sp => `
+        <button class="lws-pop-item ${videoEl.playbackRate === sp ? "active" : ""}" data-speed="${sp}" type="button">
+          <span>${sp}x</span>
+          <span>${videoEl.playbackRate === sp ? "✓" : ""}</span>
         </button>
-      `);
+      `).join("");
 
-      downloadOptionsList.innerHTML = items.join("");
+      const qList = heights && heights.length ? heights : [720, 480, 360];
+      qualityOptionsEl.innerHTML =
+        `<button class="lws-pop-item active" data-qplay="auto" type="button"><span>Auto</span><span>✓</span></button>` +
+        qList.map(h => `<button class="lws-pop-item" data-qplay="${h}" type="button"><span>${h}p</span><span></span></button>`).join("");
+
+      dlQualityList.innerHTML =
+        qList.map(h => `<button class="lws-pop-item" data-qdl="${h}" type="button"><span>⬇ ${h}p</span><span>HD/SD</span></button>`).join("") +
+        `<button class="lws-pop-item" data-qdl="0" type="button"><span>⬇ Best Available</span><span>Auto</span></button>`;
     }
 
-    function triggerQualityDownload(qualityHeight) {
-      const url = unwrapVideoUrl(state.currentVideoUrl);
-      if (!isSafeHttpUrl(url)) {
-        showToast("Download link available nahi hai.");
-        return;
-      }
-
-      downloadMenu.classList.add("hidden");
-      const qs = new URLSearchParams({
-        url,
-        title: state.currentVideoTitle || "lecture",
-        quality: String(qualityHeight || 0)
-      });
-
-      const downloadUrl = `${BACKEND_URL}/api/download-video?${qs.toString()}`;
-      const a = document.createElement("a");
-      a.href = downloadUrl;
-      a.rel = "noopener";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-
-      const qLabel = Number(qualityHeight) > 0 ? `${qualityHeight}p` : "Best Quality";
-      showToast(`Downloading (${qLabel})... Check browser downloads.`);
+    function destroyMediaEngines() {
+      if (state.hls) { state.hls.destroy(); state.hls = null; }
+      if (state.dash) { state.dash.reset(); state.dash = null; }
+      videoEl.pause();
+      videoEl.removeAttribute("src");
+      videoEl.load();
     }
 
-    function destroyPlayerInstances() {
-      if (state.hlsInstance) {
-        state.hlsInstance.destroy();
-        state.hlsInstance = null;
-      }
-      if (state.dashInstance) {
-        state.dashInstance.reset();
-        state.dashInstance = null;
-      }
-      if (state.plyrInstance) {
-        try { state.plyrInstance.destroy(); } catch {}
-        state.plyrInstance = null;
-      }
-    }
+    function openPlayer(url, title) {
+      destroyMediaEngines();
+      closeAllPopovers();
+      state.videoUrl = url;
+      state.videoTitle = title || "Learnix With Sk Lecture";
+      state.qualities = [];
 
-    function initPlyr(videoElement, qualityConfig = null) {
-      const options = {
-        controls: [
-          "play-large",
-          "rewind",
-          "play",
-          "fast-forward",
-          "progress",
-          "current-time",
-          "duration",
-          "mute",
-          "volume",
-          "settings",
-          "pip",
-          "fullscreen"
-        ],
-        settings: ["quality", "speed"],
-        seekTime: 10,
-        speed: { selected: 1, options: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] },
-        hideControls: true,
-        clickToPlay: true,
-        tooltips: { controls: true, seek: true },
-        fullscreen: { enabled: true, fallback: true, iosNative: true }
-      };
+      videoTitleEl.textContent = state.videoTitle;
+      videoEl.playbackRate = 1;
+      speedBadge.textContent = "1x";
+      currentSpeedLabel.textContent = "1x ›";
+      currentQualityLabel.textContent = "Auto ›";
+      renderSpeedAndQualityMenus([]);
 
-      if (qualityConfig) {
-        options.quality = qualityConfig;
-      }
+      playerModal.classList.remove("hidden", "controls-hidden");
+      showHudTemp();
 
-      const player = new Plyr(videoElement, options);
-      state.plyrInstance = player;
-
-      player.on("controlsshown", () => {
-        playerModal.classList.remove("hud-hidden");
-      });
-      player.on("controlshidden", () => {
-        if (!videoElement.paused && downloadMenu.classList.contains("hidden")) {
-          playerModal.classList.add("hud-hidden");
-        }
-      });
-      player.on("pause", () => {
-        playerModal.classList.remove("hud-hidden");
-      });
-
-      return player;
-    }
-
-    function openVideoPlayer(url, title) {
-      const unwrappedUrl = unwrapVideoUrl(url);
-      if (!isSafeHttpUrl(unwrappedUrl)) {
-        showToast("Video stream URL invalid/unavailable hai.");
-        return;
-      }
-
-      closeDocViewer();
-      destroyPlayerInstances();
-      downloadMenu.classList.add("hidden");
-
-      plyrContainer.innerHTML = `<video id="videoEl" playsinline controls preload="metadata"></video>`;
-      const videoElement = document.getElementById("videoEl");
-
-      state.currentVideoUrl = unwrappedUrl;
-      state.currentVideoTitle = title || "Lecture Video";
-      state.availableQualities = [];
-      renderDownloadOptions();
-
-      playerTitle.textContent = state.currentVideoTitle;
-      playerModal.classList.remove("hud-hidden");
-      playerModal.classList.remove("hidden");
-
-      const lower = unwrappedUrl.toLowerCase();
-
-      if (lower.includes(".m3u8") && window.Hls && window.Hls.isSupported()) {
-        const hls = new window.Hls({ enableWorker: true });
-        state.hlsInstance = hls;
-        hls.loadSource(unwrappedUrl);
-        hls.attachMedia(videoElement);
-
-        hls.on(window.Hls.Events.MANIFEST_PARSED, (_, data) => {
-          const heights = [...new Set((data.levels || []).map(l => Number(l.height)).filter(h => h > 0))].sort((a, b) => b - a);
-          state.availableQualities = heights;
-          renderDownloadOptions();
-
-          const qualityOptions = heights.length ? [0, ...heights] : [0];
-
-          const player = initPlyr(videoElement, {
-            default: 0,
-            options: qualityOptions,
-            forced: true,
-            onChange: (newQuality) => {
-              if (newQuality === 0) {
-                hls.currentLevel = -1;
-                showToast("Quality: Auto");
-              } else {
-                const idx = (hls.levels || []).findIndex(l => Number(l.height) === Number(newQuality));
-                if (idx >= 0) {
-                  hls.currentLevel = idx;
-                  showToast(`Quality: ${newQuality}p`);
-                }
-              }
-            }
-          });
-
-          setTimeout(() => {
-            document.querySelectorAll(".plyr__menu__container [data-plyr='quality']").forEach(btn => {
-              if (btn.value === "0") btn.textContent = "Auto";
-            });
-          }, 150);
-
-          player.play().catch(() => {});
+      const lower = url.toLowerCase();
+      if (lower.includes(".m3u8") && window.Hls && Hls.isSupported()) {
+        const hls = new Hls({ enableWorker: true });
+        state.hls = hls;
+        hls.loadSource(url);
+        hls.attachMedia(videoEl);
+        hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
+          const hs = [...new Set((data.levels || []).map(l => Number(l.height)).filter(Boolean))].sort((a, b) => b - a);
+          state.qualities = hs;
+          renderSpeedAndQualityMenus(hs);
+          videoEl.play().catch(() => {});
         });
       } else if (lower.includes(".mpd") && window.dashjs) {
-        const dash = window.dashjs.MediaPlayer().create();
-        state.dashInstance = dash;
-        dash.initialize(videoElement, unwrappedUrl, true);
-        const player = initPlyr(videoElement);
-        player.play().catch(() => {});
+        const dash = dashjs.MediaPlayer().create();
+        state.dash = dash;
+        dash.initialize(videoEl, url, true);
       } else {
-        videoElement.src = unwrappedUrl;
-        const player = initPlyr(videoElement);
-        player.play().catch(() => {});
+        videoEl.src = url;
+        videoEl.play().catch(() => {});
       }
     }
 
-    function closeVideoPlayer() {
-      downloadMenu.classList.add("hidden");
-      destroyPlayerInstances();
-      plyrContainer.innerHTML = "";
-      if (document.fullscreenElement || document.webkitFullscreenElement) {
-        (document.exitFullscreen || document.webkitExitFullscreen || (() => Promise.resolve())).call(document).catch(() => {});
-      }
+    function closePlayer() {
+      closeAllPopovers();
+      destroyMediaEngines();
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       playerModal.classList.add("hidden");
     }
 
-    function extractCandidateTabIds(overviewPayload) {
-      const ids = [];
-      const blocks = overviewPayload?.data || [];
-      for (const b of blocks) {
-        if (b && b.tab_id !== undefined && b.tab_id !== null) {
-          const val = String(b.tab_id);
-          if (!ids.includes(val)) ids.push(val);
-        }
-      }
-      if (!ids.includes("118")) ids.unshift("118");
-      return ids;
-    }
+    document.getElementById("lwsBackBtn").onclick = closePlayer;
 
-    function parseOverview(overviewPayload) {
-      try {
-        const blocks = overviewPayload?.data || [];
-        let details = null;
-        let fallbackPkg = null;
-
-        for (const b of blocks) {
-          if (!Array.isArray(b.data)) continue;
-          for (const sub of b.data) {
-            if (sub.layout_type === "details" && Array.isArray(sub.layout_data) && sub.layout_data[0]) {
-              details = sub.layout_data[0];
-            } else if (!fallbackPkg && Array.isArray(sub.layout_data) && sub.layout_data[0]) {
-              fallbackPkg = sub.layout_data[0];
-            }
-          }
-        }
-
-        const target = details || fallbackPkg;
-        if (!target) return null;
-
-        const rawHtml = String(target.description || "");
-        const withBreaks = rawHtml
-          .replace(/<\s*br\s*\/?>/gi, "\n")
-          .replace(/<\/\s*p\s*>/gi, "\n");
-        const tmp = document.createElement("div");
-        tmp.innerHTML = withBreaks;
-        const cleanText = (tmp.textContent || tmp.innerText || "")
-          .replace(/study\s*bee/gi, "Learnix With Sk");
-
-        const points = cleanText
-          .split(/\n+/)
-          .map(line => line.replace(/\s+/g, " ").trim())
-          .filter(line => line.length > 3)
-          .slice(0, 6);
-
-        return {
-          title: target.title || state.selectedBatch?.title || "Batch Overview",
-          thumbnail: target.thumbnail || state.selectedBatch?.image || "",
-          points
-        };
-      } catch {
-        return null;
-      }
-    }
-
-    async function fetchBatches(keepSearch = false) {
-      if (!keepSearch) clearSearch();
-      state.view = "batches";
-      state.selectedBatch = null;
-      state.folderStack = [];
-      state.overviewInfo = null;
-      overviewSection.innerHTML = "";
-      setStatus("Loading Next Topper batches...");
-      renderNav();
-
-      try {
-        const res = await fetch(`${BACKEND_URL}/api/batches/next-topper`);
-        const data = await res.json();
-        state.batches = Array.isArray(data.batches) ? data.batches : [];
-        renderBatches();
-      } catch (err) {
-        setStatus(`Unable to load batches: ${err.message}`);
-      }
-    }
-
-    async function openBatch(batch) {
-      clearSearch();
-      state.view = "content";
-      state.selectedBatch = batch;
-      state.overviewInfo = null;
-      state.activeTabId = "118";
-      state.candidateTabIds = ["118"];
-      overviewSection.innerHTML = "";
-      state.folderStack = [{ id: 0, title: "Subjects" }];
-      await fetchFolder(0, true);
-    }
-
-    async function fetchFolder(folderId, discoverTabs = false) {
-      if (!state.selectedBatch) return;
-      renderNav();
-      setStatus("Loading folders and study materials...");
-
-      try {
-        const courseId = state.selectedBatch.course_id;
-        const probeUrl = `${BACKEND_URL}/api/course/next-topper/${courseId}?tab_id=${state.activeTabId}&folder_id=${folderId}&page=1&limit=100`;
-        const probeRes = await fetch(probeUrl);
-        const probeData = await probeRes.json();
-
-        if (!state.overviewInfo && probeData.overview) {
-          state.overviewInfo = parseOverview(probeData.overview);
-          renderOverview();
-          state.candidateTabIds = extractCandidateTabIds(probeData.overview);
-        }
-
-        if (discoverTabs) {
-          const tabOrder = [...new Set([state.activeTabId, ...state.candidateTabIds])];
-          let chosenData = probeData;
-          let chosenTab = state.activeTabId;
-
-          const probeItems = Array.isArray(probeData?.content?.data) ? probeData.content.data : [];
-          if (!probeItems.length) {
-            for (const tid of tabOrder) {
-              if (tid === state.activeTabId) continue;
-              const tryUrl = `${BACKEND_URL}/api/course/next-topper/${courseId}?tab_id=${tid}&folder_id=${folderId}&page=1&limit=100`;
-              const tryRes = await fetch(tryUrl);
-              const tryJson = await tryRes.json();
-              const tryItems = Array.isArray(tryJson?.content?.data) ? tryJson.content.data : [];
-              if (tryItems.length > 0) {
-                chosenData = tryJson;
-                chosenTab = tid;
-                break;
-              }
-            }
-          }
-
-          state.activeTabId = chosenTab;
-          applyContentItems(chosenData);
-          return;
-        }
-
-        applyContentItems(probeData);
-      } catch (err) {
-        setStatus(`Unable to load course content: ${err.message}`);
-      }
-    }
-
-    function applyContentItems(data) {
-      const rawItems = Array.isArray(data?.content?.data) ? data.content.data : [];
-
-      state.folders = rawItems
-        .filter(item => item.type === "folder")
-        .map(item => ({
-          id: String(item.entity_id ?? item.data?.id ?? item.id ?? ""),
-          title: item.title || item.data?.title || "Folder",
-          thumbnail: (item.data?.thumbnail || "").trim(),
-          counts: item.data?.content_counts || {}
-        }));
-
-      state.files = rawItems
-        .filter(item => item.type === "file")
-        .map(item => ({
-          id: String(item.entity_id ?? item.data?.id ?? item.id ?? ""),
-          title: item.title || item.data?.title || "Lecture / File",
-          thumbnail: (item.data?.thumbnail || "").trim(),
-          fileType: item.data?.file_type ?? item.data?.content_type ?? 1,
-          duration: item.data?.duration || 0
-        }));
-
-      renderFolderContent();
-    }
-
-    async function openFileItem(fileItem, btnEl) {
-      if (!state.selectedBatch || !fileItem.id) return;
-      const origText = btnEl ? btnEl.textContent : "";
-      if (btnEl) {
-        btnEl.disabled = true;
-        btnEl.textContent = "Opening...";
-      }
-
-      try {
-        const courseId = state.selectedBatch.course_id;
-        const url = `${BACKEND_URL}/api/media/next-topper?course_id=${encodeURIComponent(courseId)}&content_id=${encodeURIComponent(fileItem.id)}`;
-        const res = await fetch(url);
-        const payload = await res.json();
-        const mediaData = payload?.media?.data || {};
-        const rawFileUrl = String(mediaData.file_url || "").trim();
-        const isVideo = fileItem.fileType === 2 || /\.(mp4|m3u8|mpd|webm|mkv)(\?|$)/i.test(unwrapVideoUrl(rawFileUrl));
-        const fileUrl = isVideo ? unwrapVideoUrl(rawFileUrl) : safeDecode(rawFileUrl);
-
-        if (!isSafeHttpUrl(fileUrl)) {
-          showToast("Direct link is not available for this item.");
-          return;
-        }
-
-        if (isVideo) {
-          openVideoPlayer(fileUrl, fileItem.title);
-        } else {
-          openInAppDocViewer(fileUrl, fileItem.title);
-        }
-      } catch (err) {
-        showToast(`Could not open resource: ${err.message}`);
-      } finally {
-        if (btnEl) {
-          btnEl.disabled = false;
-          btnEl.textContent = origText || "Open File";
-        }
-      }
-    }
-
-    function renderNav() {
-      if (state.view === "batches") {
-        backBtn.style.display = "none";
-        breadcrumbEl.innerHTML = `<span>Next Topper Batches</span>`;
-        return;
-      }
-
-      backBtn.style.display = "inline-block";
-      const parts = [
-        `<span class="crumb-link" data-nav="batches">Batches</span>`,
-        `<span>/</span>`,
-        `<span>${escapeHtml(state.selectedBatch?.title || "Batch")}</span>`
-      ];
-
-      state.folderStack.forEach((node, idx) => {
-        parts.push(`<span>/</span>`);
-        if (idx < state.folderStack.length - 1) {
-          parts.push(`<span class="crumb-link" data-stack-idx="${idx}">${escapeHtml(node.title)}</span>`);
-        } else {
-          parts.push(`<span>${escapeHtml(node.title)}</span>`);
-        }
-      });
-
-      breadcrumbEl.innerHTML = parts.join(" ");
-    }
-
-    function renderOverview() {
-      const info = state.overviewInfo;
-      if (!info) {
-        overviewSection.innerHTML = "";
-        return;
-      }
-      const imgHtml = info.thumbnail
-        ? `<img src="${escapeAttr(info.thumbnail)}" alt="${escapeAttr(info.title)}" onerror="this.style.display='none'" />`
-        : "";
-      const ptsHtml = info.points.length
-        ? `<ul class="overview-points">${info.points.map(p => `<li>${escapeHtml(p)}</li>`).join("")}</ul>`
-        : "";
-
-      overviewSection.innerHTML = `
-        <div class="overview-box">
-          ${imgHtml}
-          <div>
-            <div class="overview-title">${escapeHtml(info.title)}</div>
-            ${ptsHtml}
-          </div>
-        </div>
-      `;
-    }
-
-    function renderBatches() {
-      const q = state.search.trim().toLowerCase();
-      const list = q
-        ? state.batches.filter(b => (b.title || "").toLowerCase().includes(q))
-        : state.batches;
-
-      if (!list.length) {
-        setStatus("No matching batches found.");
-        return;
-      }
-
-      contentArea.innerHTML = `<div class="grid">${list.map((b) => {
-        const img = b.image
-          ? `<img class="thumb" src="${escapeAttr(b.image)}" alt="${escapeAttr(b.title)}" onerror="this.style.display='none'" />`
-          : `<div class="thumb"></div>`;
-        return `
-          <div class="card">
-            <div>
-              ${img}
-              <div class="card-body">
-                <div class="card-title">${escapeHtml(b.title)}</div>
-                <div class="meta">
-                  <span class="pill pill-free">FREE ACCESS</span>
-                  <span class="pill">${escapeHtml(b.lang || "Hinglish")}</span>
-                </div>
-              </div>
-            </div>
-            <div class="card-actions">
-              <button class="btn btn-primary" type="button" data-batch-id="${escapeAttr(String(b.course_id))}">Open Batch</button>
-            </div>
-          </div>
-        `;
-      }).join("")}</div>`;
-    }
-
-    function formatCounts(counts) {
-      if (!counts) return "";
-      const tags = [];
-      const v = (counts.video?.free || 0) + (counts.video?.paid || 0);
-      const p = (counts.pdf?.free || 0) + (counts.pdf?.paid || 0);
-      const f = counts.folders?.direct || counts.folders?.total || 0;
-      if (f) tags.push(`${f} Chapters`);
-      if (v) tags.push(`${v} Lectures`);
-      if (p) tags.push(`${p} PDFs`);
-      return tags.map(x => `<span class="pill">${escapeHtml(x)}</span>`).join("");
-    }
-
-    function renderFolderContent() {
-      const q = state.search.trim().toLowerCase();
-      const folders = q
-        ? state.folders.filter(f => (f.title || "").toLowerCase().includes(q))
-        : state.folders;
-      const files = q
-        ? state.files.filter(f => (f.title || "").toLowerCase().includes(q))
-        : state.files;
-
-      if (!folders.length && !files.length) {
-        setStatus("No items found in this folder.");
-        return;
-      }
-
-      const folderCards = folders.map((f) => {
-        const thumb = f.thumbnail
-          ? `<img class="thumb" src="${escapeAttr(f.thumbnail)}" alt="${escapeAttr(f.title)}" onerror="this.style.display='none'" />`
-          : "";
-        return `
-          <div class="card">
-            <div>
-              ${thumb}
-              <div class="card-body">
-                <div class="card-title">📁 ${escapeHtml(f.title)}</div>
-                <div class="meta">${formatCounts(f.counts)}</div>
-              </div>
-            </div>
-            <div class="card-actions">
-              <button class="btn btn-primary" type="button" data-folder-id="${escapeAttr(String(f.id))}">Open Folder</button>
-            </div>
-          </div>
-        `;
-      });
-
-      const fileCards = files.map((file) => {
-        const isVid = file.fileType === 2;
-        const thumb = file.thumbnail
-          ? `<img class="thumb" src="${escapeAttr(file.thumbnail)}" alt="${escapeAttr(file.title)}" onerror="this.style.display='none'" />`
-          : "";
-        const badge = isVid
-          ? `<span class="pill">Video Lecture</span>`
-          : `<span class="pill pill-free">PDF / Resource</span>`;
-
-        return `
-          <div class="card">
-            <div>
-              ${thumb}
-              <div class="card-body">
-                <div class="card-title">${isVid ? "🎬" : "📄"} ${escapeHtml(file.title)}</div>
-                <div class="meta">${badge}</div>
-              </div>
-            </div>
-            <div class="card-actions">
-              <button class="btn btn-primary" type="button" data-file-id="${escapeAttr(String(file.id))}">${isVid ? "Watch Video" : "Open PDF"}</button>
-            </div>
-          </div>
-        `;
-      });
-
-      contentArea.innerHTML = `<div class="grid">${[...folderCards, ...fileCards].join("")}</div>`;
-    }
-
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function escapeAttr(str) {
-      return escapeHtml(str).replace(/'/g, "&#39;");
-    }
-
-    closeDocBtn.addEventListener("click", closeDocViewer);
-    docModal.addEventListener("click", (e) => {
-      if (e.target === docModal) closeDocViewer();
-    });
-
-    closePlayerBtn.addEventListener("click", closeVideoPlayer);
-
-    downloadVideoBtn.addEventListener("click", (e) => {
+    playPauseBtn.onclick = (e) => {
       e.stopPropagation();
-      downloadMenu.classList.toggle("hidden");
+      if (videoEl.paused) videoEl.play().catch(() => {});
+      else videoEl.pause();
+      showHudTemp();
+    };
+
+    rewindBtn.onclick = (e) => {
+      e.stopPropagation();
+      videoEl.currentTime = Math.max(0, videoEl.currentTime - 10);
+      showHudTemp();
+    };
+
+    forwardBtn.onclick = (e) => {
+      e.stopPropagation();
+      videoEl.currentTime = Math.min(videoEl.duration || Infinity, videoEl.currentTime + 10);
+      showHudTemp();
+    };
+
+    muteBtn.onclick = (e) => {
+      e.stopPropagation();
+      videoEl.muted = !videoEl.muted;
+      muteBtn.textContent = videoEl.muted ? "🔇" : "🔊";
+      showHudTemp();
+    };
+
+    fullscreenBtn.onclick = (e) => {
+      e.stopPropagation();
+      if (!document.fullscreenElement) playerBox.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+    };
+
+    videoEl.addEventListener("play", () => { playPauseBtn.textContent = "❚❚"; showHudTemp(); });
+    videoEl.addEventListener("pause", () => { playPauseBtn.textContent = "▶"; playerModal.classList.remove("controls-hidden"); });
+    videoEl.addEventListener("timeupdate", () => {
+      if (!isFinite(videoEl.duration) || videoEl.duration <= 0) return;
+      seekBar.value = Math.round((videoEl.currentTime / videoEl.duration) * 1000);
+      curTimeEl.textContent = fmtTime(videoEl.currentTime);
+      durTimeEl.textContent = fmtTime(videoEl.duration);
     });
 
-    downloadOptionsList.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-dl-quality]");
+    seekBar.addEventListener("input", () => {
+      if (!isFinite(videoEl.duration) || videoEl.duration <= 0) return;
+      videoEl.currentTime = (Number(seekBar.value) / 1000) * videoEl.duration;
+      showHudTemp();
+    });
+
+    playerBox.addEventListener("click", (e) => {
+      if (e.target.closest("button") || e.target.closest(".lws-popover") || e.target.closest("input")) return;
+      if (!settingsPopover.classList.contains("hidden") || !dlPopover.classList.contains("hidden")) {
+        closeAllPopovers();
+        return;
+      }
+      playerModal.classList.toggle("controls-hidden");
+    });
+
+    // Settings Popover (Speed & Quality)
+    settingsBtn.onclick = (e) => {
+      e.stopPropagation();
+      dlPopover.classList.add("hidden");
+      const open = settingsPopover.classList.contains("hidden");
+      closeAllPopovers();
+      if (open) settingsPopover.classList.remove("hidden");
+    };
+
+    document.getElementById("lwsOpenSpeedMenu").onclick = () => {
+      settingsMain.classList.add("hidden");
+      speedSubmenu.classList.remove("hidden");
+    };
+
+    document.getElementById("lwsOpenQualityMenu").onclick = () => {
+      settingsMain.classList.add("hidden");
+      qualitySubmenu.classList.remove("hidden");
+    };
+
+    document.getElementById("lwsBackFromSpeed").onclick = () => {
+      speedSubmenu.classList.add("hidden");
+      settingsMain.classList.remove("hidden");
+    };
+
+    document.getElementById("lwsBackFromQuality").onclick = () => {
+      qualitySubmenu.classList.add("hidden");
+      settingsMain.classList.remove("hidden");
+    };
+
+    speedOptionsEl.onclick = (e) => {
+      const btn = e.target.closest("[data-speed]");
       if (!btn) return;
-      triggerQualityDownload(btn.dataset.dlQuality);
-    });
+      const sp = Number(btn.dataset.speed);
+      videoEl.playbackRate = sp;
+      speedBadge.textContent = `${sp}x`;
+      currentSpeedLabel.textContent = `${sp}x ›`;
+      renderSpeedAndQualityMenus(state.qualities);
+      closeAllPopovers();
+    };
 
-    document.addEventListener("click", (e) => {
-      if (!e.target.closest(".dl-wrapper")) {
-        downloadMenu.classList.add("hidden");
-      }
-    });
-
-    backBtn.addEventListener("click", () => {
-      clearSearch();
-      if (state.folderStack.length > 1) {
-        state.folderStack.pop();
-        fetchFolder(state.folderStack[state.folderStack.length - 1].id, false);
-      } else {
-        fetchBatches();
-      }
-    });
-
-    breadcrumbEl.addEventListener("click", (e) => {
-      if (e.target.dataset.nav === "batches") {
-        fetchBatches();
-      } else if (e.target.dataset.stackIdx !== undefined) {
-        clearSearch();
-        const idx = Number(e.target.dataset.stackIdx);
-        state.folderStack = state.folderStack.slice(0, idx + 1);
-        fetchFolder(state.folderStack[idx].id, false);
-      }
-    });
-
-    contentArea.addEventListener("click", (e) => {
-      const btn = e.target.closest("button");
+    qualityOptionsEl.onclick = (e) => {
+      const btn = e.target.closest("[data-qplay]");
       if (!btn) return;
-
-      if (btn.dataset.batchId !== undefined) {
-        const batch = state.batches.find(b => String(b.course_id) === btn.dataset.batchId);
-        if (batch) openBatch(batch);
-      } else if (btn.dataset.folderId !== undefined) {
-        const folder = state.folders.find(f => String(f.id) === btn.dataset.folderId);
-        if (folder) {
-          clearSearch();
-          state.folderStack.push({ id: folder.id, title: folder.title });
-          fetchFolder(folder.id, false);
+      const val = btn.dataset.qplay;
+      if (state.hls) {
+        if (val === "auto") {
+          state.hls.currentLevel = -1;
+          currentQualityLabel.textContent = "Auto ›";
+        } else {
+          const idx = state.hls.levels.findIndex(l => Number(l.height) === Number(val));
+          if (idx >= 0) {
+            state.hls.currentLevel = idx;
+            currentQualityLabel.textContent = `${val}p ›`;
+          }
         }
-      } else if (btn.dataset.fileId !== undefined) {
-        const fileItem = state.files.find(f => String(f.id) === btn.dataset.fileId);
-        if (fileItem) openFileItem(fileItem, btn);
       }
-    });
+      closeAllPopovers();
+    };
 
-    searchInput.addEventListener("input", (e) => {
-      state.search = e.target.value;
-      if (state.view === "batches") renderBatches();
-      else renderFolderContent();
-    });
+    // Download Quality Popover + Resilient Download
+    const toggleDlMenu = (e) => {
+      e.stopPropagation();
+      settingsPopover.classList.add("hidden");
+      const open = dlPopover.classList.contains("hidden");
+      closeAllPopovers();
+      if (open) dlPopover.classList.remove("hidden");
+    };
+    dlBtn.onclick = toggleDlMenu;
+    moreBtn.onclick = toggleDlMenu;
 
-    fetchBatches();
+    dlQualityList.onclick = (e) => {
+      const btn = e.target.closest("[data-qdl]");
+      if (!btn || !state.videoUrl) return;
+      closeAllPopovers();
+
+      if (state.downloader) state.downloader.cancel();
+      const dl = new ResilientDownloader({ maxRetries: 8, concurrency: 2 });
+      state.downloader = dl;
+      dlPauseBtn.textContent = "Pause";
+      dlCard.classList.remove("hidden");
+
+      dl.start({
+        url: state.videoUrl,
+        title: state.videoTitle,
+        quality: Number(btn.dataset.qdl),
+        onUpdate: ({ status, mb, pct, indeterminate }) => {
+          dlStatusEl.textContent = status;
+          if (pct !== null && !indeterminate) {
+            dlMetricEl.textContent = `${pct}% • ${mb} MB`;
+            dlFillEl.style.width = `${pct}%`;
+          } else {
+            dlMetricEl.textContent = `${mb} MB downloaded`;
+            dlFillEl.style.width = "35%";
+          }
+        }
+      }).catch((err) => {
+        if (err.message !== "Cancelled") {
+          dlStatusEl.textContent = `Retrying: ${err.message}`;
+        }
+      });
+    };
+
+    dlPauseBtn.onclick = () => {
+      if (!state.downloader) return;
+      if (state.downloader.paused) {
+        state.downloader.resume();
+        dlPauseBtn.textContent = "Pause";
+      } else {
+        state.downloader.pause();
+        dlPauseBtn.textContent = "Resume";
+        dlStatusEl.textContent = "Paused";
+      }
+    };
+
+    dlCancelBtn.onclick = () => {
+      if (state.downloader) state.downloader.cancel();
+      state.downloader = null;
+      dlCard.classList.add("hidden");
+    };
   </script>
 </body>
 </html>
