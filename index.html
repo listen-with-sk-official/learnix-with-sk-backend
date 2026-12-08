@@ -1253,7 +1253,7 @@
        ========================================================= -->
   <div id="lwsPlayerModal" class="lws-player-modal hidden">
     <div class="lws-player-box" id="lwsPlayerBox">
-      <video id="lwsVideo" playsinline preload="metadata"></video>
+      <video id="lwsVideo" playsinline preload="auto"></video>
 
       <div class="lws-hud-layer" id="lwsHud">
         <div class="lws-top-bar">
@@ -2342,6 +2342,7 @@
     const dlCancelBtn = document.getElementById("lwsDlCancelBtn");
 
     let hudHideTimer = null;
+    let pwStreamRetried = false;
 
     function fmtTime(sec) {
       if (!isFinite(sec) || sec < 0) return "00:00";
@@ -2429,6 +2430,7 @@
     function openPlayer(url, title, opts = {}) {
       destroyMediaEngines();
       closeAllPopovers();
+      pwStreamRetried = false;
       state.baseVideoUrl = url.split("?")[0];
       state.videoUrl = url;
       state.videoTitle = title || "Learnix With Sk Lecture";
@@ -2466,9 +2468,14 @@
         state.dash = dash;
         dash.initialize(videoEl, url, true);
       } else {
+        videoEl.preload = "auto";
         videoEl.src = url;
         videoEl.load();
-        videoEl.play().catch(() => {});
+        const tryPlay = () => {
+          videoEl.play().catch(() => {});
+        };
+        videoEl.addEventListener("canplay", tryPlay, { once: true });
+        tryPlay();
       }
     }
 
@@ -2529,9 +2536,19 @@
     videoEl.addEventListener("durationchange", syncTimelineUI);
     videoEl.addEventListener("progress", syncTimelineUI);
     videoEl.addEventListener("error", () => {
-      if (!playerModal.classList.contains("hidden")) {
-        showToast("Stream load karne mein dikkat aayi — Server ya connection check karein", true);
+      if (playerModal.classList.contains("hidden")) return;
+      if (!pwStreamRetried && state.videoUrl) {
+        pwStreamRetried = true;
+        setTimeout(() => {
+          if (!playerModal.classList.contains("hidden") && state.videoUrl) {
+            videoEl.src = state.videoUrl;
+            videoEl.load();
+            videoEl.play().catch(() => {});
+          }
+        }, 700);
+        return;
       }
+      showToast("Stream load karne mein dikkat aayi — Server change karke dekhein", true);
     });
 
     seekBar.addEventListener("input", () => {
