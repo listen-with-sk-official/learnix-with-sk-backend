@@ -1946,7 +1946,7 @@
     }
 
     /* =========================================================
-       PHYSICS WALLAH (SUBJECTS -> CHAPTERS -> LECTURES & PDFs)
+       PHYSICS WALLAH (BATCHES -> SUBJECTS -> CHAPTERS -> LECTURES/PDFs)
        ========================================================= */
     async function loadPwBatches(append = false) {
       renderNav();
@@ -2085,12 +2085,7 @@
         const res = await fetch(url);
         const data = await res.json();
         state.pwTopics = data.topics || [];
-        if (state.pwTopics.length) {
-          renderPwTopics();
-        } else {
-          // Directly open lectures/PDFs if no separate chapters list returned
-          openPwTopic({ id: "", name: sub.name || "All Lectures", slug: "" });
-        }
+        renderPwTopics();
       } catch (e) {
         contentArea.innerHTML = `<div class="empty-state"><h3>Error</h3><p>${esc(e.message)}</p></div>`;
       }
@@ -2098,11 +2093,15 @@
 
     function renderPwTopics() {
       renderNav();
+      if (!state.pwTopics.length) {
+        contentArea.innerHTML = `<div class="empty-state"><h3>Is Subject Ke Chapters Abhi Available Nahi Hain</h3></div>`;
+        return;
+      }
       contentArea.innerHTML = `<div class="list-stack">${state.pwTopics.map(t => `
         <div class="list-row">
           <div>
             <div class="card-title">📂 ${esc(t.name)}</div>
-            <div class="meta-item">Videos: ${t.videos || 0} • Notes: ${t.notes || 0} • DPPs: ${t.dpps || 0}</div>
+            <div class="meta-item">Videos: ${t.videos || 0} • Notes PDFs: ${t.notes || 0} • DPPs: ${t.dpps || 0}</div>
           </div>
           <button class="btn btn-study" style="flex:0 0 auto; padding:10px 18px;" onclick='openPwTopic(${JSON.stringify(t)})'>Open →</button>
         </div>
@@ -2125,6 +2124,7 @@
         const url = `${BACKEND_URL}/api/pw/contents?batch_id=${encodeURIComponent(state.pwBatch.id)}&subject_id=${encodeURIComponent(state.pwSubject.id || "")}&subject_slug=${encodeURIComponent(state.pwSubject.slug || "")}&topic_id=${encodeURIComponent(state.pwTopic.id || "")}&content_type=${encodeURIComponent(state.pwContentType)}&skip=${state.pwContentSkip}&limit=20`;
         const res = await fetch(url);
         const data = await res.json();
+        if (!data.success) throw new Error(data.error || "Failed to load");
         state.pwContents = append ? state.pwContents.concat(data.items || []) : (data.items || []);
         state.pwContentHasMore = data.has_more;
         renderPwContents();
@@ -2205,9 +2205,7 @@
       } else {
         const parts = [esc(state.pwBatch?.name || "")];
         if (state.pwSubject && state.view !== "pw_subjects") parts.push(esc(state.pwSubject.name));
-        if (state.pwTopic && state.view === "pw_contents" && state.pwTopic.name !== state.pwSubject?.name) {
-          parts.push(esc(state.pwTopic.name));
-        }
+        if (state.pwTopic && state.view === "pw_contents") parts.push(esc(state.pwTopic.name));
         breadcrumb.innerHTML = parts.join(" / ");
       }
     }
@@ -2223,17 +2221,9 @@
           renderNtBatches();
         }
       } else {
-        if (state.view === "pw_contents") {
-          toolbar.innerHTML = "";
-          if (state.pwTopics.length) { state.view = "pw_topics"; renderPwTopics(); }
-          else { state.view = "pw_subjects"; renderPwSubjects(); }
-        } else if (state.view === "pw_topics") {
-          state.view = "pw_subjects";
-          renderPwSubjects();
-        } else {
-          state.view = "batches";
-          renderPwBatches();
-        }
+        if (state.view === "pw_contents") { state.view = "pw_topics"; toolbar.innerHTML = ""; renderPwTopics(); }
+        else if (state.view === "pw_topics") { state.view = "pw_subjects"; renderPwSubjects(); }
+        else { state.view = "batches"; renderPwBatches(); }
       }
     });
 
