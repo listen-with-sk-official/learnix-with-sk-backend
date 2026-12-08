@@ -800,7 +800,7 @@
     .toast.dark { background: #1e293b; }
 
     /* =========================================================
-       3. PDF VIEWER MODAL
+       3. IN-APP PDF VIEWER MODAL
        ========================================================= */
     .doc-modal {
       position: fixed;
@@ -839,7 +839,7 @@
     .doc-frame { width: 100%; flex: 1; border: none; background: #fff; }
 
     /* =========================================================
-       4. PHOTO-INSPIRED CUSTOM PLAYER + QUALITY DOWNLOAD
+       4. LEARNIX WITH SK CUSTOM PLAYER + QUALITY DOWNLOAD
        ========================================================= */
     .lws-player-modal {
       position: fixed;
@@ -1233,14 +1233,14 @@
   </section>
 
   <!-- =========================================================
-       3. PDF VIEWER MODAL
+       3. IN-APP PDF VIEWER MODAL
        ========================================================= -->
   <div id="docModal" class="doc-modal hidden">
     <div class="doc-shell">
       <div class="doc-header">
         <div id="docTitle" style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Study Material</div>
         <div style="display:flex; gap:8px;">
-          <a id="docExternalBtn" class="lws-icon-btn" style="width:auto; padding:0 12px; border-radius:10px; font-size:12px; text-decoration:none;" href="#" target="_blank" rel="noopener">New Tab ↗</a>
+          <a id="docExternalBtn" class="lws-icon-btn" style="width:auto; padding:0 12px; border-radius:10px; font-size:12px; text-decoration:none;" href="#" target="_blank" rel="noopener">Open PDF ↗</a>
           <button id="closeDocBtn" class="lws-icon-btn" style="width:auto; padding:0 12px; border-radius:10px; font-size:12px;" type="button">✕ Close</button>
         </div>
       </div>
@@ -1249,7 +1249,7 @@
   </div>
 
   <!-- =========================================================
-       4. PHOTO-INSPIRED LECTURE PLAYER MODAL
+       4. LEARNIX WITH SK LECTURE PLAYER MODAL
        ========================================================= -->
   <div id="lwsPlayerModal" class="lws-player-modal hidden">
     <div class="lws-player-box" id="lwsPlayerBox">
@@ -1524,11 +1524,7 @@
 
         try {
           if (!url.toLowerCase().includes(".m3u8")) {
-            let targetUrl = url;
-            if (url.includes("/api/pw/stream/") && Number(quality) === 2) {
-              targetUrl = url.includes("?") ? `${url}&server=2&format=mp4` : `${url}?server=2&format=mp4`;
-            }
-            const buf = await this._fetchBuffer(targetUrl, (b) => {
+            const buf = await this._fetchBuffer(url, (b) => {
               bytesReceived += b;
               push("Downloading...", 0, 0, true);
             });
@@ -1630,10 +1626,8 @@
       hls: null,
       dash: null,
       videoUrl: "",
-      baseVideoUrl: "",
       videoTitle: "",
-      isPwStream: false,
-      pwServerMode: "1",
+      knownDurationSec: 0,
       qualities: [],
       downloader: null
     };
@@ -1692,7 +1686,7 @@
       landingView.classList.add("hidden");
       portalView.classList.remove("hidden");
       portalSubtitle.textContent = plat === "nt" ? "Next Topper Portal" : "Physics Wallah Portal";
-      searchInput.placeholder = plat === "nt" ? "Search Next Topper batches..." : "Search all PW batches (Udaan, Arjuna, Yakeen...)";
+      searchInput.placeholder = plat === "nt" ? "Search Next Topper batches..." : "Search all PW batches...";
 
       if (plat === "nt") loadNtBatches();
       else {
@@ -1952,7 +1946,7 @@
         const url = data.stream_url || data?.media?.data?.file_url || "";
         if (!url) { showToast("Link unavailable", true); return; }
         const isVid = fileItem.fileType === 2 || /\.(m3u8|mp4|mpd)(\?|$)/i.test(url);
-        if (isVid) openPlayer(url, fileItem.title, { isPw: false });
+        if (isVid) openPlayer(url, fileItem.title, { durationSec: 0 });
         else openDocViewer(url, fileItem.title);
       } catch (e) {
         showToast("Error: " + e.message, true);
@@ -1963,7 +1957,7 @@
     }
 
     /* =========================================================
-       PHYSICS WALLAH (WITH BUILT-IN LEARNIX WITH SK PLAYER)
+       PHYSICS WALLAH (LEARNIX WITH SK - SERVER 1 STREAM)
        ========================================================= */
     async function loadPwBatches(append = false) {
       renderNav();
@@ -2024,7 +2018,7 @@
               ${b.image ? `<img src="${esc(b.image)}" loading="lazy" alt="" />` : ""}
               <div class="thumb-overlay"></div>
               <div class="badge-top-row">
-                <span class="new-badge">${b.onDemand ? "FULL LIBRARY" : "PW BATCH"}</span>
+                <span class="new-badge">${b.onDemand ? "FULL LIBRARY" : "BATCH"}</span>
                 ${isEnr ? `<span class="enrolled-badge">✓ Enrolled</span>` : ""}
               </div>
               <span class="lang-badge">${esc(b.language || "Hinglish")}</span>
@@ -2165,7 +2159,7 @@
         showToast("Lecture stream URL unavailable", true);
         return;
       }
-      openPlayer(streamUrl, item.title || "PW Lecture", { isPw: true });
+      openPlayer(streamUrl, item.title || "Lecture", { durationSec: Number(item.durationSec || 0) });
     }
 
     function openPwPdf(pdfObj) {
@@ -2202,7 +2196,7 @@
         <div class="list-row">
           <div style="flex:1; min-width:220px;">
             <div class="card-title">${esc(item.title)}</div>
-            <div class="meta-item">${item.date ? esc(item.date) : ""} ${item.duration ? "• " + esc(item.duration) : ""}</div>
+            <div class="meta-item">${item.date ? esc(item.date) : ""} ${item.duration ? "• Length: " + esc(item.duration) : ""}</div>
           </div>
           <div class="card-actions" style="flex:0 0 auto;">
             ${item.hasVideo ? `<button class="btn btn-study" type="button" onclick='playPwLecture(${JSON.stringify(item)})'>▶ Watch Lecture</button>` : ""}
@@ -2223,7 +2217,7 @@
     function renderNav() {
       if (state.view === "batches") {
         backBtn.textContent = "← Home";
-        breadcrumb.innerHTML = `<span>${state.platform === "nt" ? "Next Topper Batches" : "Physics Wallah Batches"}</span>`;
+        breadcrumb.innerHTML = `<span>${state.platform === "nt" ? "Next Topper Batches" : "Batches"}</span>`;
         return;
       }
       backBtn.textContent = "← Back";
@@ -2286,7 +2280,7 @@
     });
 
     /* =========================================================
-       PDF MODAL & PHOTO-STYLE PLAYER
+       IN-APP PDF MODAL & LEARNIX WITH SK PLAYER
        ========================================================= */
     const docModal = document.getElementById("docModal");
     const docFrame = document.getElementById("docFrame");
@@ -2342,10 +2336,10 @@
     const dlCancelBtn = document.getElementById("lwsDlCancelBtn");
 
     let hudHideTimer = null;
-    let pwStreamRetried = false;
+    let streamRetried = false;
 
     function fmtTime(sec) {
-      if (!isFinite(sec) || sec < 0) return "00:00";
+      if (!isFinite(sec) || sec <= 0) return "00:00";
       const h = Math.floor(sec / 3600);
       const m = Math.floor((sec % 3600) / 60);
       const s = Math.floor(sec % 60);
@@ -2355,11 +2349,15 @@
     }
 
     function getEffectiveDuration() {
-      if (isFinite(videoEl.duration) && videoEl.duration > 0) return videoEl.duration;
-      if (videoEl.buffered && videoEl.buffered.length > 0) {
-        return videoEl.buffered.end(videoEl.buffered.length - 1);
+      let dur = Number(state.knownDurationSec || 0);
+      if (isFinite(videoEl.duration) && videoEl.duration > dur) {
+        dur = videoEl.duration;
       }
-      return 0;
+      if (videoEl.buffered && videoEl.buffered.length > 0) {
+        const bufEnd = videoEl.buffered.end(videoEl.buffered.length - 1);
+        if (isFinite(bufEnd) && bufEnd > dur) dur = bufEnd;
+      }
+      return isFinite(dur) && dur > 0 ? dur : 0;
     }
 
     function showHudTemp() {
@@ -2391,24 +2389,6 @@
         </button>
       `).join("");
 
-      if (state.isPwStream) {
-        qualityOptionsEl.innerHTML = `
-          <button class="lws-pop-item ${state.pwServerMode === "1" ? "active" : ""}" data-qplay="pw1" type="button">
-            <span>Auto (Server 1)</span>
-            <span>${state.pwServerMode === "1" ? "✓" : ""}</span>
-          </button>
-          <button class="lws-pop-item ${state.pwServerMode === "2" ? "active" : ""}" data-qplay="pw2" type="button">
-            <span>HD Fast-Seek (Server 2)</span>
-            <span>${state.pwServerMode === "2" ? "✓" : ""}</span>
-          </button>
-        `;
-        dlQualityList.innerHTML = `
-          <button class="lws-pop-item" data-qdl="0" type="button"><span>⬇ Server 1 MP4</span><span>Standard</span></button>
-          <button class="lws-pop-item" data-qdl="2" type="button"><span>⬇ Server 2 MP4</span><span>Prepared HD</span></button>
-        `;
-        return;
-      }
-
       const qList = heights && heights.length ? heights : [720, 480, 360];
       qualityOptionsEl.innerHTML =
         `<button class="lws-pop-item active" data-qplay="auto" type="button"><span>Auto</span><span>✓</span></button>` +
@@ -2430,22 +2410,20 @@
     function openPlayer(url, title, opts = {}) {
       destroyMediaEngines();
       closeAllPopovers();
-      pwStreamRetried = false;
-      state.baseVideoUrl = url.split("?")[0];
+      streamRetried = false;
       state.videoUrl = url;
       state.videoTitle = title || "Learnix With Sk Lecture";
-      state.isPwStream = Boolean(opts.isPw || url.includes("/api/pw/stream/") || url.includes("/arjuna-media/"));
-      state.pwServerMode = "1";
+      state.knownDurationSec = Number(opts.durationSec || 0);
       state.qualities = [];
 
       videoTitleEl.textContent = state.videoTitle;
       videoEl.playbackRate = 1;
       speedBadge.textContent = "1x";
       currentSpeedLabel.textContent = "1x ›";
-      currentQualityLabel.textContent = state.isPwStream ? "Auto (S1) ›" : "Auto ›";
+      currentQualityLabel.textContent = "Auto ›";
       seekBar.value = 0;
       curTimeEl.textContent = "00:00";
-      durTimeEl.textContent = "00:00";
+      durTimeEl.textContent = state.knownDurationSec > 0 ? fmtTime(state.knownDurationSec) : "00:00";
       renderSpeedAndQualityMenus([]);
 
       playerModal.classList.remove("hidden", "controls-hidden");
@@ -2537,8 +2515,8 @@
     videoEl.addEventListener("progress", syncTimelineUI);
     videoEl.addEventListener("error", () => {
       if (playerModal.classList.contains("hidden")) return;
-      if (!pwStreamRetried && state.videoUrl) {
-        pwStreamRetried = true;
+      if (!streamRetried && state.videoUrl) {
+        streamRetried = true;
         setTimeout(() => {
           if (!playerModal.classList.contains("hidden") && state.videoUrl) {
             videoEl.src = state.videoUrl;
@@ -2548,7 +2526,7 @@
         }, 700);
         return;
       }
-      showToast("Stream load karne mein dikkat aayi — Server change karke dekhein", true);
+      showToast("Stream load karne mein dikkat aayi — Kripya dobara try karein", true);
     });
 
     seekBar.addEventListener("input", () => {
@@ -2611,29 +2589,6 @@
       if (!btn) return;
       const val = btn.dataset.qplay;
 
-      if (state.isPwStream) {
-        const resumeAt = videoEl.currentTime || 0;
-        const wasPaused = videoEl.paused;
-        const rate = videoEl.playbackRate || 1;
-        state.pwServerMode = val === "pw2" ? "2" : "1";
-        const nextUrl = state.pwServerMode === "2"
-          ? `${state.baseVideoUrl}?server=2&format=mp4`
-          : state.baseVideoUrl;
-        state.videoUrl = nextUrl;
-        currentQualityLabel.textContent = state.pwServerMode === "2" ? "Server 2 ›" : "Auto (S1) ›";
-        renderSpeedAndQualityMenus([]);
-        videoEl.src = nextUrl;
-        videoEl.load();
-        videoEl.addEventListener("loadedmetadata", () => {
-          videoEl.playbackRate = rate;
-          if (resumeAt > 0) videoEl.currentTime = resumeAt;
-          if (!wasPaused) videoEl.play().catch(() => {});
-        }, { once: true });
-        showToast(state.pwServerMode === "2" ? "Switched to Server 2 (Fast Seek)" : "Switched to Server 1 (Auto)");
-        closeAllPopovers();
-        return;
-      }
-
       if (state.hls) {
         if (val === "auto") {
           state.hls.currentLevel = -1;
@@ -2645,6 +2600,8 @@
             currentQualityLabel.textContent = `${val}p ›`;
           }
         }
+      } else {
+        currentQualityLabel.textContent = `${val === "auto" ? "Auto" : val + "p"} ›`;
       }
       closeAllPopovers();
     };
