@@ -494,7 +494,7 @@ def download_video():
 
 
 # =========================================================
-# PW ROUTES (POWERED BY STUDY TALK APIs - SAME FRONTEND)
+# PW ROUTES (POWERED BY STUDY TALK APIs + PROXY)
 # =========================================================
 
 def st_slugify(text: str) -> str:
@@ -554,7 +554,6 @@ def st_get_all_batches():
     seen = set()
     merged = []
 
-    # 1. Linked / Local batches (full video + notes library)
     try:
         r_local = requests.get(f"{ST_BASE}/api/local-batches", headers=make_st_headers(), timeout=15)
         j_local = safe_json_from_response(r_local) or {}
@@ -568,7 +567,6 @@ def st_get_all_batches():
     except Exception as exc:
         print("ST local-batches fetch error:", exc)
 
-    # 2. Catalogue batches (/api/pwpro/batches)
     for page_num in (1, 2, 3):
         try:
             r_cat = requests.get(
@@ -660,7 +658,6 @@ def st_get_batch_catalog(batch_id: str) -> dict:
     except Exception as exc:
         print(f"ST batch {batch_id} detail error:", exc)
 
-    # Fallback if batch has no local library items yet: try /api/pwpro/batches/<id>/subjects
     if not subjects_map:
         try:
             r_sub = requests.get(
@@ -841,7 +838,6 @@ def pw_topic_contents():
     notes = [x for x in raw_items if x["materialType"] == "notes"]
     dpps = [x for x in raw_items if x["materialType"] in ("dpp", "other")]
 
-    # Lecture number ke hisaab se notes/DPPs ko video cards ke saath attach bhi kar do
     pdfs_by_num = {}
     for doc in notes + dpps:
         num = doc.get("number") or 0
@@ -888,6 +884,100 @@ def pw_topic_contents():
         "items": sliced,
         "has_more": (skip + limit) < len(items),
     })
+
+
+@app.get("/api/pw/stream/<media_id>")
+def pw_proxy_stream(media_id):
+    clean_id = re.sub(r"[^a-zA-Z0-9_-]", "", str(media_id or ""))
+    if not clean_id:
+        return jsonify({"ok": False, "error": "Invalid media_id"}), 400
+
+    server = (request.args.get("server") or "").strip()
+    fmt = (request.args.get("format") or "").strip()
+    qs = []
+    if server:
+        qs.append(f"server={server}")
+    if fmt:
+        qs.append(f"format={fmt}")
+    target_url = f"{ST_BASE}/arjuna-media/{clean_id}" + ("?" + "&".join(qs) if qs else "")
+
+    fwd_headers = make_st_headers()
+    if request.headers.get("Range"):
+        fwd_headers["Range"] = request.headers.get("Range")
+
+    try:
+        upstream = requests.get(target_url, headers=fwd_headers, stream=True, timeout=25)
+        if not upstream.ok:
+            return jsonify({
+                "ok": False,
+                "error": f"Upstream stream status {upstream.status_code}"
+            }), upstream.status_code
+
+        content_type = upstream.headers.get("Content-Type") or "video/mp4"
+        resp_headers = {
+            "Cache-Control": "no-store",
+            "Accept-Ranges": upstream.headers.get("Accept-Ranges", "bytes"),
+        }
+        if upstream.headers.get("Content-Length"):
+            resp_headers["Content-Length"] = upstream.headers["Content-Length"]
+        if upstream.headers.get("Content-Range"):
+            resp_headers["Content-Range"] = upstream.headers["Content-Range"]
+
+        def generate():
+            try:
+                for chunk in upstream.iter_content(chunk_size=131072):
+                    if chunk:
+                        yield chunk
+            finally:
+                upstream.close()
+
+        return Response(
+            stream_with_context(generate()),
+            status=upstream.status_code,
+            mimetype=content_type,
+            headers=resp_headers,
+        )
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 502
+
+
+@app.get("/api/pw/pdf/<doc_id>")
+def pw_proxy_pdf(doc_id):
+    clean_id = re.sub(r"[^a-zA-Z0-9_-]", "", str(doc_id or ""))
+    if not clean_id:
+        return jsonify({"ok": False, "error": "Invalid doc_id"}), 400
+
+    target_url = f"{ST_BASE}/pdf/{clean_id}"
+    try:
+        upstream = requests.get(target_url, headers=make_st_headers(), stream=True, timeout=25)
+        if not upstream.ok:
+            return jsonify({
+                "ok": False,
+                "error": f"Upstream PDF status {upstream.status_code}"
+            }), upstream.status_code
+
+        content_type = upstream.headers.get("Content-Type") or "application/pdf"
+        headers = {
+            "Content-Disposition": f'inline; filename="lecture_{clean_id}.pdf"',
+            "Cache-Control": "no-store",
+        }
+
+        def generate():
+            try:
+                for chunk in upstream.iter_content(chunk_size=65536):
+                    if chunk:
+                        yield chunk
+            finally:
+                upstream.close()
+
+        return Response(
+            stream_with_context(generate()),
+            status=200,
+            mimetype=content_type,
+            headers=headers,
+        )
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 502
 
 
 if __name__ == "__main__":
