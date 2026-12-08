@@ -567,7 +567,9 @@ def st_get_all_batches():
     except Exception as exc:
         print("ST local-batches fetch error:", exc)
 
-    for page_num in (1, 2, 3):
+    page_num = 1
+    max_pages = 35
+    while page_num <= max_pages:
         try:
             r_cat = requests.get(
                 f"{ST_BASE}/api/pwpro/batches",
@@ -586,8 +588,10 @@ def st_get_all_batches():
                 if bid and bid not in seen:
                     seen.add(bid)
                     merged.append(st_format_batch(b))
-            if page_num >= int(j_cat.get("pages") or 1):
+            total_pages = int(j_cat.get("pages") or 1)
+            if page_num >= total_pages:
                 break
+            page_num += 1
         except Exception:
             break
 
@@ -956,7 +960,17 @@ def pw_proxy_pdf(doc_id):
                 "error": f"Upstream PDF status {upstream.status_code}"
             }), upstream.status_code
 
-        content_type = upstream.headers.get("Content-Type") or "application/pdf"
+        first_chunk = next(upstream.iter_content(chunk_size=1024), b"")
+        sniff = first_chunk.lstrip().lower()
+        ct_header = (upstream.headers.get("Content-Type") or "").lower()
+
+        if b"<!doctype html" in sniff or b"<html" in sniff or "text/html" in ct_header:
+            upstream.close()
+            return jsonify({
+                "ok": False,
+                "error": "Is item ki direct PDF file upstream par available nahi hai."
+            }), 404
+
         headers = {
             "Content-Disposition": f'inline; filename="lecture_{clean_id}.pdf"',
             "Cache-Control": "no-store",
@@ -964,6 +978,8 @@ def pw_proxy_pdf(doc_id):
 
         def generate():
             try:
+                if first_chunk:
+                    yield first_chunk
                 for chunk in upstream.iter_content(chunk_size=65536):
                     if chunk:
                         yield chunk
@@ -973,7 +989,7 @@ def pw_proxy_pdf(doc_id):
         return Response(
             stream_with_context(generate()),
             status=200,
-            mimetype=content_type,
+            mimetype="application/pdf",
             headers=headers,
         )
     except Exception as exc:
