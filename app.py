@@ -16,7 +16,7 @@ ST_BASE = "https://studytalk.online"
 
 BRAND_NAME = "Learnix With Sk"
 BRAND_REGEX = re.compile(
-    r"(study\s*bee|study\s*ratna|studyratna\.cc|anmol\s*ratna|ratna\s*bhai|study\s*talk)",
+    r"(study\s*bee|study\s*ratna|studyratna\.cc|anmol\s*ratna|ratna\s*bhai|study\s*talk|arjuna\s*media)",
     flags=re.IGNORECASE,
 )
 
@@ -494,7 +494,7 @@ def download_video():
 
 
 # =========================================================
-# PW ROUTES (POWERED BY STUDY TALK APIs + PROXY)
+# PW ROUTES (LEARNIX WITH SK - SERVER 1 STREAM + PDF PROXY)
 # =========================================================
 
 def st_slugify(text: str) -> str:
@@ -643,6 +643,11 @@ def st_get_batch_catalog(batch_id: str) -> dict:
 
                 mat_type = st_classify_material(item)
                 item_id = str(item.get("id") or idx)
+                try:
+                    dur_sec = float(item.get("duration") or 0)
+                except Exception:
+                    dur_sec = 0.0
+
                 chap_bucket["items"].append({
                     "id": item_id,
                     "title": clean_txt(item.get("title") or "Untitled"),
@@ -651,7 +656,8 @@ def st_get_batch_catalog(batch_id: str) -> dict:
                     "number": int(item.get("number") or 0),
                     "poster": clean_image_url(item.get("thumbnail") or ""),
                     "date": str(item.get("releaseDate") or ""),
-                    "duration": st_format_duration(item.get("duration")),
+                    "duration": st_format_duration(dur_sec),
+                    "durationSec": dur_sec,
                     "streamUrl": f"{ST_BASE}/arjuna-media/{item_id}" if mat_type == "video" else "",
                     "pdfUrl": f"{ST_BASE}/pdf/{item_id}" if mat_type != "video" else "",
                 })
@@ -859,6 +865,7 @@ def pw_topic_contents():
                 "videoUrl": v["streamUrl"],
                 "date": v["date"],
                 "duration": v["duration"],
+                "durationSec": v.get("durationSec", 0),
                 "hasVideo": True,
                 "pdfs": attached,
             })
@@ -872,6 +879,7 @@ def pw_topic_contents():
                 "videoUrl": "",
                 "date": doc["date"],
                 "duration": "",
+                "durationSec": 0,
                 "hasVideo": False,
                 "pdfs": [{"name": doc["title"], "url": doc["pdfUrl"]}],
             })
@@ -892,21 +900,13 @@ def pw_proxy_stream(media_id):
     if not clean_id:
         return jsonify({"ok": False, "error": "Invalid media_id"}), 400
 
-    server = (request.args.get("server") or "").strip()
-    fmt = (request.args.get("format") or "").strip()
-    qs = []
-    if server:
-        qs.append(f"server={server}")
-    if fmt:
-        qs.append(f"format={fmt}")
-    target_url = f"{ST_BASE}/arjuna-media/{clean_id}" + ("?" + "&".join(qs) if qs else "")
-
+    target_url = f"{ST_BASE}/arjuna-media/{clean_id}"
     fwd_headers = make_st_headers()
     if request.headers.get("Range"):
         fwd_headers["Range"] = request.headers.get("Range")
 
     try:
-        upstream = requests.get(target_url, headers=fwd_headers, stream=True, timeout=25)
+        upstream = requests.get(target_url, headers=fwd_headers, stream=True, timeout=30)
         if not upstream.ok:
             return jsonify({
                 "ok": False,
