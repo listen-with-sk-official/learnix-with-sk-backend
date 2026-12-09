@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import time
 from html import unescape
@@ -12,15 +13,17 @@ CORS(app)
 
 NEXT_TOPPER_BASE = "https://nt.studybeepro.site"
 PW_BATCHES_JSON_URL = "https://semfy-gros.github.io/batches/batcha.json"
-PW_API_BASE = "https://s4-cdn.samfygros.com/radhaaaa"
+SR_STREAM_BASE = "https://stream.aryavidya.cc/arshya"
+SR_CDN_BASE = "https://s2-cdn.studyratna.cc"
 
 BRAND_NAME = "Learnix With Sk"
 BRAND_REGEX = re.compile(
-    r"(study\s*bee|study\s*ratna|studyratna\.cc|anmol\s*ratna|ratna\s*bhai)",
+    r"(study\s*bee|study\s*ratna|studyratna\.cc|anmol\s*ratna|ratna\s*bhai|aryavidya)",
     flags=re.IGNORECASE,
 )
 
 PW_BATCH_CACHE = {"data": [], "ts": 0}
+PW_DETAIL_CACHE = {}
 PW_CACHE_TTL = 600
 
 
@@ -52,15 +55,24 @@ def make_headers(course_id: str = ""):
 
 
 def make_pw_headers():
-    return {
+    headers = {
         "User-Agent": (
             "Mozilla/5.0 (Linux; Android 15; Mobile) AppleWebKit/537.36 "
             "Chrome/130.0.0.0 Mobile Safari/537.36"
         ),
         "Accept": "application/json, text/plain, */*",
-        "Origin": "https://s2-cdn.studyratna.cc",
-        "Referer": "https://s2-cdn.studyratna.cc/",
+        "Origin": SR_CDN_BASE,
+        "Referer": f"{SR_CDN_BASE}/",
     }
+    env_cookie = os.environ.get("SR_COOKIE", "").strip()
+    if env_cookie:
+        headers["Cookie"] = env_cookie
+    env_token = os.environ.get("SR_TOKEN", "").strip()
+    if env_token:
+        headers["Authorization"] = (
+            f"Bearer {env_token}" if not env_token.lower().startswith("bearer ") else env_token
+        )
+    return headers
 
 
 def clean_txt(val) -> str:
@@ -142,6 +154,35 @@ def unwrap_stream_url(raw_url: str) -> str:
         break
 
     return current
+
+
+def parse_duration_to_sec(val) -> float:
+    if isinstance(val, (int, float)):
+        return float(val)
+    s = str(val or "").strip()
+    if not s:
+        return 0.0
+    if s.replace(".", "", 1).isdigit():
+        return float(s)
+    parts = [p for p in s.split(":") if p.isdigit()]
+    if len(parts) == 3:
+        return int(parts[0]) * 3600 + int(parts[1]) * 60 + int(parts[2])
+    if len(parts) == 2:
+        return int(parts[0]) * 60 + int(parts[1])
+    return 0.0
+
+
+def format_duration_sec(seconds_val) -> str:
+    try:
+        total = int(float(seconds_val or 0))
+    except Exception:
+        return ""
+    if total <= 0:
+        return ""
+    h = total // 3600
+    m = (total % 3600) // 60
+    s = total % 60
+    return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
 
 
 @app.get("/")
@@ -489,7 +530,7 @@ def download_video():
 
 
 # =========================================================
-# PW ROUTES (SAFE PARSING + GRACEFUL FALLBACKS)
+# PW ROUTES (BATCHA.JSON + STREAM.ARYAVIDYA.CC/ARSHYA)
 # =========================================================
 
 def pw_get_all_batches():
@@ -658,12 +699,19 @@ def pw_list_batches():
 
 @app.get("/api/pw/batch/<batch_id>")
 def pw_batch_details(batch_id):
+    now = time.time()
+    cache_key = f"details:{batch_id}"
+    cached = PW_DETAIL_CACHE.get(cache_key)
+    if cached and (now - cached["ts"] < PW_CACHE_TTL):
+        return jsonify(cached["data"])
+
     subjects = []
     batch_name = ""
 
     urls = [
-        f"{PW_API_BASE}/v3/batches/{batch_id}/details",
-        f"{PW_API_BASE}/v1/batches/{batch_id}/details",
+        f"{SR_STREAM_BASE}/v3/batches/{batch_id}/details",
+        f"{SR_STREAM_BASE}/v2/batches/{batch_id}/details",
+        f"{SR_STREAM_BASE}/v1/batches/{batch_id}/details",
     ]
 
     for url in urls:
@@ -698,7 +746,7 @@ def pw_batch_details(batch_id):
                 subjects = pw_parse_subjects_list(b.get("subjects") or b.get("subjectList") or [])
                 break
 
-    return jsonify({
+    out = {
         "ok": True,
         "success": True,
         "brand": BRAND_NAME,
@@ -707,7 +755,10 @@ def pw_batch_details(batch_id):
             "name": batch_name,
         },
         "subjects": subjects,
-    })
+    }
+    if subjects:
+        PW_DETAIL_CACHE[cache_key] = {"data": out, "ts": now}
+    return jsonify(out)
 
 
 @app.get("/api/pw/topics")
@@ -716,17 +767,18 @@ def pw_subject_topics():
     subject_slug = request.args.get("subject_slug", "")
     subject_id = request.args.get("subject_id", "")
     page = request.args.get("page", "1")
+    limit = request.args.get("limit", "20")
 
     keys = []
-    if subject_slug:
-        keys.append(subject_slug)
-    if subject_id and subject_id not in keys:
+    if subject_id:
         keys.append(subject_id)
+    if subject_slug and subject_slug not in keys:
+        keys.append(subject_slug)
 
     urls = []
     for k in keys:
-        urls.append(f"{PW_API_BASE}/v2/batches/{batch_id}/subject/{k}/topics?page={page}")
-        urls.append(f"{PW_API_BASE}/v1/batches/{batch_id}/subject/{k}/topics?page={page}")
+        urls.append(f"{SR_STREAM_BASE}/v1/batches/{batch_id}/subject/{k}/topics?page={page}&limit={limit}")
+        urls.append(f"{SR_STREAM_BASE}/v2/batches/{batch_id}/subject/{k}/topics?page={page}&limit={limit}")
 
     for url in urls:
         try:
@@ -734,7 +786,11 @@ def pw_subject_topics():
             raw = safe_json_from_response(r)
             if raw is None:
                 continue
-            arr = raw.get("data") if isinstance(raw, dict) and isinstance(raw.get("data"), list) else (raw if isinstance(raw, list) else [])
+            arr = (
+                raw.get("data")
+                if isinstance(raw, dict) and isinstance(raw.get("data"), list)
+                else (raw if isinstance(raw, list) else [])
+            )
             topics = []
             for t in arr:
                 if not isinstance(t, dict):
@@ -786,7 +842,7 @@ def pw_topic_contents():
     rows = []
     for sk in sub_keys:
         url = (
-            f"{PW_API_BASE}/batch-service/v3/batch-subject-schedules/{batch_id}"
+            f"{SR_STREAM_BASE}/batch-service/v3/batch-subject-schedules/{batch_id}"
             f"/subject/{sk}/contents?skip={skip}&limit={limit}&contentType={content_type}&tagId={topic_id}"
         )
 
@@ -814,7 +870,22 @@ def pw_topic_contents():
         poster = clean_image_url(vd.get("image") or row.get("image") or "")
         title = clean_txt(row.get("topic") or vd.get("name") or row.get("title") or "Untitled")
         pdfs = pw_extract_pdfs(row)
-        raw_vurl = str(vd.get("videoUrl") or vd.get("embedCode") or row.get("videoUrl") or "")
+
+        raw_vurl = ""
+        for cand in (
+            vd.get("hls_url"),
+            vd.get("videoUrl"),
+            vd.get("embedCode"),
+            row.get("videoUrl"),
+            row.get("url"),
+        ):
+            if isinstance(cand, str) and cand.strip().startswith("http"):
+                raw_vurl = unwrap_stream_url(cand.strip())
+                break
+
+        raw_dur = vd.get("duration") or row.get("duration") or 0
+        dur_sec = parse_duration_to_sec(raw_dur)
+        dur_str = format_duration_sec(dur_sec) or (str(raw_dur).strip() if isinstance(raw_dur, str) else "")
 
         items.append({
             "id": vid_id,
@@ -822,7 +893,8 @@ def pw_topic_contents():
             "poster": poster,
             "videoUrl": raw_vurl,
             "date": str(row.get("date") or row.get("startTime") or "")[:10],
-            "duration": str(vd.get("duration") or ""),
+            "duration": dur_str,
+            "durationSec": dur_sec,
             "hasVideo": bool(raw_vurl or content_type in ("LECTURES", "DppVideos")),
             "pdfs": pdfs,
         })
@@ -834,6 +906,88 @@ def pw_topic_contents():
         "items": items,
         "has_more": len(rows) >= int(limit),
     })
+
+
+@app.get("/api/pw/proxy-stream")
+def pw_proxy_stream():
+    raw_url = (request.args.get("url") or "").strip()
+    stream_url = unwrap_stream_url(raw_url)
+    if not stream_url.startswith(("http://", "https://")):
+        return jsonify({"ok": False, "error": "Invalid stream URL"}), 400
+
+    fwd_headers = make_pw_headers()
+    if request.headers.get("Range"):
+        fwd_headers["Range"] = request.headers.get("Range")
+
+    try:
+        upstream = requests.get(stream_url, headers=fwd_headers, stream=True, timeout=30)
+        if not upstream.ok:
+            return jsonify({"ok": False, "error": f"Stream status {upstream.status_code}"}), upstream.status_code
+
+        ct = upstream.headers.get("Content-Type") or "application/octet-stream"
+        resp_headers = {
+            "Cache-Control": "no-store",
+            "Accept-Ranges": upstream.headers.get("Accept-Ranges", "bytes"),
+        }
+        if upstream.headers.get("Content-Length"):
+            resp_headers["Content-Length"] = upstream.headers["Content-Length"]
+        if upstream.headers.get("Content-Range"):
+            resp_headers["Content-Range"] = upstream.headers["Content-Range"]
+
+        def generate():
+            try:
+                for chunk in upstream.iter_content(chunk_size=131072):
+                    if chunk:
+                        yield chunk
+            finally:
+                upstream.close()
+
+        return Response(
+            stream_with_context(generate()),
+            status=upstream.status_code,
+            mimetype=ct,
+            headers=resp_headers,
+        )
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 502
+
+
+@app.get("/api/pw/proxy-pdf")
+def pw_proxy_pdf():
+    raw_url = (request.args.get("url") or "").strip()
+    if not raw_url.startswith(("http://", "https://")):
+        return jsonify({"ok": False, "error": "Invalid PDF URL"}), 400
+
+    try:
+        upstream = requests.get(raw_url, headers=make_pw_headers(), stream=True, timeout=25)
+        if not upstream.ok:
+            return jsonify({"ok": False, "error": f"PDF status {upstream.status_code}"}), upstream.status_code
+
+        first_chunk = next(upstream.iter_content(chunk_size=1024), b"")
+        sniff = first_chunk.lstrip().lower()
+        ct_header = (upstream.headers.get("Content-Type") or "").lower()
+        if b"<!doctype html" in sniff or b"<html" in sniff or "text/html" in ct_header:
+            upstream.close()
+            return jsonify({"ok": False, "error": "Direct PDF file available nahi hai."}), 404
+
+        def generate():
+            try:
+                if first_chunk:
+                    yield first_chunk
+                for chunk in upstream.iter_content(chunk_size=65536):
+                    if chunk:
+                        yield chunk
+            finally:
+                upstream.close()
+
+        return Response(
+            stream_with_context(generate()),
+            status=200,
+            mimetype="application/pdf",
+            headers={"Content-Disposition": 'inline; filename="lecture.pdf"', "Cache-Control": "no-store"},
+        )
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 502
 
 
 if __name__ == "__main__":
