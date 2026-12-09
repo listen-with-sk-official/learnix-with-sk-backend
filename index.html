@@ -1344,6 +1344,7 @@
 
   <script>
     const BACKEND_URL = "https://learnix-with-sk-backend.onrender.com";
+    const SR_STREAM_BASE = "https://stream.aryavidya.cc/arshya";
 
     async function safeFetchJson(url) {
       const res = await fetch(url);
@@ -1357,6 +1358,88 @@
       } catch {
         throw new Error("Server response ko JSON mein parse nahi kiya ja saka.");
       }
+    }
+
+    async function fetchPwSubjectsWithFallback(batchId) {
+      try {
+        const data = await safeFetchJson(`${BACKEND_URL}/api/pw/batch/${encodeURIComponent(batchId)}`);
+        if (Array.isArray(data.subjects) && data.subjects.length > 0) {
+          return data.subjects;
+        }
+      } catch (_) {}
+
+      const raw = await safeFetchJson(`${SR_STREAM_BASE}/v3/batches/${encodeURIComponent(batchId)}/details`);
+      const list = raw?.data?.subjects || raw?.subjects || [];
+      return list.map(s => ({
+        id: String(s.subjectId || s._id || s.slug || ""),
+        name: s.subject || s.name || "Subject",
+        slug: String(s.slug || s.subjectId || s._id || ""),
+        lectureCount: s.lectureCount || 0,
+        tagCount: s.tagCount || 0
+      })).filter(x => x.id);
+    }
+
+    async function fetchPwTopicsWithFallback(batchId, sub) {
+      try {
+        const u = new URL(`${BACKEND_URL}/api/pw/topics`);
+        u.searchParams.set("batch_id", batchId);
+        u.searchParams.set("subject_id", sub.id || "");
+        u.searchParams.set("subject_slug", sub.slug || "");
+        u.searchParams.set("page", "1");
+        const data = await safeFetchJson(u.toString());
+        if (Array.isArray(data.topics) && data.topics.length > 0) {
+          return data.topics;
+        }
+      } catch (_) {}
+
+      const key = sub.id || sub.slug;
+      const raw = await safeFetchJson(`${SR_STREAM_BASE}/v1/batches/${encodeURIComponent(batchId)}/subject/${encodeURIComponent(key)}/topics?page=1&limit=50`);
+      const arr = Array.isArray(raw?.data) ? raw.data : [];
+      return arr.map(t => ({
+        id: String(t._id || t.id || ""),
+        name: t.name || t.topic || "Chapter",
+        slug: String(t.slug || ""),
+        videos: t.videos || 0,
+        notes: t.notes || 0,
+        dpps: t.exercises || 0
+      })).filter(x => x.id);
+    }
+
+    async function fetchPwContentsWithFallback(batchId, sub, topicId, contentType, skip, limit) {
+      try {
+        const u = new URL(`${BACKEND_URL}/api/pw/contents`);
+        u.searchParams.set("batch_id", batchId);
+        u.searchParams.set("subject_id", sub.id || "");
+        u.searchParams.set("subject_slug", sub.slug || "");
+        u.searchParams.set("topic_id", topicId || "");
+        u.searchParams.set("content_type", contentType);
+        u.searchParams.set("skip", String(skip));
+        u.searchParams.set("limit", String(limit));
+        const data = await safeFetchJson(u.toString());
+        if (data.success && Array.isArray(data.items) && data.items.length > 0) {
+          return data;
+        }
+      } catch (_) {}
+
+      const key = sub.id || sub.slug;
+      const raw = await safeFetchJson(
+        `${SR_STREAM_BASE}/batch-service/v3/batch-subject-schedules/${encodeURIComponent(batchId)}/subject/${encodeURIComponent(key)}/contents?skip=${skip}&limit=${limit}&contentType=${encodeURIComponent(contentType)}&tagId=${encodeURIComponent(topicId)}`
+      );
+      const rows = Array.isArray(raw?.data) ? raw.data : [];
+      const items = rows.map(row => {
+        const vd = row.videoDetails || {};
+        return {
+          id: String(row._id || vd._id || ""),
+          title: row.topic || vd.name || "Untitled",
+          poster: vd.image || row.image || "",
+          videoUrl: vd.hls_url || vd.videoUrl || row.url || "",
+          date: String(row.date || row.startTime || "").slice(0, 10),
+          duration: vd.duration || "",
+          hasVideo: Boolean(vd.hls_url || vd.videoUrl || contentType === "LECTURES" || contentType === "DppVideos"),
+          pdfs: []
+        };
+      });
+      return { items, has_more: rows.length >= limit };
     }
 
     class ResilientDownloader {
@@ -2056,8 +2139,7 @@
       renderNav();
       contentArea.innerHTML = `<div class="empty-state"><h3>Loading Subjects...</h3></div>`;
       try {
-        const data = await safeFetchJson(`${BACKEND_URL}/api/pw/batch/${encodeURIComponent(batchId)}`);
-        state.pwSubjects = data.subjects || [];
+        state.pwSubjects = await fetchPwSubjectsWithFallback(batchId);
         renderPwSubjects();
       } catch (e) {
         contentArea.innerHTML = `<div class="empty-state"><h3>Subjects Load Nahi Hue</h3><p>${esc(e.message)}</p></div>`;
@@ -2089,9 +2171,7 @@
       renderNav();
       contentArea.innerHTML = `<div class="empty-state"><h3>Loading Chapters...</h3></div>`;
       try {
-        const url = `${BACKEND_URL}/api/pw/topics?batch_id=${encodeURIComponent(state.pwBatch.id)}&subject_slug=${encodeURIComponent(sub.slug || "")}&subject_id=${encodeURIComponent(sub.id || "")}&page=1`;
-        const data = await safeFetchJson(url);
-        state.pwTopics = data.topics || [];
+        state.pwTopics = await fetchPwTopicsWithFallback(state.pwBatch.id, sub);
         renderPwTopics();
       } catch (e) {
         contentArea.innerHTML = `<div class="empty-state"><h3>Chapters Load Nahi Hue</h3><p>${esc(e.message)}</p></div>`;
@@ -2128,11 +2208,17 @@
       renderNav();
       if (!append) contentArea.innerHTML = `<div class="empty-state"><h3>Loading ${state.pwContentType}...</h3></div>`;
       try {
-        const url = `${BACKEND_URL}/api/pw/contents?batch_id=${encodeURIComponent(state.pwBatch.id)}&subject_id=${encodeURIComponent(state.pwSubject.id || "")}&subject_slug=${encodeURIComponent(state.pwSubject.slug || "")}&topic_id=${encodeURIComponent(state.pwTopic.id || "")}&content_type=${encodeURIComponent(state.pwContentType)}&skip=${state.pwContentSkip}&limit=20`;
-        const data = await safeFetchJson(url);
-        if (!data.success) throw new Error(data.error || "Failed to load");
+        const data = await fetchPwContentsWithFallback(
+          state.pwBatch.id,
+          state.pwSubject,
+          state.pwTopic.id || "",
+          state.pwContentType,
+          state.pwContentSkip,
+          20
+        );
+        if (data.success === false) throw new Error(data.error || "Failed to load");
         state.pwContents = append ? state.pwContents.concat(data.items || []) : (data.items || []);
-        state.pwContentHasMore = data.has_more;
+        state.pwContentHasMore = Boolean(data.has_more);
         renderPwContents();
       } catch (e) {
         contentArea.innerHTML = `<div class="empty-state"><h3>Content Load Nahi Hua</h3><p>${esc(e.message)}</p></div>`;
