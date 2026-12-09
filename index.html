@@ -1641,6 +1641,15 @@
       return `${day} ${mon} ${yr} | ${String(hr).padStart(2, "0")}:${min} ${ampm}`;
     }
 
+    function classifyBatchYearGroup(b) {
+      const blob = [
+        b?.name, b?.slug, b?.startDate, b?.start_date, b?.endDate, b?.end_date, b?.year
+      ].map(x => String(x || "")).join(" ");
+      if (/\b2026\b/.test(blob)) return "2026";
+      if (/\b2024\b|\b2025\b/.test(blob)) return "24_25";
+      return "2026";
+    }
+
     async function fetchPwBatchBundle(batchId, fallbackBatchObj = {}) {
       let meta = {
         id: String(batchId),
@@ -1700,52 +1709,51 @@
       return { meta, subjects };
     }
 
-    function normalizeTestItem(rawTest, idx, defaultMode) {
-      const modeRaw = String(rawTest.testType || rawTest.type || rawTest.mode || "").toLowerCase();
-      const mode = modeRaw.includes("subj") ? "subjective" : (modeRaw.includes("obj") ? "objective" : defaultMode);
+    function normalizeTestItem(rawTest, idx, isSubjFlag) {
       const qCount = rawTest.totalQuestions ?? rawTest.questionsCount ?? rawTest.questionCount ?? 0;
       const marks = rawTest.totalMarks ?? rawTest.marks ?? rawTest.maxMarks ?? qCount;
-      const mins = rawTest.duration ?? rawTest.timeInMinutes ?? rawTest.totalTime ?? 30;
+      const rawMins = rawTest.maxDuration ?? rawTest.duration ?? rawTest.timeInMinutes ?? rawTest.totalTime ?? 30;
       const tid = String(rawTest._id || rawTest.id || rawTest.testId || `test-${idx}`);
+      const slug = String(rawTest.slug || tid);
       const title = rawTest.name || rawTest.title || rawTest.testName || `Test ${idx + 1}`;
-      const sched = formatScheduleText(rawTest.startTime || rawTest.startDate || rawTest.date || "");
-      const syllabus = rawTest.syllabus || rawTest.description || "Chapterwise & Full Syllabus Test";
-      const startUrl = rawTest.testUrl || rawTest.url || `https://s2-cdn.studyratna.cc/#batch/${encodeURIComponent(state.pwBatch?.id || "")}/test/${encodeURIComponent(tid)}`;
+      const sched = formatScheduleText(rawTest.startTime || rawTest.maxStartTime || rawTest.startDate || rawTest.date || "");
+      const syllabus = rawTest.syllabus || rawTest.infoMessage || rawTest.description || "Chapterwise & Full Syllabus Test";
+      const startUrl = rawTest.testUrl || rawTest.url || `https://s2-cdn.studyratna.cc/#batch/${encodeURIComponent(state.pwBatch?.id || "")}/test/${encodeURIComponent(slug)}`;
       return {
         id: tid,
         title,
-        mode,
-        category: rawTest.categoryName || rawTest.tagName || "All Tests",
+        isSubjective: Boolean(isSubjFlag),
+        category: rawTest.categoryName || rawTest.tagName || rawTest.tag1 || "All Tests",
         questions: Number(qCount) || 0,
         marks: Number(marks) || 0,
-        durationLabel: typeof mins === "number" ? `${mins}m` : (String(mins) || "30m"),
+        durationLabel: typeof rawMins === "number" ? `${rawMins}m` : (String(rawMins) || "30m"),
         schedule: sched,
         syllabus,
         startUrl
       };
     }
 
-    async function fetchPwTestsForBatch(batchId, testCats = []) {
-      const candidateUrls = [
-        `${SR_STREAM_BASE}/v1/batches/${encodeURIComponent(batchId)}/tests?page=1&limit=50`,
-        `${SR_STREAM_BASE}/v2/batches/${encodeURIComponent(batchId)}/tests?page=1&limit=50`,
-        `${SR_STREAM_BASE}/v1/batches/${encodeURIComponent(batchId)}/test-series?page=1&limit=50`
-      ];
-      for (const catId of testCats) {
-        candidateUrls.push(
-          `${SR_STREAM_BASE}/v1/test-categories/${encodeURIComponent(catId)}/tests?page=1&limit=50`,
-          `${SR_STREAM_BASE}/v2/test-categories/${encodeURIComponent(catId)}/tests?page=1&limit=50`
-        );
-      }
+    async function fetchPwTestsForBatch(batchId, isSubjective = false) {
+      const subjBool = Boolean(isSubjective);
+      const sectionIds = ["Other_Tests", "All_Tests", "Mock_Tests", "Practice_Tests"];
+      const urls = [];
 
-      for (const u of candidateUrls) {
+      for (const secId of sectionIds) {
+        urls.push(`${SR_STREAM_BASE}/v3/test-service/tests?categorySectionId=${encodeURIComponent(secId)}&batchId=${encodeURIComponent(batchId)}&isSubjective=${subjBool}`);
+      }
+      urls.push(
+        `${SR_STREAM_BASE}/v1/batches/${encodeURIComponent(batchId)}/tests?page=1&limit=50`,
+        `${SR_STREAM_BASE}/v2/batches/${encodeURIComponent(batchId)}/tests?page=1&limit=50`
+      );
+
+      for (const u of urls) {
         try {
           const raw = await safeFetchJson(u);
           const arr = Array.isArray(raw?.data)
             ? raw.data
             : (Array.isArray(raw?.data?.tests) ? raw.data.tests : (Array.isArray(raw?.tests) ? raw.tests : []));
           if (arr.length > 0) {
-            return arr.map((t, i) => normalizeTestItem(t, i, "objective"));
+            return arr.map((t, i) => normalizeTestItem(t, i, subjBool));
           }
         } catch (_) {}
       }
@@ -2156,6 +2164,7 @@
       ntOverview: null,
 
       pwBatches: [],
+      pwYearGroup: "2026",
       pwPage: 1,
       pwHasMore: false,
       pwTotal: 0,
@@ -2247,10 +2256,11 @@
       landingView.classList.add("hidden");
       portalView.classList.remove("hidden");
       portalSubtitle.textContent = plat === "nt" ? "Next Topper Portal" : "Physics Wallah Portal";
-      searchInput.placeholder = plat === "nt" ? "Search Next Topper batches..." : "Search all PW batches (2025, 2026)...";
+      searchInput.placeholder = plat === "nt" ? "Search Next Topper batches..." : "Search all PW batches...";
 
       if (plat === "nt") loadNtBatches();
       else {
+        state.pwYearGroup = "2026";
         state.pwPage = 1;
         state.pwBatches = [];
         loadPwBatches(false);
@@ -2525,16 +2535,25 @@
       renderNav();
       if (!append) contentArea.innerHTML = `<div class="empty-state"><h3>Loading Batches...</h3></div>`;
       try {
-        const url = `${BACKEND_URL}/api/pw/batches?page=${state.pwPage}&limit=20&q=${encodeURIComponent(state.search.trim())}`;
+        const qTrim = state.search.trim();
+        const url = `${BACKEND_URL}/api/pw/batches?page=${state.pwPage}&limit=20&q=${encodeURIComponent(qTrim)}`;
         const data = await safeFetchJson(url);
         if (!data.success) throw new Error(data.error || "Failed to load");
-        state.pwBatches = append ? state.pwBatches.concat(data.batches) : data.batches;
-        state.pwHasMore = data.has_more;
-        state.pwTotal = data.total;
+        const incoming = Array.isArray(data.batches) ? data.batches : [];
+        state.pwBatches = append ? state.pwBatches.concat(incoming) : incoming;
+        state.pwHasMore = Boolean(data.has_more);
+        state.pwTotal = Number(data.total || state.pwBatches.length);
         renderPwBatches();
       } catch (e) {
         contentArea.innerHTML = `<div class="empty-state"><h3>Load Failed</h3><p>${esc(e.message)}</p></div>`;
       }
+    }
+
+    function switchPwYearGroup(grp) {
+      state.pwYearGroup = grp;
+      state.pwPage = 1;
+      state.pwBatches = [];
+      loadPwBatches(false);
     }
 
     function togglePwEnroll(batchObj) {
@@ -2554,17 +2573,27 @@
       clearPwBatchChrome();
       renderNav();
       overviewSection.innerHTML = "";
+      const qTrim = state.search.trim();
       const myList = Object.values(state.pwEnrolled);
-      const list = state.tab === "all" ? state.pwBatches : myList;
+
+      const yearFiltered = qTrim
+        ? state.pwBatches
+        : state.pwBatches.filter(b => classifyBatchYearGroup(b) === state.pwYearGroup);
+
+      const list = state.tab === "all" ? yearFiltered : myList;
 
       toolbar.innerHTML = `
         <div class="tabs-bar">
           <button class="tab-btn ${state.tab === "all" ? "active" : ""}" onclick="state.tab='all'; renderPwBatches()">
-            ${state.search.trim() ? "Search Results" : "2026 Batches"} <span class="tab-count">${state.pwTotal}</span>
+            ${qTrim ? "Search Results" : (state.pwYearGroup === "2026" ? "Latest 2026" : "2024 & 2025")} <span class="tab-count">${list.length}</span>
           </button>
           <button class="tab-btn ${state.tab === "my" ? "active" : ""}" onclick="state.tab='my'; renderPwBatches()">
             My Batches <span class="tab-count">${myList.length}</span>
           </button>
+        </div>
+        <div class="filter-bar">
+          <button class="filter-pill ${state.pwYearGroup === "2026" && !qTrim ? "active" : ""}" onclick="switchPwYearGroup('2026')">Latest 2026</button>
+          <button class="filter-pill ${state.pwYearGroup === "24_25" && !qTrim ? "active" : ""}" onclick="switchPwYearGroup('24_25')">2024 & 2025</button>
         </div>
       `;
 
@@ -2573,6 +2602,7 @@
         return;
       }
 
+      const badgeText = state.pwYearGroup === "2026" ? "2026" : "2024-25";
       let html = `<div class="grid">${list.map(b => {
         const isEnr = Boolean(state.pwEnrolled[String(b.id)]);
         return `
@@ -2581,7 +2611,7 @@
               ${b.image ? `<img src="${esc(b.image)}" loading="lazy" alt="" />` : ""}
               <div class="thumb-overlay"></div>
               <div class="badge-top-row">
-                <span class="new-badge">2026</span>
+                <span class="new-badge">${badgeText}</span>
                 ${isEnr ? `<span class="enrolled-badge">✓ Enrolled</span>` : ""}
               </div>
               <span class="lang-badge">${esc(b.language || "Hinglish")}</span>
@@ -2605,7 +2635,7 @@
       }).join("")}</div>`;
 
       if (state.tab === "all" && state.pwHasMore) {
-        html += `<div class="load-more-wrap"><button class="load-more-btn" onclick="state.pwPage++; loadPwBatches(true)">Load More Batches</button></div>`;
+        html += `<div class="load-more-wrap"><button class="load-more-btn" onclick="state.pwPage++; loadPwBatches(true)">Load More</button></div>`;
       }
       contentArea.innerHTML = html;
     }
@@ -2665,9 +2695,8 @@
         renderPwSubjects();
       } else if (secKey === "tests") {
         contentArea.innerHTML = `<div class="empty-state"><h3>Loading Tests...</h3></div>`;
-        if (!state.pwTests.length) {
-          state.pwTests = await fetchPwTestsForBatch(state.pwBatch.id, state.pwBatchMeta?.testCats || []);
-        }
+        const isSubj = state.pwTestMode === "subjective";
+        state.pwTests = await fetchPwTestsForBatch(state.pwBatch.id, isSubj);
         renderPwTestsTab();
       } else if (secKey === "announcements") {
         contentArea.innerHTML = `<div class="empty-state"><h3>Loading Announcements...</h3></div>`;
@@ -2680,6 +2709,14 @@
       }
     }
 
+    async function switchPwTestMode(mode) {
+      state.pwTestMode = mode;
+      state.pwTestCatFilter = "All Tests";
+      contentArea.innerHTML = `<div class="empty-state"><h3>Loading ${mode === "subjective" ? "Subjective" : "Objective"} Tests...</h3></div>`;
+      state.pwTests = await fetchPwTestsForBatch(state.pwBatch.id, mode === "subjective");
+      renderPwTestsTab();
+    }
+
     function showTestSyllabus(idx) {
       const t = state.pwTests[idx];
       if (!t) return;
@@ -2687,19 +2724,18 @@
     }
 
     function renderPwTestsTab() {
-      const modeFiltered = state.pwTests.filter(t => t.mode === state.pwTestMode);
-      const cats = ["All Tests", ...new Set(modeFiltered.map(t => t.category).filter(Boolean))];
+      const cats = ["All Tests", ...new Set(state.pwTests.map(t => t.category).filter(Boolean))];
       if (!cats.includes(state.pwTestCatFilter)) state.pwTestCatFilter = "All Tests";
 
       const visibleTests = state.pwTestCatFilter === "All Tests"
-        ? modeFiltered
-        : modeFiltered.filter(t => t.category === state.pwTestCatFilter);
+        ? state.pwTests
+        : state.pwTests.filter(t => t.category === state.pwTestCatFilter);
 
       const controlsHtml = `
         <div class="test-controls-wrap">
           <div class="test-mode-row">
-            <button class="test-mode-btn ${state.pwTestMode === "objective" ? "active" : ""}" onclick="state.pwTestMode='objective'; state.pwTestCatFilter='All Tests'; renderPwTestsTab()">Objective</button>
-            <button class="test-mode-btn ${state.pwTestMode === "subjective" ? "active" : ""}" onclick="state.pwTestMode='subjective'; state.pwTestCatFilter='All Tests'; renderPwTestsTab()">Subjective</button>
+            <button class="test-mode-btn ${state.pwTestMode === "objective" ? "active" : ""}" onclick="switchPwTestMode('objective')">Objective</button>
+            <button class="test-mode-btn ${state.pwTestMode === "subjective" ? "active" : ""}" onclick="switchPwTestMode('subjective')">Subjective</button>
           </div>
           <div class="test-pill-row">
             ${cats.map(c => `
@@ -2713,7 +2749,7 @@
         contentArea.innerHTML = controlsHtml + `
           <div class="empty-state">
             <h3>Is Section Mein Tests Abhi Available Nahi Hain</h3>
-            <p>Upstream test endpoint ne abhi is batch ke ${state.pwTestMode} tests return nahi kiye hain.</p>
+            <p>Is batch ke ${state.pwTestMode} tests abhi upstream se return nahi hue hain.</p>
           </div>
         `;
         return;
