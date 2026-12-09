@@ -503,6 +503,111 @@
       box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
     }
 
+    /* Batch Hero Card & Section Tabs */
+    .pw-batch-hero {
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 22px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .pw-hero-banner {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 15px;
+      overflow: hidden;
+      background: #0f172a;
+    }
+
+    .pw-hero-banner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .pw-hero-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      color: #0f172a;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .pw-hero-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .pw-hero-sub {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .pw-chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pw-chip {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    .pw-section-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 6px;
+      margin-bottom: 20px;
+      overflow-x: auto;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+    }
+
+    .pw-sec-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 800;
+      padding: 9px 15px;
+      border-radius: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.2s ease;
+    }
+
+    .pw-sec-btn.active {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0f172a;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.28);
+    }
+
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
@@ -1144,7 +1249,7 @@
 
     @media (max-width: 640px) {
       .grid { grid-template-columns: 1fr; gap: 16px; }
-      .overview-box { grid-template-columns: 1fr; }
+      .overview-box, .pw-batch-hero { grid-template-columns: 1fr; }
       .tabs-bar, .filter-bar, .search-box { max-width: 100%; width: 100%; }
       .filter-pill { flex: 1; text-align: center; }
       .lws-ctrl-left, .lws-ctrl-right { gap: 8px; }
@@ -1226,6 +1331,8 @@
         <div class="breadcrumb" id="breadcrumb"></div>
       </div>
 
+      <div id="batchHeroSection"></div>
+      <div id="pwSectionTabsBar"></div>
       <div class="toolbar" id="toolbar"></div>
       <div id="overviewSection"></div>
       <div id="contentArea"></div>
@@ -1369,23 +1476,78 @@
       return out;
     }
 
-    async function fetchPwSubjectsWithFallback(batchId) {
+    async function fetchPwBatchBundle(batchId, fallbackBatchObj = {}) {
+      let meta = {
+        id: String(batchId),
+        name: fallbackBatchObj.name || "",
+        byName: fallbackBatchObj.byName || "",
+        image: fallbackBatchObj.image || "",
+        language: fallbackBatchObj.language || "Hinglish",
+        exam: fallbackBatchObj.class || fallbackBatchObj.exam || "",
+        startDate: fallbackBatchObj.startDate || "",
+        endDate: fallbackBatchObj.endDate || "",
+        testCats: [],
+        enableCommunityWeb: false
+      };
+      let subjects = [];
+
       try {
-        const data = await safeFetchJson(`${BACKEND_URL}/api/pw/batch/${encodeURIComponent(batchId)}`);
-        if (Array.isArray(data.subjects) && data.subjects.length > 0) {
-          return data.subjects;
-        }
+        const raw = await safeFetchJson(`${SR_STREAM_BASE}/v3/batches/${encodeURIComponent(batchId)}/details`);
+        const d = raw?.data || raw || {};
+        const prevImg = d.previewImage;
+        const imgUrl = typeof prevImg === "string"
+          ? prevImg
+          : (prevImg?.baseUrl && prevImg?.key ? `${prevImg.baseUrl}${prevImg.key}` : (d.iosPreviewImageUrl || meta.image));
+
+        meta = {
+          ...meta,
+          id: String(d._id || d.id || batchId),
+          name: d.name || d.batchName || meta.name || "Batch",
+          byName: d.byName || meta.byName || "",
+          image: imgUrl || meta.image,
+          language: d.language || meta.language || "Hinglish",
+          exam: Array.isArray(d.exam) ? d.exam.join(", ") : (d.class || d.exam || meta.exam || ""),
+          startDate: String(d.startDate || meta.startDate || "").slice(0, 10),
+          endDate: String(d.endDate || meta.endDate || "").slice(0, 10),
+          testCats: Array.isArray(d.testCats) ? d.testCats : [],
+          enableCommunityWeb: Boolean(d.enableCommunityWeb || d.enableCommunity)
+        };
+
+        subjects = (d.subjects || []).map(s => ({
+          id: String(s.subjectId || s._id || s.slug || ""),
+          name: s.subject || s.name || "Subject",
+          slug: String(s.slug || s.subjectId || s._id || ""),
+          lectureCount: s.lectureCount || 0,
+          tagCount: s.tagCount || 0
+        })).filter(x => x.id);
       } catch (_) {}
 
-      const raw = await safeFetchJson(`${SR_STREAM_BASE}/v3/batches/${encodeURIComponent(batchId)}/details`);
-      const list = raw?.data?.subjects || raw?.subjects || [];
-      return list.map(s => ({
-        id: String(s.subjectId || s._id || s.slug || ""),
-        name: s.subject || s.name || "Subject",
-        slug: String(s.slug || s.subjectId || s._id || ""),
-        lectureCount: s.lectureCount || 0,
-        tagCount: s.tagCount || 0
-      })).filter(x => x.id);
+      if (!subjects.length) {
+        try {
+          const data = await safeFetchJson(`${BACKEND_URL}/api/pw/batch/${encodeURIComponent(batchId)}`);
+          if (data?.batch?.name && !meta.name) meta.name = data.batch.name;
+          if (Array.isArray(data.subjects) && data.subjects.length > 0) {
+            subjects = data.subjects;
+          }
+        } catch (_) {}
+      }
+
+      return { meta, subjects };
+    }
+
+    async function fetchPwAnnouncements(batchId) {
+      try {
+        const raw = await safeFetchJson(`${SR_STREAM_BASE}/v1/batches/${encodeURIComponent(batchId)}/announcement?page=1`);
+        const rows = Array.isArray(raw?.data) ? raw.data : [];
+        return rows.map((a, idx) => ({
+          id: String(a._id || a.id || idx),
+          title: a.announcement || a.title || a.message || a.text || "Announcement",
+          date: String(a.createdAt || a.date || "").slice(0, 10),
+          attachment: a.attachment?.baseUrl && a.attachment?.key ? `${a.attachment.baseUrl}${a.attachment.key}` : ""
+        }));
+      } catch (_) {
+        return [];
+      }
     }
 
     async function fetchPwTopicsWithFallback(batchId, sub) {
@@ -1781,6 +1943,9 @@
       pwTotal: 0,
       pwEnrolled: JSON.parse(localStorage.getItem("lws_enrolled_pw") || "{}"),
       pwBatch: null,
+      pwBatchMeta: null,
+      pwSectionTab: "subjects",
+      pwAnnouncements: [],
       pwSubjects: [],
       pwSubject: null,
       pwTopics: [],
@@ -1805,6 +1970,8 @@
     const clearSearchBtn = document.getElementById("clearSearchBtn");
     const backBtn = document.getElementById("backBtn");
     const breadcrumb = document.getElementById("breadcrumb");
+    const batchHeroSection = document.getElementById("batchHeroSection");
+    const pwSectionTabsBar = document.getElementById("pwSectionTabsBar");
     const toolbar = document.getElementById("toolbar");
     const overviewSection = document.getElementById("overviewSection");
     const contentArea = document.getElementById("contentArea");
@@ -1830,9 +1997,15 @@
         .replace(/'/g, "&#39;");
     }
 
+    function clearPwBatchChrome() {
+      batchHeroSection.innerHTML = "";
+      pwSectionTabsBar.innerHTML = "";
+    }
+
     function goLanding() {
       closePlayer();
       closeDocViewer();
+      clearPwBatchChrome();
       state.platform = null;
       state.view = "landing";
       portalView.classList.add("hidden");
@@ -1848,6 +2021,7 @@
       searchInput.value = "";
       clearSearchBtn.classList.add("hidden");
       overviewSection.innerHTML = "";
+      clearPwBatchChrome();
 
       landingView.classList.add("hidden");
       portalView.classList.remove("hidden");
@@ -2126,6 +2300,7 @@
        PHYSICS WALLAH
        ========================================================= */
     async function loadPwBatches(append = false) {
+      clearPwBatchChrome();
       renderNav();
       if (!append) contentArea.innerHTML = `<div class="empty-state"><h3>Loading Batches...</h3></div>`;
       try {
@@ -2155,6 +2330,7 @@
     }
 
     function renderPwBatches() {
+      clearPwBatchChrome();
       renderNav();
       overviewSection.innerHTML = "";
       const myList = Object.values(state.pwEnrolled);
@@ -2213,17 +2389,132 @@
       contentArea.innerHTML = html;
     }
 
+    function renderPwBatchHero() {
+      const m = state.pwBatchMeta || state.pwBatch;
+      if (!m) {
+        batchHeroSection.innerHTML = "";
+        return;
+      }
+      const dateSpan = (m.startDate || m.endDate)
+        ? `${esc(m.startDate || "Start")}${m.endDate ? " - " + esc(m.endDate) : ""}`
+        : "";
+      batchHeroSection.innerHTML = `
+        <div class="pw-batch-hero">
+          <div class="pw-hero-banner">
+            ${m.image ? `<img src="${esc(m.image)}" alt="" />` : ""}
+            <span class="pw-hero-badge">FREE BATCH</span>
+          </div>
+          <div>
+            <div class="pw-hero-title">${esc(m.name || "Batch")}</div>
+            ${m.byName ? `<div class="pw-hero-sub">${esc(m.byName)}</div>` : ""}
+            <div class="pw-chips-row">
+              <span class="pw-chip">${esc(m.language || "Hinglish")}</span>
+              ${m.exam ? `<span class="pw-chip">${esc(m.exam)}</span>` : ""}
+              ${dateSpan ? `<span class="pw-chip">${dateSpan}</span>` : ""}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPwSectionTabs() {
+      if (state.view !== "pw_subjects") {
+        pwSectionTabsBar.innerHTML = "";
+        return;
+      }
+      const tabs = [
+        ["subjects", "Subjects"],
+        ["tests", "Tests"],
+        ["announcements", "Announcements"],
+        ["community", "Community"]
+      ];
+      pwSectionTabsBar.innerHTML = `
+        <div class="pw-section-tabs">
+          ${tabs.map(([key, label]) => `
+            <button class="pw-sec-btn ${state.pwSectionTab === key ? "active" : ""}" onclick="switchPwBatchSection('${key}')">${label}</button>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    async function switchPwBatchSection(secKey) {
+      state.pwSectionTab = secKey;
+      renderPwSectionTabs();
+      if (secKey === "subjects") {
+        renderPwSubjects();
+      } else if (secKey === "announcements") {
+        contentArea.innerHTML = `<div class="empty-state"><h3>Loading Announcements...</h3></div>`;
+        if (!state.pwAnnouncements.length) {
+          state.pwAnnouncements = await fetchPwAnnouncements(state.pwBatch.id);
+        }
+        renderPwAnnouncements();
+      } else if (secKey === "tests") {
+        renderPwTestsTab();
+      } else if (secKey === "community") {
+        renderPwCommunityTab();
+      }
+    }
+
+    function renderPwAnnouncements() {
+      if (!state.pwAnnouncements.length) {
+        contentArea.innerHTML = `<div class="empty-state"><h3>Koi Announcement Nahi Mila</h3></div>`;
+        return;
+      }
+      contentArea.innerHTML = `<div class="list-stack">${state.pwAnnouncements.map(a => `
+        <div class="list-row">
+          <div style="flex:1; min-width:220px;">
+            <div class="card-title">📢 ${esc(a.title)}</div>
+            ${a.date ? `<div class="meta-item">${esc(a.date)}</div>` : ""}
+          </div>
+          ${a.attachment ? `<a class="btn btn-pdf" style="flex:0 0 auto;" href="${esc(a.attachment)}" target="_blank" rel="noopener">📄 Attachment</a>` : ""}
+        </div>
+      `).join("")}</div>`;
+    }
+
+    function renderPwTestsTab() {
+      const m = state.pwBatchMeta || {};
+      const cats = Array.isArray(m.testCats) ? m.testCats : [];
+      contentArea.innerHTML = `
+        <div class="empty-state">
+          <h3>Batch Tests</h3>
+          <p>${cats.length ? `Test Categories Available: ${cats.length}` : "Is batch ke tests abhi portal par available nahi hain."}</p>
+        </div>
+      `;
+    }
+
+    function renderPwCommunityTab() {
+      const enabled = Boolean(state.pwBatchMeta?.enableCommunityWeb);
+      contentArea.innerHTML = `
+        <div class="empty-state">
+          <h3>Batch Community</h3>
+          <p>${enabled ? "Community discussion batch details mein enabled hai." : "Is batch ke liye community tab available nahi hai."}</p>
+        </div>
+      `;
+    }
+
     async function openPwBatch(batchId, batchName) {
+      const found = state.pwBatches.find(x => String(x.id) === String(batchId)) || { id: batchId, name: batchName };
       state.view = "pw_subjects";
-      state.pwBatch = { id: batchId, name: batchName };
+      state.pwBatch = { id: batchId, name: batchName || found.name || "Batch" };
+      state.pwBatchMeta = found;
+      state.pwSectionTab = "subjects";
+      state.pwAnnouncements = [];
       state.search = "";
       searchInput.value = "";
       clearSearchBtn.classList.add("hidden");
       toolbar.innerHTML = "";
       renderNav();
+      renderPwBatchHero();
+      renderPwSectionTabs();
       contentArea.innerHTML = `<div class="empty-state"><h3>Loading Subjects...</h3></div>`;
       try {
-        state.pwSubjects = await fetchPwSubjectsWithFallback(batchId);
+        const bundle = await fetchPwBatchBundle(batchId, found);
+        state.pwBatchMeta = bundle.meta;
+        state.pwBatch.name = bundle.meta.name || state.pwBatch.name;
+        state.pwSubjects = bundle.subjects;
+        renderNav();
+        renderPwBatchHero();
+        renderPwSectionTabs();
         renderPwSubjects();
       } catch (e) {
         contentArea.innerHTML = `<div class="empty-state"><h3>Subjects Load Nahi Hue</h3><p>${esc(e.message)}</p></div>`;
@@ -2232,6 +2523,7 @@
 
     function renderPwSubjects() {
       renderNav();
+      renderPwSectionTabs();
       if (!state.pwSubjects.length) {
         contentArea.innerHTML = `<div class="empty-state"><h3>Is Batch Ke Subjects Abhi Available Nahi Hain</h3></div>`;
         return;
@@ -2240,7 +2532,7 @@
         <div class="card">
           <div class="card-body">
             <div class="card-title">📘 ${esc(s.name)}</div>
-            <div class="meta-item">Chapters: ${s.tagCount || 0} • Lectures: ${s.lectureCount || 0}</div>
+            <div class="meta-item">${s.lectureCount || 0} Lectures | ${s.tagCount || 0} Chapters</div>
             <div class="card-actions" style="margin-top:auto;">
               <button class="btn btn-study" onclick='openPwSubject(${JSON.stringify(s)})'>Open Subject</button>
             </div>
@@ -2252,6 +2544,7 @@
     async function openPwSubject(sub) {
       state.view = "pw_topics";
       state.pwSubject = sub;
+      pwSectionTabsBar.innerHTML = "";
       renderNav();
       contentArea.innerHTML = `<div class="empty-state"><h3>Loading Chapters...</h3></div>`;
       try {
@@ -2408,12 +2701,24 @@
             renderPwTopics();
           } else {
             state.view = "pw_subjects";
+            state.pwSectionTab = "subjects";
             toolbar.innerHTML = "";
+            renderPwBatchHero();
+            renderPwSectionTabs();
             renderPwSubjects();
           }
         }
-        else if (state.view === "pw_topics") { state.view = "pw_subjects"; renderPwSubjects(); }
-        else { state.view = "batches"; renderPwBatches(); }
+        else if (state.view === "pw_topics") {
+          state.view = "pw_subjects";
+          state.pwSectionTab = "subjects";
+          renderPwBatchHero();
+          renderPwSectionTabs();
+          renderPwSubjects();
+        }
+        else {
+          state.view = "batches";
+          renderPwBatches();
+        }
       }
     });
 
