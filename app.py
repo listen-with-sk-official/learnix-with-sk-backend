@@ -61,7 +61,8 @@ def make_headers(course_id: str = ""):
     }
 
 
-def make_pw_headers():
+def make_pw_headers(batch_id: str = ""):
+    ref = f"{SR_CDN_BASE}/"
     headers = {
         "User-Agent": (
             "Mozilla/5.0 (Linux; Android 15; Mobile) AppleWebKit/537.36 "
@@ -69,7 +70,7 @@ def make_pw_headers():
         ),
         "Accept": "application/json, text/plain, */*",
         "Origin": SR_CDN_BASE,
-        "Referer": f"{SR_CDN_BASE}/",
+        "Referer": ref,
     }
     env_cookie = os.environ.get("SR_COOKIE", "").strip()
     if env_cookie:
@@ -734,7 +735,7 @@ def pw_batch_details(batch_id):
         ]
         for url in urls:
             try:
-                r = requests.get(url, headers=make_pw_headers(), timeout=15)
+                r = requests.get(url, headers=make_pw_headers(bid_try), timeout=15)
                 j = safe_json_from_response(r)
                 attempts.append({"url": url, "status": r.status_code, "json": isinstance(j, dict)})
                 if not isinstance(j, dict):
@@ -762,7 +763,7 @@ def pw_batch_details(batch_id):
     if not subjects and raw_batch:
         subjects = pw_parse_subjects_list(raw_batch.get("subjects") or raw_batch.get("subjectList") or [])
 
-    log_msg(f"Batch {batch_id} subjects count={len(subjects)} attempts={len(attempts)}")
+    log_msg(f"Batch {batch_id} subjects count={len(subjects)}")
     out = {
         "ok": True,
         "success": True,
@@ -797,7 +798,7 @@ def pw_subject_topics():
 
     for url in urls:
         try:
-            r = requests.get(url, headers=make_pw_headers(), timeout=15)
+            r = requests.get(url, headers=make_pw_headers(batch_id), timeout=15)
             raw = safe_json_from_response(r)
             if raw is None:
                 continue
@@ -860,7 +861,7 @@ def pw_topic_contents():
         ]
         for url in urls:
             try:
-                r = requests.get(url, headers=make_pw_headers(), timeout=15)
+                r = requests.get(url, headers=make_pw_headers(batch_id), timeout=15)
                 raw = safe_json_from_response(r)
                 if not isinstance(raw, dict):
                     continue
