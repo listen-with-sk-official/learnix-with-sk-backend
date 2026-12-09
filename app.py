@@ -12,21 +12,21 @@ app = Flask(__name__)
 CORS(app)
 
 NEXT_TOPPER_BASE = "https://nt.studybeepro.site"
-PWMARCO_BASE = "https://web.pwmarco.xyz"
-STREAM_API_BASE = "https://stream.aryavidya.cc/arshya"
+SR_BASE = "https://studyratna.cc"
 
 BRAND_NAME = "Learnix With Sk"
 BRAND_REGEX = re.compile(
-    r"(pwmarco|aryavidya|study\s*bee|study\s*ratna|studyratna\.cc|anmol\s*ratna|ratna\s*bhai|study\s*talk|arjuna\s*media)",
+    r"(study\s*ratna|studyratna\.cc|anmol\s*ratna|ratna\s*bhai|study\s*bee|studybeepro)",
     flags=re.IGNORECASE,
 )
 
-PW_BATCH_CACHE = {"data": [], "ts": 0}
-PW_DETAIL_CACHE = {}
-PW_CACHE_TTL = 600
+SR_BATCH_CACHE = {"data": [], "ts": 0}
+SR_DETAIL_CACHE = {}
+SR_CACHE_TTL = 600
 
 
 def safe_json_from_response(resp):
+    """Safely parse JSON; return None if response is HTML, empty, or non-JSON."""
     if not resp or not resp.ok:
         return None
     txt = (resp.text or "").lstrip("\ufeff \t\r\n")
@@ -52,23 +52,19 @@ def make_headers(course_id: str = ""):
     }
 
 
-def make_pw_headers(batch_id: str = ""):
-    ref = f"{PWMARCO_BASE}/study/batches/{batch_id}" if batch_id else f"{PWMARCO_BASE}/study/batches"
+def make_sr_headers():
     headers = {
         "User-Agent": (
             "Mozilla/5.0 (Linux; Android 15; Mobile) AppleWebKit/537.36 "
             "Chrome/130.0.0.0 Mobile Safari/537.36"
         ),
         "Accept": "application/json, text/plain, */*",
-        "Referer": ref,
-        "Origin": PWMARCO_BASE,
+        "Referer": f"{SR_BASE}/",
+        "Origin": SR_BASE,
     }
-    token = os.environ.get("PWMARCO_TOKEN", "").strip()
-    if token:
-        headers["Authorization"] = f"Bearer {token}" if not token.lower().startswith("bearer ") else token
-    cookie = os.environ.get("PWMARCO_COOKIE", "").strip()
-    if cookie:
-        headers["Cookie"] = cookie
+    env_cookie = os.environ.get("SR_COOKIE", "").strip()
+    if env_cookie:
+        headers["Cookie"] = env_cookie
     return headers
 
 
@@ -114,10 +110,12 @@ def unwrap_stream_url(raw_url: str) -> str:
     current = safe_decode_str(raw_url)
     if not current:
         return ""
+
     nested_keys = (
         "url", "video_url", "videoUrl", "stream_url",
         "streamUrl", "src", "file_link", "m3u8", "mpd"
     )
+
     for _ in range(4):
         m = re.search(
             r"[?&](?:url|video_url|videoUrl|stream_url|streamUrl|src)=([^&]+)",
@@ -129,6 +127,7 @@ def unwrap_stream_url(raw_url: str) -> str:
             if inner and inner != current:
                 current = inner
                 continue
+
         try:
             parsed = urlparse(current)
             qs = parse_qs(parsed.query, keep_blank_values=False)
@@ -144,33 +143,22 @@ def unwrap_stream_url(raw_url: str) -> str:
                 continue
         except Exception:
             pass
+
         break
+
     return current
 
 
-def slugify(text: str) -> str:
+def sr_slugify(text: str) -> str:
     s = re.sub(r"[^a-zA-Z0-9]+", "-", str(text or "").lower()).strip("-")
     return s or "item"
 
 
-def parse_duration_to_sec(val) -> float:
-    if isinstance(val, (int, float)):
-        return float(val)
-    s = str(val or "").strip()
-    if not s:
-        return 0.0
-    if s.replace(".", "", 1).isdigit():
-        return float(s)
-    parts = [p for p in s.split(":") if p.isdigit()]
-    if len(parts) == 3:
-        return int(parts[0]) * 3600 + int(parts[1]) * 60 + int(parts[2])
-    if len(parts) == 2:
-        return int(parts[0]) * 60 + int(parts[1])
-    return 0.0
-
-
-def format_duration(seconds_val) -> str:
-    total = int(float(seconds_val or 0))
+def sr_format_duration(seconds_val) -> str:
+    try:
+        total = int(float(seconds_val or 0))
+    except Exception:
+        return ""
     if total <= 0:
         return ""
     h = total // 3600
@@ -179,7 +167,7 @@ def format_duration(seconds_val) -> str:
     return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
 
 
-def extract_rows_from_payload(payload, keys=("data", "batches", "subjects", "topics", "contents", "items", "list", "results")):
+def extract_rows(payload, keys=("batches", "data", "subjects", "topics", "contents", "items", "list", "results")):
     if isinstance(payload, list):
         return [x for x in payload if isinstance(x, dict)]
     if not isinstance(payload, dict):
@@ -189,7 +177,7 @@ def extract_rows_from_payload(payload, keys=("data", "batches", "subjects", "top
         if isinstance(val, list) and val and isinstance(val[0], dict):
             return val
         if isinstance(val, dict):
-            nested = extract_rows_from_payload(val, keys)
+            nested = extract_rows(val, keys)
             if nested:
                 return nested
     return []
@@ -323,6 +311,7 @@ def get_course_detail(course_id):
             for k, v in request.args.items():
                 if k not in ct_params and k != "tab_id":
                     ct_params[k] = v
+
             ct_resp = requests.get(api_url, params=ct_params, headers=hdrs, timeout=15)
             parsed = safe_json_from_response(ct_resp)
             if parsed is not None:
@@ -513,153 +502,143 @@ def download_video():
 
 
 # =========================================================
-# PW ROUTES (LEARNIX WITH SK)
+# PW ROUTES (STUDY RATNA - LEARNIX WITH SK)
 # =========================================================
 
-def format_pw_batch(b: dict) -> dict:
-    bid = str(
-        b.get("id")
-        or b.get("_id")
-        or b.get("batchId")
-        or b.get("batch_id")
-        or b.get("slug")
-        or ""
-    ).strip()
-    title = clean_txt(
-        b.get("name")
-        or b.get("title")
-        or b.get("batchName")
-        or b.get("batch_name")
-        or "Untitled Batch"
-    )
+def sr_format_batch(b: dict) -> dict:
+    bid = str(b.get("id") or b.get("_id") or b.get("batchId") or "").strip()
+    title = clean_txt(b.get("name") or b.get("title") or b.get("batchName") or "Untitled Batch")
     cls_match = re.search(r"\bClass\s*(\d{1,2}(?:th)?)\b", title, re.IGNORECASE)
     cls_label = f"Class {cls_match.group(1)}" if cls_match else clean_txt(b.get("class") or b.get("exam") or "")
-    thumb = (
-        b.get("previewImage")
-        or b.get("image")
-        or b.get("thumbnail")
-        or b.get("banner")
-        or b.get("coverImage")
-        or ""
-    )
+    thumb = b.get("image") or b.get("thumbnail") or b.get("banner") or b.get("previewImage") or ""
     if isinstance(thumb, dict):
         base = thumb.get("baseUrl") or ""
         key = thumb.get("key") or ""
-        thumb = (f"{base}{key}" if (base and key) else (thumb.get("url") or ""))
+        thumb = f"{base}{key}" if (base and key) else (thumb.get("url") or "")
     return {
         "id": bid,
         "name": title,
-        "slug": slugify(title),
+        "slug": sr_slugify(title),
         "image": clean_image_url(str(thumb)),
         "class": cls_label,
         "language": clean_txt(b.get("language") or b.get("lang") or "Hinglish"),
         "startDate": str(b.get("startDate") or b.get("createdAt") or "")[:10],
         "endDate": str(b.get("endDate") or "")[:10],
         "price": "FREE",
-        "onDemand": bool(b.get("isPurchased") or b.get("onDemand") or True),
+        "onDemand": bool(b.get("onDemand") or b.get("isPurchased") or True),
     }
 
 
-def fetch_all_pw_batches():
+def sr_fetch_all_batches():
     now = time.time()
-    if PW_BATCH_CACHE["data"] and (now - PW_BATCH_CACHE["ts"] < PW_CACHE_TTL):
-        return PW_BATCH_CACHE["data"]
+    if SR_BATCH_CACHE["data"] and (now - SR_BATCH_CACHE["ts"] < SR_CACHE_TTL):
+        return SR_BATCH_CACHE["data"]
 
     seen = set()
     merged = []
-    page_num = 1
-    max_pages = 30
+    endpoints = [
+        f"{SR_BASE}/api/pw/batches",
+        f"{SR_BASE}/api/batches",
+        f"{SR_BASE}/api/local-batches",
+        f"{SR_BASE}/api/pwpro/batches",
+    ]
 
-    while page_num <= max_pages:
-        try:
-            r = requests.get(
-                f"{PWMARCO_BASE}/api/AllBatches",
-                params={"page": page_num},
-                headers=make_pw_headers(),
-                timeout=15,
-            )
-            payload = safe_json_from_response(r)
-            if payload is None:
-                break
-
-            rows = extract_rows_from_payload(payload)
-            if not rows:
-                break
-
-            total_pages = 1
-            if isinstance(payload, dict):
-                total_pages = int(
-                    payload.get("totalPages")
-                    or payload.get("pages")
-                    or payload.get("total_pages")
-                    or (payload.get("pagination", {}).get("totalPages") if isinstance(payload.get("pagination"), dict) else 1)
-                    or 1
+    for ep in endpoints:
+        page_num = 1
+        while page_num <= 25:
+            try:
+                r = requests.get(
+                    ep,
+                    params={"page": page_num, "limit": 50, "q": ""},
+                    headers=make_sr_headers(),
+                    timeout=15,
                 )
+                payload = safe_json_from_response(r)
+                if payload is None:
+                    break
+                rows = extract_rows(payload)
+                if not rows:
+                    break
 
-            added_this_page = 0
-            for idx, b in enumerate(rows):
-                fmt = format_pw_batch(b)
-                if not fmt["id"]:
-                    fmt["id"] = f"batch-{page_num}-{idx}"
-                if fmt["id"] not in seen:
-                    seen.add(fmt["id"])
-                    merged.append(fmt)
-                    added_this_page += 1
+                added = 0
+                for idx, b in enumerate(rows):
+                    fmt = sr_format_batch(b)
+                    if not fmt["id"]:
+                        fmt["id"] = f"sr-{page_num}-{idx}"
+                    if fmt["id"] not in seen:
+                        seen.add(fmt["id"])
+                        merged.append(fmt)
+                        added += 1
 
-            if added_this_page == 0 or page_num >= total_pages:
+                total_pages = int(
+                    (payload.get("totalPages") or payload.get("pages") or 1)
+                    if isinstance(payload, dict) else 1
+                )
+                if added == 0 or page_num >= total_pages:
+                    break
+                page_num += 1
+            except Exception as exc:
+                print(f"SR batches error ({ep}):", exc)
                 break
-            page_num += 1
-        except Exception as exc:
-            print("AllBatches fetch error:", exc)
+
+        if merged:
             break
 
     if merged:
-        PW_BATCH_CACHE["data"] = merged
-        PW_BATCH_CACHE["ts"] = now
-    return merged or PW_BATCH_CACHE["data"] or []
+        SR_BATCH_CACHE["data"] = merged
+        SR_BATCH_CACHE["ts"] = now
+    return merged or SR_BATCH_CACHE["data"] or []
 
 
-def fetch_pw_batch_details(batch_id: str) -> dict:
+def sr_fetch_batch_details(batch_id: str) -> dict:
     now = time.time()
-    cached = PW_DETAIL_CACHE.get(batch_id)
-    if cached and (now - cached["ts"] < PW_CACHE_TTL):
+    cached = SR_DETAIL_CACHE.get(batch_id)
+    if cached and (now - cached["ts"] < SR_CACHE_TTL):
         return cached["data"]
 
     batch_name = ""
-    for b in fetch_all_pw_batches():
+    for b in sr_fetch_all_batches():
         if b["id"] == str(batch_id):
             batch_name = b["name"]
             break
 
     subjects_out = []
-    try:
-        r = requests.get(
-            f"{STREAM_API_BASE}/v3/batches/{batch_id}/details",
-            headers=make_pw_headers(batch_id),
-            timeout=20,
-        )
-        payload = safe_json_from_response(r) or {}
-        data_obj = payload.get("data") if isinstance(payload.get("data"), dict) else payload
-        batch_name = batch_name or clean_txt(data_obj.get("batchName") or data_obj.get("name") or data_obj.get("title") or "")
+    detail_urls = [
+        f"{SR_BASE}/api/pw/batch/{batch_id}",
+        f"{SR_BASE}/api/pwpro/batches/{batch_id}/subjects",
+        f"{SR_BASE}/api/local-batches/{batch_id}",
+    ]
 
-        raw_subjects = extract_rows_from_payload(data_obj, ("subjects", "subjectList", "data", "items"))
-        for idx, s in enumerate(raw_subjects):
-            sid = str(s.get("_id") or s.get("id") or s.get("slug") or f"subj-{idx}")
-            slug = str(s.get("slug") or sid)
-            sname = clean_txt(s.get("subject") or s.get("name") or s.get("title") or f"Subject {idx + 1}")
-            subjects_out.append({
-                "id": sid,
-                "name": sname,
-                "slug": slug,
-                "lectureCount": int(s.get("lectureCount") or s.get("totalLectures") or s.get("lectures") or 0),
-                "tagCount": int(s.get("tagCount") or s.get("chapterCount") or s.get("topicsCount") or 0),
-            })
-    except Exception as exc:
-        print(f"PW batch {batch_id} details error:", exc)
+    for u in detail_urls:
+        try:
+            r = requests.get(u, headers=make_sr_headers(), timeout=20)
+            payload = safe_json_from_response(r)
+            if not payload:
+                continue
+            data_obj = payload.get("data") if isinstance(payload, dict) and isinstance(payload.get("data"), dict) else payload
+            b_obj = payload.get("batch") if isinstance(payload, dict) and isinstance(payload.get("batch"), dict) else data_obj
+            batch_name = batch_name or clean_txt((b_obj or {}).get("name") or (b_obj or {}).get("title") or "")
+
+            rows = extract_rows(data_obj, ("subjects", "subjectList", "data", "items"))
+            for idx, s in enumerate(rows):
+                sid = str(s.get("_id") or s.get("id") or s.get("slug") or f"subj-{idx}")
+                slug = str(s.get("slug") or sid)
+                sname = clean_txt(s.get("subject") or s.get("name") or s.get("title") or f"Subject {idx + 1}")
+                subjects_out.append({
+                    "id": sid,
+                    "name": sname,
+                    "slug": slug,
+                    "lectureCount": int(s.get("lectureCount") or s.get("totalLectures") or 0),
+                    "tagCount": int(s.get("tagCount") or s.get("chapterCount") or 0),
+                })
+            if subjects_out:
+                break
+        except Exception as exc:
+            print(f"SR batch {batch_id} detail error ({u}):", exc)
 
     out = {"batch_id": str(batch_id), "batch_name": batch_name, "subjects": subjects_out}
     if subjects_out:
-        PW_DETAIL_CACHE[batch_id] = {"data": out, "ts": now}
+        SR_DETAIL_CACHE[batch_id] = {"data": out, "ts": now}
     return out
 
 
@@ -669,7 +648,7 @@ def pw_list_batches():
     page = max(1, int(request.args.get("page", 1)))
     limit = min(50, max(1, int(request.args.get("limit", 20))))
 
-    all_batches = fetch_all_pw_batches()
+    all_batches = sr_fetch_all_batches()
     if q:
         filtered = [
             b for b in all_batches
@@ -698,7 +677,7 @@ def pw_list_batches():
 
 @app.get("/api/pw/batch/<batch_id>")
 def pw_batch_details(batch_id):
-    details = fetch_pw_batch_details(batch_id)
+    details = sr_fetch_batch_details(batch_id)
     return jsonify({
         "ok": True,
         "success": True,
@@ -713,65 +692,35 @@ def pw_subject_topics():
     batch_id = request.args.get("batch_id", "")
     subject_slug = request.args.get("subject_slug", "")
     subject_id = request.args.get("subject_id", "")
-    sub_key = subject_slug or subject_id
 
     topics_out = []
-    seen_topics = set()
-
     try:
         r = requests.get(
-            f"{STREAM_API_BASE}/v2/batches/{batch_id}/subject/{sub_key}/topics",
-            params={"page": request.args.get("page", "1")},
-            headers=make_pw_headers(batch_id),
+            f"{SR_BASE}/api/pw/topics",
+            params={
+                "batch_id": batch_id,
+                "subject_slug": subject_slug,
+                "subject_id": subject_id,
+                "page": request.args.get("page", "1"),
+            },
+            headers=make_sr_headers(),
             timeout=20,
         )
         payload = safe_json_from_response(r) or {}
-        rows = extract_rows_from_payload(payload, ("data", "topics", "items", "list", "results"))
+        rows = extract_rows(payload, ("topics", "data", "items", "list", "results"))
         for idx, t in enumerate(rows):
             tid = str(t.get("_id") or t.get("id") or t.get("slug") or f"topic-{idx}")
             tname = clean_txt(t.get("name") or t.get("title") or t.get("topic") or f"Chapter {idx + 1}")
-            if tid and tid not in seen_topics:
-                seen_topics.add(tid)
-                topics_out.append({
-                    "id": tid,
-                    "name": tname,
-                    "slug": str(t.get("slug") or tid),
-                    "videos": int(t.get("videos") or t.get("lectureCount") or 0),
-                    "notes": int(t.get("notes") or t.get("notesCount") or 0),
-                    "dpps": int(t.get("dpps") or t.get("dppCount") or 0),
-                })
+            topics_out.append({
+                "id": tid,
+                "name": tname,
+                "slug": str(t.get("slug") or tid),
+                "videos": int(t.get("videos") or t.get("lectureCount") or 0),
+                "notes": int(t.get("notes") or t.get("notesCount") or 0),
+                "dpps": int(t.get("dpps") or t.get("dppCount") or 0),
+            })
     except Exception as exc:
-        print("PW topics error:", exc)
-
-    # Fallback: extract unique chapter tags from contents if /topics endpoint returned empty
-    if not topics_out and batch_id and sub_key:
-        try:
-            r_ct = requests.get(
-                f"{STREAM_API_BASE}/v2/batches/{batch_id}/subject/{sub_key}/contents",
-                params={"tag": "all", "contentType": "videos", "page": 1},
-                headers=make_pw_headers(batch_id),
-                timeout=20,
-            )
-            p_ct = safe_json_from_response(r_ct) or {}
-            c_rows = extract_rows_from_payload(p_ct, ("data", "contents", "items", "list", "results"))
-            for row in c_rows:
-                for tg in (row.get("tags") or []):
-                    if not isinstance(tg, dict):
-                        continue
-                    tid = str(tg.get("_id") or tg.get("id") or "").strip()
-                    tname = clean_txt(tg.get("name") or tg.get("title") or "")
-                    if tid and tname and tid not in seen_topics:
-                        seen_topics.add(tid)
-                        topics_out.append({
-                            "id": tid,
-                            "name": tname,
-                            "slug": tid,
-                            "videos": 0,
-                            "notes": 0,
-                            "dpps": 0,
-                        })
-        except Exception:
-            pass
+        print("SR topics error:", exc)
 
     return jsonify({
         "ok": True,
@@ -786,75 +735,52 @@ def pw_topic_contents():
     batch_id = request.args.get("batch_id", "")
     subject_id = request.args.get("subject_id", "")
     subject_slug = request.args.get("subject_slug", "")
-    sub_key = subject_slug or subject_id
     topic_id = request.args.get("topic_id", "")
     content_type = (request.args.get("content_type") or "LECTURES").upper()
     skip = max(0, int(request.args.get("skip", 0)))
     limit = max(1, int(request.args.get("limit", 20)))
-    page_num = (skip // limit) + 1
-
-    ct_map = {
-        "LECTURES": "videos",
-        "NOTES": "notes",
-        "DPPS": "DppNotes",
-        "DPPNOTES": "DppNotes",
-        "DPPVIDEOS": "DppVideos",
-    }
-    upstream_ct = ct_map.get(content_type, "videos")
 
     items_out = []
     has_more = False
 
     try:
         r = requests.get(
-            f"{STREAM_API_BASE}/v2/batches/{batch_id}/subject/{sub_key}/contents",
-            params={"tag": topic_id or "all", "contentType": upstream_ct, "page": page_num},
-            headers=make_pw_headers(batch_id),
+            f"{SR_BASE}/api/pw/contents",
+            params={
+                "batch_id": batch_id,
+                "subject_id": subject_id,
+                "subject_slug": subject_slug,
+                "topic_id": topic_id,
+                "content_type": content_type,
+                "skip": skip,
+                "limit": limit,
+            },
+            headers=make_sr_headers(),
             timeout=20,
         )
         payload = safe_json_from_response(r) or {}
-        rows = extract_rows_from_payload(payload, ("data", "contents", "items", "list", "results"))
-
-        pag = payload.get("paginate") if isinstance(payload.get("paginate"), dict) else {}
-        total_count = int(pag.get("totalCount") or payload.get("totalCount") or 0)
-        total_pages = int(payload.get("totalPages") or payload.get("pages") or 1)
-
-        if total_count > 0:
-            has_more = (skip + len(rows)) < total_count
-        elif total_pages > 1:
-            has_more = page_num < total_pages
-        else:
-            has_more = len(rows) >= limit
+        rows = extract_rows(payload, ("items", "data", "contents", "list", "results"))
+        has_more = bool(payload.get("has_more"))
 
         for idx, row in enumerate(rows):
-            vdet = row.get("videoDetails") if isinstance(row.get("videoDetails"), dict) else {}
-            item_id = str(row.get("_id") or row.get("id") or vdet.get("id") or f"item-{idx}")
-            title = clean_txt(row.get("topic") or row.get("title") or vdet.get("name") or f"Lecture {idx + 1}")
-
-            raw_dur = vdet.get("duration") or row.get("duration") or row.get("videoDuration") or 0
-            dur_sec = parse_duration_to_sec(raw_dur)
-            dur_str = format_duration(dur_sec) or (str(raw_dur).strip() if isinstance(raw_dur, str) else "")
-            date_str = str(row.get("date") or row.get("startDate") or row.get("createdAt") or "")[:10]
+            item_id = str(row.get("id") or row.get("_id") or f"item-{idx}")
+            title = clean_txt(row.get("title") or row.get("topic") or row.get("name") or f"Lecture {idx + 1}")
+            dur_sec = float(row.get("durationSec") or row.get("duration") or 0) if str(row.get("durationSec") or row.get("duration") or "0").replace(".", "", 1).isdigit() else 0.0
+            dur_str = str(row.get("duration") or "") or sr_format_duration(dur_sec)
+            date_str = str(row.get("date") or row.get("releaseDate") or "")[:10]
 
             vid_url = ""
-            for cand in (
-                vdet.get("hls_url"),
-                vdet.get("videoUrl"),
-                row.get("videoUrl"),
-                row.get("url"),
-                row.get("streamUrl"),
-                row.get("stream_url"),
-            ):
+            for cand in (row.get("videoUrl"), row.get("streamUrl"), row.get("url")):
                 if isinstance(cand, str) and cand.strip().startswith("http"):
                     vid_url = unwrap_stream_url(cand.strip())
                     break
 
             pdfs = []
-            raw_pdfs = row.get("pdfs") or row.get("homeworkIds") or row.get("notes") or []
+            raw_pdfs = row.get("pdfs") or []
             if isinstance(raw_pdfs, list):
                 for p_idx, p in enumerate(raw_pdfs):
                     if isinstance(p, dict):
-                        p_url = str(p.get("url") or p.get("fileUrl") or p.get("pdfUrl") or "").strip()
+                        p_url = str(p.get("url") or p.get("pdfUrl") or "").strip()
                         if p_url:
                             pdfs.append({
                                 "name": clean_txt(p.get("name") or p.get("title") or f"PDF {p_idx + 1}"),
@@ -862,15 +788,13 @@ def pw_topic_contents():
                             })
                     elif isinstance(p, str) and p.startswith("http"):
                         pdfs.append({"name": f"PDF {p_idx + 1}", "url": p})
-            if not pdfs and isinstance(row.get("pdfUrl"), str) and row["pdfUrl"].startswith("http"):
-                pdfs.append({"name": f"{title} PDF", "url": row["pdfUrl"]})
 
-            has_video = bool(vid_url) or bool(row.get("isVideoLecture")) or upstream_ct in ("videos", "DppVideos")
+            has_video = bool(row.get("hasVideo")) or bool(vid_url) or content_type in ("LECTURES", "DPPVIDEOS")
 
             items_out.append({
                 "id": item_id,
                 "title": title,
-                "poster": clean_image_url(str(vdet.get("image") or row.get("image") or row.get("thumbnail") or "")),
+                "poster": clean_image_url(str(row.get("poster") or row.get("thumbnail") or "")),
                 "videoUrl": vid_url,
                 "date": date_str,
                 "duration": dur_str,
@@ -879,7 +803,7 @@ def pw_topic_contents():
                 "pdfs": pdfs,
             })
     except Exception as exc:
-        print("PW contents error:", exc)
+        print("SR contents error:", exc)
 
     return jsonify({
         "ok": True,
@@ -891,13 +815,21 @@ def pw_topic_contents():
 
 
 @app.get("/api/pw/proxy-stream")
-def pw_proxy_stream():
+@app.get("/api/pw/stream/<media_id>")
+def pw_proxy_stream(media_id=None):
     raw_url = (request.args.get("url") or "").strip()
-    stream_url = unwrap_stream_url(raw_url)
+    if raw_url:
+        stream_url = unwrap_stream_url(raw_url)
+    else:
+        clean_id = re.sub(r"[^a-zA-Z0-9_-]", "", str(media_id or ""))
+        if not clean_id:
+            return jsonify({"ok": False, "error": "Invalid stream URL or media_id"}), 400
+        stream_url = f"{SR_BASE}/api/pw/stream/{clean_id}"
+
     if not stream_url.startswith(("http://", "https://")):
         return jsonify({"ok": False, "error": "Invalid stream URL"}), 400
 
-    fwd_headers = make_pw_headers()
+    fwd_headers = make_sr_headers()
     if request.headers.get("Range"):
         fwd_headers["Range"] = request.headers.get("Range")
 
@@ -906,7 +838,7 @@ def pw_proxy_stream():
         if not upstream.ok:
             return jsonify({"ok": False, "error": f"Stream status {upstream.status_code}"}), upstream.status_code
 
-        ct = upstream.headers.get("Content-Type") or "application/octet-stream"
+        ct = upstream.headers.get("Content-Type") or "video/mp4"
         resp_headers = {
             "Cache-Control": "no-store",
             "Accept-Ranges": upstream.headers.get("Accept-Ranges", "bytes"),
@@ -935,13 +867,22 @@ def pw_proxy_stream():
 
 
 @app.get("/api/pw/proxy-pdf")
-def pw_proxy_pdf():
+@app.get("/api/pw/pdf/<doc_id>")
+def pw_proxy_pdf(doc_id=None):
     raw_url = (request.args.get("url") or "").strip()
-    if not raw_url.startswith(("http://", "https://")):
+    if raw_url:
+        target_url = raw_url
+    else:
+        clean_id = re.sub(r"[^a-zA-Z0-9_-]", "", str(doc_id or ""))
+        if not clean_id:
+            return jsonify({"ok": False, "error": "Invalid PDF URL or doc_id"}), 400
+        target_url = f"{SR_BASE}/api/pw/pdf/{clean_id}"
+
+    if not target_url.startswith(("http://", "https://")):
         return jsonify({"ok": False, "error": "Invalid PDF URL"}), 400
 
     try:
-        upstream = requests.get(raw_url, headers=make_pw_headers(), stream=True, timeout=25)
+        upstream = requests.get(target_url, headers=make_sr_headers(), stream=True, timeout=25)
         if not upstream.ok:
             return jsonify({"ok": False, "error": f"PDF status {upstream.status_code}"}), upstream.status_code
 
@@ -950,7 +891,7 @@ def pw_proxy_pdf():
         ct_header = (upstream.headers.get("Content-Type") or "").lower()
         if b"<!doctype html" in sniff or b"<html" in sniff or "text/html" in ct_header:
             upstream.close()
-            return jsonify({"ok": False, "error": "Direct PDF file available nahi hai."}), 404
+            return jsonify({"ok": False, "error": "Is item ki direct PDF file upstream par available nahi hai."}), 404
 
         def generate():
             try:
