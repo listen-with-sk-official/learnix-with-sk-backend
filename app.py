@@ -62,7 +62,6 @@ def make_headers(course_id: str = ""):
 
 
 def make_pw_headers(batch_id: str = ""):
-    ref = f"{SR_CDN_BASE}/"
     headers = {
         "User-Agent": (
             "Mozilla/5.0 (Linux; Android 15; Mobile) AppleWebKit/537.36 "
@@ -70,7 +69,7 @@ def make_pw_headers(batch_id: str = ""):
         ),
         "Accept": "application/json, text/plain, */*",
         "Origin": SR_CDN_BASE,
-        "Referer": ref,
+        "Referer": f"{SR_CDN_BASE}/",
     }
     env_cookie = os.environ.get("SR_COOKIE", "").strip()
     if env_cookie:
@@ -195,7 +194,6 @@ def format_duration_sec(seconds_val) -> str:
 
 @app.get("/")
 def home():
-    log_msg("GET / hit")
     return jsonify({
         "ok": True,
         "brand": BRAND_NAME,
@@ -525,7 +523,6 @@ def pw_get_all_batches():
         r = requests.get(PW_BATCHES_JSON_URL, headers=make_pw_headers(), timeout=20)
         raw = safe_json_from_response(r)
         if raw is None:
-            log_msg(f"batcha.json non-JSON status={r.status_code}")
             return PW_BATCH_CACHE["data"] or []
 
         if isinstance(raw, list):
@@ -546,7 +543,6 @@ def pw_get_all_batches():
         PW_BATCH_CACHE["data"] = items
         PW_BATCH_CACHE["raw_map"] = raw_map
         PW_BATCH_CACHE["ts"] = now
-        log_msg(f"Loaded {len(items)} batches from batcha.json")
         return items
     except Exception as exc:
         log_msg(f"PW batcha.json fetch error: {exc}")
@@ -707,7 +703,6 @@ def pw_list_batches():
 
 @app.get("/api/pw/batch/<batch_id>")
 def pw_batch_details(batch_id):
-    log_msg(f"GET /api/pw/batch/{batch_id}")
     now = time.time()
     cache_key = f"details:{batch_id}"
     cached = PW_DETAIL_CACHE.get(cache_key)
@@ -720,50 +715,24 @@ def pw_batch_details(batch_id):
     subjects = []
     attempts = []
 
-    id_candidates = [str(batch_id)]
-    for alt_k in ("batch_id", "_id", "id", "slug"):
-        alt_v = str(raw_batch.get(alt_k) or "").strip()
-        if alt_v and alt_v not in id_candidates:
-            id_candidates.append(alt_v)
-
-    for bid_try in id_candidates:
-        urls = [
-            f"{SR_STREAM_BASE}/v3/batches/{bid_try}/details",
-            f"{SR_STREAM_BASE}/v2/batches/{bid_try}/details",
-            f"{SR_STREAM_BASE}/v1/batches/{bid_try}/details",
-            f"{SR_STREAM_BASE}/v1/batches/{bid_try}/subjects",
-        ]
-        for url in urls:
-            try:
-                r = requests.get(url, headers=make_pw_headers(bid_try), timeout=15)
-                j = safe_json_from_response(r)
-                attempts.append({"url": url, "status": r.status_code, "json": isinstance(j, dict)})
-                if not isinstance(j, dict):
-                    continue
-                data = j.get("data") if isinstance(j.get("data"), dict) else j
-                if isinstance(data.get("batch"), dict):
-                    data = data["batch"]
-
-                batch_name = clean_txt(data.get("name") or data.get("batchName") or data.get("title") or batch_name)
-                cand = (
-                    data.get("subjects")
-                    or data.get("subjectList")
-                    or (j.get("data") if isinstance(j.get("data"), list) else None)
-                    or []
-                )
-                subjects = pw_parse_subjects_list(cand)
-                if subjects:
-                    break
-            except Exception as exc:
-                attempts.append({"url": url, "error": str(exc)})
-                continue
-        if subjects:
-            break
+    url = f"{SR_STREAM_BASE}/v3/batches/{batch_id}/details"
+    try:
+        r = requests.get(url, headers=make_pw_headers(str(batch_id)), timeout=15)
+        j = safe_json_from_response(r)
+        attempts.append({"url": url, "status": r.status_code, "json": isinstance(j, dict)})
+        if isinstance(j, dict):
+            data = j.get("data") if isinstance(j.get("data"), dict) else j
+            if isinstance(data.get("batch"), dict):
+                data = data["batch"]
+            batch_name = clean_txt(data.get("name") or data.get("batchName") or data.get("title") or batch_name)
+            cand = data.get("subjects") or data.get("subjectList") or []
+            subjects = pw_parse_subjects_list(cand)
+    except Exception as exc:
+        attempts.append({"url": url, "error": str(exc)})
 
     if not subjects and raw_batch:
         subjects = pw_parse_subjects_list(raw_batch.get("subjects") or raw_batch.get("subjectList") or [])
 
-    log_msg(f"Batch {batch_id} subjects count={len(subjects)}")
     out = {
         "ok": True,
         "success": True,
@@ -775,7 +744,7 @@ def pw_batch_details(batch_id):
         "subjects": subjects,
     }
     if not subjects:
-        out["debug"] = attempts[-3:] if attempts else []
+        out["debug"] = attempts
 
     if subjects:
         PW_DETAIL_CACHE[cache_key] = {"data": out, "ts": now}
@@ -791,12 +760,8 @@ def pw_subject_topics():
     limit = request.args.get("limit", "20")
 
     keys = _candidate_subject_keys(subject_id, subject_slug)
-    urls = []
     for k in keys:
-        urls.append(f"{SR_STREAM_BASE}/v1/batches/{batch_id}/subject/{k}/topics?page={page}&limit={limit}")
-        urls.append(f"{SR_STREAM_BASE}/v2/batches/{batch_id}/subject/{k}/topics?page={page}&limit={limit}")
-
-    for url in urls:
+        url = f"{SR_STREAM_BASE}/v1/batches/{batch_id}/subject/{k}/topics?page={page}&limit={limit}"
         try:
             r = requests.get(url, headers=make_pw_headers(batch_id), timeout=15)
             raw = safe_json_from_response(r)
@@ -853,29 +818,24 @@ def pw_topic_contents():
     rows = []
 
     for sk in sub_keys:
-        urls = [
+        url = (
             f"{SR_STREAM_BASE}/batch-service/v3/batch-subject-schedules/{batch_id}"
-            f"/subject/{sk}/contents?skip={skip}&limit={limit}&contentType={content_type}&tagId={topic_id}",
-            f"{SR_STREAM_BASE}/v2/batches/{batch_id}/subject/{sk}/contents"
-            f"?tag={topic_id}&contentType={content_type}&page={(int(skip or 0) // max(1, int(limit or 20))) + 1}",
-        ]
-        for url in urls:
-            try:
-                r = requests.get(url, headers=make_pw_headers(batch_id), timeout=15)
-                raw = safe_json_from_response(r)
-                if not isinstance(raw, dict):
-                    continue
-                data_field = raw.get("data")
-                if isinstance(data_field, list):
-                    rows = data_field
-                elif isinstance(data_field, dict):
-                    rows = data_field.get("contents") or data_field.get("items") or data_field.get("data") or []
-                if rows:
-                    break
-            except Exception:
+            f"/subject/{sk}/contents?skip={skip}&limit={limit}&contentType={content_type}&tagId={topic_id}"
+        )
+        try:
+            r = requests.get(url, headers=make_pw_headers(batch_id), timeout=15)
+            raw = safe_json_from_response(r)
+            if not isinstance(raw, dict):
                 continue
-        if rows:
-            break
+            data_field = raw.get("data")
+            if isinstance(data_field, list):
+                rows = data_field
+            elif isinstance(data_field, dict):
+                rows = data_field.get("contents") or data_field.get("items") or data_field.get("data") or []
+            if rows:
+                break
+        except Exception:
+            continue
 
     items = []
     for row in rows:
