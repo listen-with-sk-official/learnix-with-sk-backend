@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import sys
 import time
 from html import unescape
 from urllib.parse import parse_qs, unquote, urljoin, urlparse
@@ -25,6 +26,13 @@ BRAND_REGEX = re.compile(
 PW_BATCH_CACHE = {"data": [], "raw_map": {}, "ts": 0}
 PW_DETAIL_CACHE = {}
 PW_CACHE_TTL = 600
+
+
+def log_msg(msg: str):
+    print(f"[LWS] {msg}", file=sys.stdout, flush=True)
+
+
+log_msg("Booting Learnix With Sk backend...")
 
 
 def safe_json_from_response(resp):
@@ -186,6 +194,7 @@ def format_duration_sec(seconds_val) -> str:
 
 @app.get("/")
 def home():
+    log_msg("GET / hit")
     return jsonify({
         "ok": True,
         "brand": BRAND_NAME,
@@ -288,10 +297,7 @@ def get_course_detail(course_id):
             timeout=15,
         )
         parsed_ov = safe_json_from_response(ov_resp)
-        if parsed_ov is not None:
-            overview_data = sanitize_text_only(parsed_ov)
-        else:
-            overview_data = {"error": f"Non-JSON overview ({ov_resp.status_code})"}
+        overview_data = sanitize_text_only(parsed_ov) if parsed_ov is not None else {"error": f"Non-JSON overview ({ov_resp.status_code})"}
     except Exception as e:
         overview_data = {"error": str(e)}
 
@@ -316,12 +322,7 @@ def get_course_detail(course_id):
                 if k not in ct_params and k != "tab_id":
                     ct_params[k] = v
 
-            ct_resp = requests.get(
-                api_url,
-                params=ct_params,
-                headers=hdrs,
-                timeout=15,
-            )
+            ct_resp = requests.get(api_url, params=ct_params, headers=hdrs, timeout=15)
             parsed = safe_json_from_response(ct_resp)
             if parsed is not None:
                 parsed = sanitize_text_only(parsed)
@@ -348,11 +349,7 @@ def get_media_details():
     course_id = request.args.get("course_id", "")
     content_id = request.args.get("content_id", "")
     if not course_id or not content_id:
-        return jsonify({
-            "ok": False,
-            "brand": BRAND_NAME,
-            "error": "course_id and content_id are required",
-        }), 400
+        return jsonify({"ok": False, "brand": BRAND_NAME, "error": "course_id and content_id are required"}), 400
 
     root = NEXT_TOPPER_BASE.rstrip("/") + "/"
     mj_url = urljoin(root, "mj.php")
@@ -366,11 +363,7 @@ def get_media_details():
         )
         payload = safe_json_from_response(resp)
         if payload is None:
-            return jsonify({
-                "ok": False,
-                "brand": BRAND_NAME,
-                "error": "Upstream media endpoint returned non-JSON",
-            }), 502
+            return jsonify({"ok": False, "brand": BRAND_NAME, "error": "Upstream media endpoint returned non-JSON"}), 502
 
         payload = sanitize_text_only(payload)
         media_obj = payload.get("data") if isinstance(payload, dict) and isinstance(payload.get("data"), dict) else {}
@@ -387,18 +380,13 @@ def get_media_details():
             "media": payload,
         })
     except Exception as exc:
-        return jsonify({
-            "ok": False,
-            "brand": BRAND_NAME,
-            "error": str(exc),
-        }), 502
+        return jsonify({"ok": False, "brand": BRAND_NAME, "error": str(exc)}), 502
 
 
 def pick_hls_variant_url(master_url: str, target_height: int, headers: dict) -> str:
     resp = requests.get(master_url, headers=headers, timeout=15)
     resp.raise_for_status()
     lines = resp.text.splitlines()
-
     variants = []
     for idx, line in enumerate(lines):
         line_s = line.strip()
@@ -412,17 +400,14 @@ def pick_hls_variant_url(master_url: str, target_height: int, headers: dict) -> 
                 if nxt_s and not nxt_s.startswith("#"):
                     variants.append((h, bw, urljoin(master_url, nxt_s)))
                     break
-
     if not variants:
         return master_url
-
     if target_height > 0:
         exact = [v for v in variants if v[0] == target_height]
         if exact:
             return exact[0][2]
         variants.sort(key=lambda x: abs((x[0] or 9999) - target_height))
         return variants[0][2]
-
     variants.sort(key=lambda x: (x[0], x[1]), reverse=True)
     return variants[0][2]
 
@@ -455,7 +440,6 @@ def download_video():
             variant_url = pick_hls_variant_url(stream_url, target_h, dl_headers)
             pl_resp = requests.get(variant_url, headers=dl_headers, timeout=20)
             pl_resp.raise_for_status()
-
             segment_urls = []
             init_segment_url = ""
             for line in pl_resp.text.splitlines():
@@ -470,7 +454,6 @@ def download_video():
                 if s.startswith("#"):
                     continue
                 segment_urls.append(urljoin(variant_url, s))
-
             if not segment_urls:
                 return jsonify({"ok": False, "error": "No video segments found in stream"}), 502
 
@@ -541,6 +524,7 @@ def pw_get_all_batches():
         r = requests.get(PW_BATCHES_JSON_URL, headers=make_pw_headers(), timeout=20)
         raw = safe_json_from_response(r)
         if raw is None:
+            log_msg(f"batcha.json non-JSON status={r.status_code}")
             return PW_BATCH_CACHE["data"] or []
 
         if isinstance(raw, list):
@@ -561,9 +545,10 @@ def pw_get_all_batches():
         PW_BATCH_CACHE["data"] = items
         PW_BATCH_CACHE["raw_map"] = raw_map
         PW_BATCH_CACHE["ts"] = now
+        log_msg(f"Loaded {len(items)} batches from batcha.json")
         return items
     except Exception as exc:
-        print("PW batcha.json fetch error:", exc)
+        log_msg(f"PW batcha.json fetch error: {exc}")
         return PW_BATCH_CACHE["data"] or []
 
 
@@ -617,7 +602,6 @@ def pw_parse_subjects_list(raw_subjects):
     for s in raw_subjects:
         if not isinstance(s, dict):
             continue
-        # Preserve both subjectId and _id so topics/contents match either one
         raw_sid = str(s.get("subjectId") or "").strip()
         raw_oid = str(s.get("_id") or s.get("id") or "").strip()
         slug = str(s.get("slug") or s.get("subjectSlug") or "").strip()
@@ -722,6 +706,7 @@ def pw_list_batches():
 
 @app.get("/api/pw/batch/<batch_id>")
 def pw_batch_details(batch_id):
+    log_msg(f"GET /api/pw/batch/{batch_id}")
     now = time.time()
     cache_key = f"details:{batch_id}"
     cached = PW_DETAIL_CACHE.get(cache_key)
@@ -732,6 +717,7 @@ def pw_batch_details(batch_id):
     raw_batch = PW_BATCH_CACHE["raw_map"].get(str(batch_id), {})
     batch_name = clean_txt(raw_batch.get("name") or "")
     subjects = []
+    attempts = []
 
     id_candidates = [str(batch_id)]
     for alt_k in ("batch_id", "_id", "id", "slug"):
@@ -750,6 +736,7 @@ def pw_batch_details(batch_id):
             try:
                 r = requests.get(url, headers=make_pw_headers(), timeout=15)
                 j = safe_json_from_response(r)
+                attempts.append({"url": url, "status": r.status_code, "json": isinstance(j, dict)})
                 if not isinstance(j, dict):
                     continue
                 data = j.get("data") if isinstance(j.get("data"), dict) else j
@@ -766,7 +753,8 @@ def pw_batch_details(batch_id):
                 subjects = pw_parse_subjects_list(cand)
                 if subjects:
                     break
-            except Exception:
+            except Exception as exc:
+                attempts.append({"url": url, "error": str(exc)})
                 continue
         if subjects:
             break
@@ -774,6 +762,7 @@ def pw_batch_details(batch_id):
     if not subjects and raw_batch:
         subjects = pw_parse_subjects_list(raw_batch.get("subjects") or raw_batch.get("subjectList") or [])
 
+    log_msg(f"Batch {batch_id} subjects count={len(subjects)} attempts={len(attempts)}")
     out = {
         "ok": True,
         "success": True,
@@ -784,6 +773,9 @@ def pw_batch_details(batch_id):
         },
         "subjects": subjects,
     }
+    if not subjects:
+        out["debug"] = attempts[-3:] if attempts else []
+
     if subjects:
         PW_DETAIL_CACHE[cache_key] = {"data": out, "ts": now}
     return jsonify(out)
