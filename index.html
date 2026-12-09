@@ -608,6 +608,157 @@
       box-shadow: 0 4px 12px rgba(245, 158, 11, 0.28);
     }
 
+    /* Tests Controls & Cards */
+    .test-controls-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .test-mode-row {
+      display: inline-flex;
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 5px;
+      gap: 6px;
+      align-self: flex-start;
+    }
+
+    .test-mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-weight: 800;
+      padding: 8px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .test-mode-btn.active {
+      background: #0f172a;
+      color: #fff;
+    }
+
+    .test-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .test-cat-pill {
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 7px 14px;
+      border-radius: 11px;
+      cursor: pointer;
+    }
+
+    .test-cat-pill.active {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      border-color: #d97706;
+      color: #0f172a;
+    }
+
+    .test-card {
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+    }
+
+    .test-card-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .test-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      text-align: center;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 12px 8px;
+    }
+
+    .test-stat-val {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .test-stat-lbl {
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      margin-top: 2px;
+      text-transform: uppercase;
+    }
+
+    .test-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .test-schedule-box {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .test-schedule-box strong {
+      display: block;
+      color: var(--text);
+      font-size: 0.84rem;
+    }
+
+    .test-btn-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-syllabus {
+      background: #f1f5f9;
+      border: 1.5px solid #cbd5e1;
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 11px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-start-test {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      border: none;
+      color: #0f172a;
+      padding: 9px 18px;
+      border-radius: 11px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
@@ -1476,6 +1627,20 @@
       return out;
     }
 
+    function formatScheduleText(rawDate) {
+      if (!rawDate) return "";
+      const dt = new Date(rawDate);
+      if (isNaN(dt.getTime())) return String(rawDate).slice(0, 16);
+      const day = String(dt.getDate()).padStart(2, "0");
+      const mon = dt.toLocaleString("en-US", { month: "short" });
+      const yr = dt.getFullYear();
+      let hr = dt.getHours();
+      const min = String(dt.getMinutes()).padStart(2, "0");
+      const ampm = hr >= 12 ? "pm" : "am";
+      hr = hr % 12 || 12;
+      return `${day} ${mon} ${yr} | ${String(hr).padStart(2, "0")}:${min} ${ampm}`;
+    }
+
     async function fetchPwBatchBundle(batchId, fallbackBatchObj = {}) {
       let meta = {
         id: String(batchId),
@@ -1533,6 +1698,59 @@
       }
 
       return { meta, subjects };
+    }
+
+    function normalizeTestItem(rawTest, idx, defaultMode) {
+      const modeRaw = String(rawTest.testType || rawTest.type || rawTest.mode || "").toLowerCase();
+      const mode = modeRaw.includes("subj") ? "subjective" : (modeRaw.includes("obj") ? "objective" : defaultMode);
+      const qCount = rawTest.totalQuestions ?? rawTest.questionsCount ?? rawTest.questionCount ?? 0;
+      const marks = rawTest.totalMarks ?? rawTest.marks ?? rawTest.maxMarks ?? qCount;
+      const mins = rawTest.duration ?? rawTest.timeInMinutes ?? rawTest.totalTime ?? 30;
+      const tid = String(rawTest._id || rawTest.id || rawTest.testId || `test-${idx}`);
+      const title = rawTest.name || rawTest.title || rawTest.testName || `Test ${idx + 1}`;
+      const sched = formatScheduleText(rawTest.startTime || rawTest.startDate || rawTest.date || "");
+      const syllabus = rawTest.syllabus || rawTest.description || "Chapterwise & Full Syllabus Test";
+      const startUrl = rawTest.testUrl || rawTest.url || `https://s2-cdn.studyratna.cc/#batch/${encodeURIComponent(state.pwBatch?.id || "")}/test/${encodeURIComponent(tid)}`;
+      return {
+        id: tid,
+        title,
+        mode,
+        category: rawTest.categoryName || rawTest.tagName || "All Tests",
+        questions: Number(qCount) || 0,
+        marks: Number(marks) || 0,
+        durationLabel: typeof mins === "number" ? `${mins}m` : (String(mins) || "30m"),
+        schedule: sched,
+        syllabus,
+        startUrl
+      };
+    }
+
+    async function fetchPwTestsForBatch(batchId, testCats = []) {
+      const candidateUrls = [
+        `${SR_STREAM_BASE}/v1/batches/${encodeURIComponent(batchId)}/tests?page=1&limit=50`,
+        `${SR_STREAM_BASE}/v2/batches/${encodeURIComponent(batchId)}/tests?page=1&limit=50`,
+        `${SR_STREAM_BASE}/v1/batches/${encodeURIComponent(batchId)}/test-series?page=1&limit=50`
+      ];
+      for (const catId of testCats) {
+        candidateUrls.push(
+          `${SR_STREAM_BASE}/v1/test-categories/${encodeURIComponent(catId)}/tests?page=1&limit=50`,
+          `${SR_STREAM_BASE}/v2/test-categories/${encodeURIComponent(catId)}/tests?page=1&limit=50`
+        );
+      }
+
+      for (const u of candidateUrls) {
+        try {
+          const raw = await safeFetchJson(u);
+          const arr = Array.isArray(raw?.data)
+            ? raw.data
+            : (Array.isArray(raw?.data?.tests) ? raw.data.tests : (Array.isArray(raw?.tests) ? raw.tests : []));
+          if (arr.length > 0) {
+            return arr.map((t, i) => normalizeTestItem(t, i, "objective"));
+          }
+        } catch (_) {}
+      }
+
+      return [];
     }
 
     async function fetchPwAnnouncements(batchId) {
@@ -1945,6 +2163,9 @@
       pwBatch: null,
       pwBatchMeta: null,
       pwSectionTab: "subjects",
+      pwTests: [],
+      pwTestMode: "objective",
+      pwTestCatFilter: "All Tests",
       pwAnnouncements: [],
       pwSubjects: [],
       pwSubject: null,
@@ -2442,17 +2663,96 @@
       renderPwSectionTabs();
       if (secKey === "subjects") {
         renderPwSubjects();
+      } else if (secKey === "tests") {
+        contentArea.innerHTML = `<div class="empty-state"><h3>Loading Tests...</h3></div>`;
+        if (!state.pwTests.length) {
+          state.pwTests = await fetchPwTestsForBatch(state.pwBatch.id, state.pwBatchMeta?.testCats || []);
+        }
+        renderPwTestsTab();
       } else if (secKey === "announcements") {
         contentArea.innerHTML = `<div class="empty-state"><h3>Loading Announcements...</h3></div>`;
         if (!state.pwAnnouncements.length) {
           state.pwAnnouncements = await fetchPwAnnouncements(state.pwBatch.id);
         }
         renderPwAnnouncements();
-      } else if (secKey === "tests") {
-        renderPwTestsTab();
       } else if (secKey === "community") {
         renderPwCommunityTab();
       }
+    }
+
+    function showTestSyllabus(idx) {
+      const t = state.pwTests[idx];
+      if (!t) return;
+      showToast(`${t.title}: ${t.syllabus}`, true);
+    }
+
+    function renderPwTestsTab() {
+      const modeFiltered = state.pwTests.filter(t => t.mode === state.pwTestMode);
+      const cats = ["All Tests", ...new Set(modeFiltered.map(t => t.category).filter(Boolean))];
+      if (!cats.includes(state.pwTestCatFilter)) state.pwTestCatFilter = "All Tests";
+
+      const visibleTests = state.pwTestCatFilter === "All Tests"
+        ? modeFiltered
+        : modeFiltered.filter(t => t.category === state.pwTestCatFilter);
+
+      const controlsHtml = `
+        <div class="test-controls-wrap">
+          <div class="test-mode-row">
+            <button class="test-mode-btn ${state.pwTestMode === "objective" ? "active" : ""}" onclick="state.pwTestMode='objective'; state.pwTestCatFilter='All Tests'; renderPwTestsTab()">Objective</button>
+            <button class="test-mode-btn ${state.pwTestMode === "subjective" ? "active" : ""}" onclick="state.pwTestMode='subjective'; state.pwTestCatFilter='All Tests'; renderPwTestsTab()">Subjective</button>
+          </div>
+          <div class="test-pill-row">
+            ${cats.map(c => `
+              <button class="test-cat-pill ${state.pwTestCatFilter === c ? "active" : ""}" onclick="state.pwTestCatFilter=${JSON.stringify(c)}; renderPwTestsTab()">${esc(c)}</button>
+            `).join("")}
+          </div>
+        </div>
+      `;
+
+      if (!visibleTests.length) {
+        contentArea.innerHTML = controlsHtml + `
+          <div class="empty-state">
+            <h3>Is Section Mein Tests Abhi Available Nahi Hain</h3>
+            <p>Upstream test endpoint ne abhi is batch ke ${state.pwTestMode} tests return nahi kiye hain.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const cardsHtml = visibleTests.map((t) => {
+        const realIdx = state.pwTests.findIndex(x => x.id === t.id);
+        return `
+          <div class="test-card">
+            <div class="test-card-title">${esc(t.title)}</div>
+            <div class="test-stats-grid">
+              <div>
+                <div class="test-stat-val">${esc(t.questions)}</div>
+                <div class="test-stat-lbl">QUESTIONS</div>
+              </div>
+              <div>
+                <div class="test-stat-val">${esc(t.marks)}</div>
+                <div class="test-stat-lbl">MARKS</div>
+              </div>
+              <div>
+                <div class="test-stat-val">${esc(t.durationLabel)}</div>
+                <div class="test-stat-lbl">TIME</div>
+              </div>
+            </div>
+            <div class="test-footer-row">
+              <div class="test-schedule-box">
+                <span>Schedule:</span>
+                <strong>${esc(t.schedule || "Available Now")}</strong>
+              </div>
+              <div class="test-btn-group">
+                <button class="btn-syllabus" type="button" onclick="showTestSyllabus(${realIdx})">Syllabus</button>
+                <a class="btn-start-test" href="${esc(t.startUrl)}" target="_blank" rel="noopener">Start</a>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      contentArea.innerHTML = controlsHtml + `<div class="grid">${cardsHtml}</div>`;
     }
 
     function renderPwAnnouncements() {
@@ -2471,17 +2771,6 @@
       `).join("")}</div>`;
     }
 
-    function renderPwTestsTab() {
-      const m = state.pwBatchMeta || {};
-      const cats = Array.isArray(m.testCats) ? m.testCats : [];
-      contentArea.innerHTML = `
-        <div class="empty-state">
-          <h3>Batch Tests</h3>
-          <p>${cats.length ? `Test Categories Available: ${cats.length}` : "Is batch ke tests abhi portal par available nahi hain."}</p>
-        </div>
-      `;
-    }
-
     function renderPwCommunityTab() {
       const enabled = Boolean(state.pwBatchMeta?.enableCommunityWeb);
       contentArea.innerHTML = `
@@ -2498,6 +2787,9 @@
       state.pwBatch = { id: batchId, name: batchName || found.name || "Batch" };
       state.pwBatchMeta = found;
       state.pwSectionTab = "subjects";
+      state.pwTests = [];
+      state.pwTestMode = "objective";
+      state.pwTestCatFilter = "All Tests";
       state.pwAnnouncements = [];
       state.search = "";
       searchInput.value = "";
