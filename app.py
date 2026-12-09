@@ -323,7 +323,7 @@ def pw_batch_details(batch_id):
             data = j.get("data") if isinstance(j.get("data"), dict) else j
             for s in (data.get("subjects") or []):
                 if isinstance(s, dict):
-                    sid = str(s.get("subjectId") or s.get("_id") or s.get("slug") or "")
+                    sid = str(s.get("subjectId") or s._id or s.slug or "")
                     if sid:
                         subjects.append({"id": sid, "name": clean_txt(s.get("subject") or s.get("name") or "Subject"), "slug": str(s.get("slug") or sid), "lectureCount": s.get("lectureCount") or 0, "tagCount": s.get("tagCount") or 0})
     except Exception:
@@ -382,6 +382,90 @@ def pw_topic_contents():
             "pdfs": [],
         })
     return jsonify({"ok": True, "success": True, "brand": BRAND_NAME, "items": items, "has_more": len(rows) >= int(limit)})
+
+
+@app.get("/api/pw/video-url")
+@app.post("/api/pw/video-url")
+def pw_resolve_video_url():
+    req_data = request.get_json(silent=True) if request.is_json else {}
+    if not isinstance(req_data, dict):
+        req_data = {}
+
+    def pick_arg(name):
+        return str(request.args.get(name) or request.form.get(name) or req_data.get(name) or "").strip()
+
+    video_url = pick_arg("video_url")
+    video_id = pick_arg("video_id")
+    batch_id = pick_arg("batch_id")
+    subject_id = pick_arg("subject_id")
+    topic_id = pick_arg("topic_id")
+
+    if video_url.startswith(("http://", "https://")) and ".php" not in video_url.lower():
+        return jsonify({
+            "ok": True,
+            "success": True,
+            "brand": BRAND_NAME,
+            "stream_url": unwrap_stream_url(video_url),
+        })
+
+    params = {
+        "video_url": video_url,
+        "video_id": video_id,
+        "video_key": video_id,
+        "batch_id": batch_id,
+        "subject_id": subject_id,
+        "topic_id": topic_id,
+    }
+
+    try:
+        r = requests.post(f"{SR_CDN_BASE}/api/video-url-details.php", data=params, headers=make_pw_headers(), timeout=20)
+        if not r.text or not r.text.strip():
+            r = requests.get(f"{SR_CDN_BASE}/api/video-url-details.php", params=params, headers=make_pw_headers(), timeout=20)
+
+        raw_txt = (r.text or "").strip()
+        j = safe_json_from_response(r)
+        found_url = ""
+
+        if isinstance(j, dict):
+            for k in ("stream_url", "video_url", "videoUrl", "hls_url", "url", "file_url"):
+                val = j.get(k)
+                if isinstance(val, str) and val.strip().startswith("http"):
+                    found_url = unwrap_stream_url(val.strip())
+                    break
+            if not found_url and isinstance(j.get("data"), dict):
+                d = j["data"]
+                for k in ("stream_url", "video_url", "videoUrl", "hls_url", "url", "file_url"):
+                    val = d.get(k)
+                    if isinstance(val, str) and val.strip().startswith("http"):
+                        found_url = unwrap_stream_url(val.strip())
+                        break
+
+        if not found_url and raw_txt:
+            m = re.search(r"https?://[^\s\"'<>\\]+(?:\.m3u8|\.mp4|\.mpd)[^\s\"'<>\\]*", raw_txt, re.IGNORECASE)
+            if m:
+                found_url = unwrap_stream_url(m.group(0))
+
+        if found_url:
+            return jsonify({
+                "ok": True,
+                "success": True,
+                "brand": BRAND_NAME,
+                "stream_url": found_url,
+            })
+
+        return jsonify({
+            "ok": False,
+            "success": False,
+            "brand": BRAND_NAME,
+            "error": "Stream URL nahi mila",
+        }), 404
+    except Exception as exc:
+        return jsonify({
+            "ok": False,
+            "success": False,
+            "brand": BRAND_NAME,
+            "error": str(exc),
+        }), 502
 
 
 if __name__ == "__main__":
