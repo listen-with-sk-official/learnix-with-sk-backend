@@ -503,7 +503,6 @@
       box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
     }
 
-    /* Batch Hero Card & Section Tabs */
     .pw-batch-hero {
       background: #fff;
       border: 1.5px solid var(--border);
@@ -608,7 +607,6 @@
       box-shadow: 0 4px 12px rgba(245, 158, 11, 0.28);
     }
 
-    /* Tests Controls & Cards */
     .test-controls-wrap {
       display: flex;
       flex-direction: column;
@@ -1022,7 +1020,6 @@
 
     .empty-state h3 { color: var(--text); margin-bottom: 6px; }
 
-    /* Toast */
     .toast-container {
       position: fixed;
       top: 16px;
@@ -1648,6 +1645,144 @@
       if (/\b2026\b/.test(blob)) return "2026";
       if (/\b2024\b|\b2025\b/.test(blob)) return "24_25";
       return "2026";
+    }
+
+    function decodePossibleBase64Url(str) {
+      const s = String(str || "").trim();
+      if (!s) return "";
+      if (/^https?:\/\//i.test(s)) return s;
+      try {
+        const dec = atob(s);
+        if (/^https?:\/\//i.test(dec.trim())) return dec.trim();
+      } catch (_) {}
+      return "";
+    }
+
+    function pickPlayableStreamUrl(rawText, jsonObj) {
+      const checkCandidate = (val) => {
+        if (typeof val !== "string") return "";
+        const trimmed = val.trim();
+        if (!trimmed) return "";
+        const direct = decodePossibleBase64Url(trimmed);
+        if (direct && !/\.php(\?|$)/i.test(direct)) return direct;
+        return "";
+      };
+
+      if (jsonObj && typeof jsonObj === "object") {
+        const stack = [jsonObj];
+        const seen = new Set();
+        while (stack.length) {
+          const cur = stack.pop();
+          if (!cur || typeof cur !== "object" || seen.has(cur)) continue;
+          seen.add(cur);
+          for (const v of Object.values(cur)) {
+            const hit = checkCandidate(v);
+            if (hit && /\.(m3u8|mp4|mpd)(\?|$)/i.test(hit)) return hit;
+            if (v && typeof v === "object") stack.push(v);
+          }
+        }
+        for (const key of ["stream_url", "video_url", "videoUrl", "hls_url", "file_url", "url"]) {
+          const hit = checkCandidate(jsonObj[key] ?? jsonObj?.data?.[key]);
+          if (hit) return hit;
+        }
+      }
+
+      const m = String(rawText || "").match(/https?:\/\/[^\s"'<>\\]+(?:\.m3u8|\.mp4|\.mpd)[^\s"'<>\\]*/i);
+      return m ? m[0] : "";
+    }
+
+    async function tryGetDirectLectureStream(item) {
+      const directExisting = decodePossibleBase64Url(item.videoUrl);
+      if (directExisting && !/\.php(\?|$)/i.test(directExisting)) {
+        return { url: directExisting, debug: "" };
+      }
+
+      const payloadObj = {
+        video_url: item.videoUrl || "",
+        url: item.videoUrl || "",
+        video_id: item.id || "",
+        video_key: item.id || "",
+        id: item.id || "",
+        batch_id: state.pwBatch?.id || "",
+        subject_id: state.pwSubject?.id || "",
+        topic_id: state.pwTopic?.id || "",
+        video_type: "pw"
+      };
+
+      const qs = new URLSearchParams(payloadObj);
+      let lastSnippet = "";
+
+      try {
+        const rPost = await fetch("https://s2-cdn.studyratna.cc/api/video-url-details.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+          body: qs.toString()
+        });
+        const txt = await rPost.text();
+        lastSnippet = txt.slice(0, 220);
+        let parsed = null;
+        try { parsed = JSON.parse(txt.replace(/^\uFEFF/, "").trim()); } catch (_) {}
+        const found = pickPlayableStreamUrl(txt, parsed);
+        if (found) return { url: found, debug: "" };
+      } catch (e) {
+        lastSnippet = String(e?.message || e);
+      }
+
+      try {
+        const rGet = await fetch(`https://s2-cdn.studyratna.cc/api/video-url-details.php?${qs.toString()}`);
+        const txt = await rGet.text();
+        if (!lastSnippet) lastSnippet = txt.slice(0, 220);
+        let parsed = null;
+        try { parsed = JSON.parse(txt.replace(/^\uFEFF/, "").trim()); } catch (_) {}
+        const found = pickPlayableStreamUrl(txt, parsed);
+        if (found) return { url: found, debug: "" };
+      } catch (_) {}
+
+      try {
+        const back = await safeFetchJson(`${BACKEND_URL}/api/pw/video-url?${qs.toString()}`);
+        if (back?.stream_url) return { url: back.stream_url, debug: "" };
+      } catch (_) {}
+
+      return { url: "", debug: lastSnippet };
+    }
+
+    async function handleWatchPwLecture(item, btnEl) {
+      const prevText = btnEl ? btnEl.textContent : "";
+      if (btnEl) {
+        btnEl.textContent = "Opening...";
+        btnEl.disabled = true;
+      }
+
+      try {
+        const res = await tryGetDirectLectureStream(item);
+        if (res.url) {
+          openPlayer(res.url, item.title || "Lecture");
+          return;
+        }
+
+        showToast("Direct stream link nahi mila — server verification/encrypted response bhej raha hai", true);
+        if (res.debug) console.log("video-url-details raw:", res.debug);
+
+        const fallbackQs = new URLSearchParams({
+          video_url: item.videoUrl || "",
+          title: item.title || "Lecture",
+          poster: item.poster || "",
+          video_id: item.id || "",
+          video_key: item.id || "",
+          batch_id: state.pwBatch?.id || "",
+          video_type: "pw",
+          subject_id_original: state.pwSubject?.id || "",
+          topic_id: state.pwTopic?.id || "",
+          subject_slug: state.pwSubject?.slug || "",
+          topic_slug: state.pwTopic?.slug || ""
+        });
+        window.open(`https://s2-cdn.studyratna.cc/play.php?${fallbackQs.toString()}`, "_blank", "noopener");
+      } finally {
+        if (btnEl) {
+          btnEl.textContent = prevText;
+          btnEl.disabled = false;
+        }
+      }
     }
 
     async function fetchPwBatchBundle(batchId, fallbackBatchObj = {}) {
@@ -2934,23 +3069,6 @@
       }
     }
 
-    function buildPwWatchUrl(item) {
-      const qs = new URLSearchParams({
-        video_url: item.videoUrl || "",
-        title: item.title || "Lecture",
-        poster: item.poster || "",
-        video_id: item.id || "",
-        video_key: item.id || "",
-        batch_id: state.pwBatch.id || "",
-        video_type: "pw",
-        subject_id_original: state.pwSubject.id || "",
-        topic_id: state.pwTopic.id || "",
-        subject_slug: state.pwSubject.slug || "",
-        topic_slug: state.pwTopic.slug || ""
-      });
-      return `https://s2-cdn.studyratna.cc/play.php?${qs.toString()}`;
-    }
-
     function renderPwContents() {
       renderNav();
       const tabs = [
@@ -2979,7 +3097,7 @@
             <div class="meta-item">${item.date ? esc(item.date) : ""} ${item.duration ? "• " + esc(item.duration) : ""}</div>
           </div>
           <div class="card-actions" style="flex:0 0 auto;">
-            ${item.hasVideo ? `<a class="btn btn-study" href="${esc(buildPwWatchUrl(item))}" target="_blank" rel="noopener">▶ Watch Lecture</a>` : ""}
+            ${item.hasVideo ? `<button class="btn btn-study" type="button" onclick='handleWatchPwLecture(${JSON.stringify(item)}, this)'>▶ Watch Lecture</button>` : ""}
             ${(item.pdfs || []).map((p, i) => `<a class="btn btn-pdf" href="${esc(p.url)}" target="_blank" rel="noopener">📄 ${esc(p.name || ("PDF " + (i + 1)))}</a>`).join("")}
           </div>
         </div>
