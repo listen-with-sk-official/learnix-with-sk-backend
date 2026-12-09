@@ -1390,20 +1390,6 @@
 
     async function fetchPwTopicsWithFallback(batchId, sub) {
       for (const k of subjectKeyList(sub)) {
-        try {
-          const u = new URL(`${BACKEND_URL}/api/pw/topics`);
-          u.searchParams.set("batch_id", batchId);
-          u.searchParams.set("subject_id", k);
-          u.searchParams.set("subject_slug", sub.slug || k);
-          u.searchParams.set("page", "1");
-          const data = await safeFetchJson(u.toString());
-          if (Array.isArray(data.topics) && data.topics.length > 0) {
-            return data.topics;
-          }
-        } catch (_) {}
-      }
-
-      for (const k of subjectKeyList(sub)) {
         for (const ver of ["v1", "v2"]) {
           try {
             const raw = await safeFetchJson(
@@ -1423,7 +1409,20 @@
         }
       }
 
-      // Extract unique chapter tags from contents when dedicated /topics is empty
+      for (const k of subjectKeyList(sub)) {
+        try {
+          const u = new URL(`${BACKEND_URL}/api/pw/topics`);
+          u.searchParams.set("batch_id", batchId);
+          u.searchParams.set("subject_id", k);
+          u.searchParams.set("subject_slug", sub.slug || k);
+          u.searchParams.set("page", "1");
+          const data = await safeFetchJson(u.toString());
+          if (Array.isArray(data.topics) && data.topics.length > 0) {
+            return data.topics;
+          }
+        } catch (_) {}
+      }
+
       for (const k of subjectKeyList(sub)) {
         try {
           const raw = await safeFetchJson(
@@ -1492,6 +1491,22 @@
       const v2Ct = ctMap[contentType] || "videos";
 
       for (const k of subjectKeyList(sub)) {
+        const urls = [
+          `${SR_STREAM_BASE}/batch-service/v3/batch-subject-schedules/${encodeURIComponent(batchId)}/subject/${encodeURIComponent(k)}/contents?skip=${skip}&limit=${limit}&contentType=${encodeURIComponent(contentType)}&tagId=${encodeURIComponent(effectiveTag)}`,
+          `${SR_STREAM_BASE}/v2/batches/${encodeURIComponent(batchId)}/subject/${encodeURIComponent(k)}/contents?tag=${encodeURIComponent(effectiveTag)}&contentType=${encodeURIComponent(v2Ct)}&page=${pageNum}`
+        ];
+        for (const u of urls) {
+          try {
+            const raw = await safeFetchJson(u);
+            const rows = Array.isArray(raw?.data) ? raw.data : [];
+            if (rows.length > 0) {
+              return { items: normalizePwContentRows(rows, contentType), has_more: rows.length >= limit };
+            }
+          } catch (_) {}
+        }
+      }
+
+      for (const k of subjectKeyList(sub)) {
         try {
           const u = new URL(`${BACKEND_URL}/api/pw/contents`);
           u.searchParams.set("batch_id", batchId);
@@ -1506,22 +1521,6 @@
             return data;
           }
         } catch (_) {}
-      }
-
-      for (const k of subjectKeyList(sub)) {
-        const urls = [
-          `${SR_STREAM_BASE}/batch-service/v3/batch-subject-schedules/${encodeURIComponent(batchId)}/subject/${encodeURIComponent(k)}/contents?skip=${skip}&limit=${limit}&contentType=${encodeURIComponent(contentType)}&tagId=${encodeURIComponent(effectiveTag)}`,
-          `${SR_STREAM_BASE}/v2/batches/${encodeURIComponent(batchId)}/subject/${encodeURIComponent(k)}/contents?tag=${encodeURIComponent(effectiveTag)}&contentType=${encodeURIComponent(v2Ct)}&page=${pageNum}`
-        ];
-        for (const u of urls) {
-          try {
-            const raw = await safeFetchJson(u);
-            const rows = Array.isArray(raw?.data) ? raw.data : [];
-            if (rows.length > 0) {
-              return { items: normalizePwContentRows(rows, contentType), has_more: rows.length >= limit };
-            }
-          } catch (_) {}
-        }
       }
 
       return { items: [], has_more: false };
@@ -2260,7 +2259,6 @@
         if (state.pwTopics.length > 0) {
           renderPwTopics();
         } else {
-          // Direct contents fallback when no separate chapter list is returned
           openPwTopic({ id: "all", name: "All Lectures & Notes", slug: "all" });
         }
       } catch (e) {
