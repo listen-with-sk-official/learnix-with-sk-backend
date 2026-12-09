@@ -707,11 +707,13 @@ def pw_batch_details(batch_id):
 
     subjects = []
     batch_name = ""
+    upstream_status = "empty"
 
     urls = [
         f"{SR_STREAM_BASE}/v3/batches/{batch_id}/details",
         f"{SR_STREAM_BASE}/v2/batches/{batch_id}/details",
         f"{SR_STREAM_BASE}/v1/batches/{batch_id}/details",
+        f"{SR_STREAM_BASE}/v1/batches/{batch_id}/subjects",
     ]
 
     for url in urls:
@@ -719,6 +721,12 @@ def pw_batch_details(batch_id):
             r = requests.get(url, headers=make_pw_headers(), timeout=15)
             j = safe_json_from_response(r)
             if not isinstance(j, dict):
+                if r is not None:
+                    upstream_status = f"http_{r.status_code}"
+                continue
+
+            if "d" in j and isinstance(j.get("d"), str) and not j.get("data"):
+                upstream_status = "wrapped_payload"
                 continue
 
             data = j.get("data") if isinstance(j.get("data"), dict) else j
@@ -729,13 +737,16 @@ def pw_batch_details(batch_id):
             cand = (
                 data.get("subjects")
                 or data.get("subjectList")
+                or (j.get("data") if isinstance(j.get("data"), list) else None)
                 or (j.get("data", {}).get("subjects") if isinstance(j.get("data"), dict) else None)
                 or []
             )
             subjects = pw_parse_subjects_list(cand)
             if subjects:
+                upstream_status = "ok"
                 break
-        except Exception:
+        except Exception as exc:
+            upstream_status = f"error:{exc}"
             continue
 
     if not subjects:
@@ -744,12 +755,15 @@ def pw_batch_details(batch_id):
             if bid == str(batch_id):
                 batch_name = batch_name or clean_txt(b.get("name") or "")
                 subjects = pw_parse_subjects_list(b.get("subjects") or b.get("subjectList") or [])
+                if subjects:
+                    upstream_status = "from_batcha"
                 break
 
     out = {
         "ok": True,
         "success": True,
         "brand": BRAND_NAME,
+        "source_status": upstream_status,
         "batch": {
             "id": str(batch_id),
             "name": batch_name,
