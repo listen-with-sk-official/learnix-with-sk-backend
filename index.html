@@ -1360,6 +1360,15 @@
       }
     }
 
+    function subjectKeyList(sub) {
+      const out = [];
+      for (const k of [sub?.id, sub?.slug]) {
+        const s = String(k || "").trim();
+        if (s && !out.includes(s)) out.push(s);
+      }
+      return out;
+    }
+
     async function fetchPwSubjectsWithFallback(batchId) {
       try {
         const data = await safeFetchJson(`${BACKEND_URL}/api/pw/batch/${encodeURIComponent(batchId)}`);
@@ -1380,66 +1389,142 @@
     }
 
     async function fetchPwTopicsWithFallback(batchId, sub) {
-      try {
-        const u = new URL(`${BACKEND_URL}/api/pw/topics`);
-        u.searchParams.set("batch_id", batchId);
-        u.searchParams.set("subject_id", sub.id || "");
-        u.searchParams.set("subject_slug", sub.slug || "");
-        u.searchParams.set("page", "1");
-        const data = await safeFetchJson(u.toString());
-        if (Array.isArray(data.topics) && data.topics.length > 0) {
-          return data.topics;
-        }
-      } catch (_) {}
+      for (const k of subjectKeyList(sub)) {
+        try {
+          const u = new URL(`${BACKEND_URL}/api/pw/topics`);
+          u.searchParams.set("batch_id", batchId);
+          u.searchParams.set("subject_id", k);
+          u.searchParams.set("subject_slug", sub.slug || k);
+          u.searchParams.set("page", "1");
+          const data = await safeFetchJson(u.toString());
+          if (Array.isArray(data.topics) && data.topics.length > 0) {
+            return data.topics;
+          }
+        } catch (_) {}
+      }
 
-      const key = sub.id || sub.slug;
-      const raw = await safeFetchJson(`${SR_STREAM_BASE}/v1/batches/${encodeURIComponent(batchId)}/subject/${encodeURIComponent(key)}/topics?page=1&limit=50`);
-      const arr = Array.isArray(raw?.data) ? raw.data : [];
-      return arr.map(t => ({
-        id: String(t._id || t.id || ""),
-        name: t.name || t.topic || "Chapter",
-        slug: String(t.slug || ""),
-        videos: t.videos || 0,
-        notes: t.notes || 0,
-        dpps: t.exercises || 0
-      })).filter(x => x.id);
+      for (const k of subjectKeyList(sub)) {
+        for (const ver of ["v1", "v2"]) {
+          try {
+            const raw = await safeFetchJson(
+              `${SR_STREAM_BASE}/${ver}/batches/${encodeURIComponent(batchId)}/subject/${encodeURIComponent(k)}/topics?page=1&limit=50`
+            );
+            const arr = Array.isArray(raw?.data) ? raw.data : [];
+            const mapped = arr.map(t => ({
+              id: String(t._id || t.id || t.tagId || ""),
+              name: t.name || t.topic || t.title || "Chapter",
+              slug: String(t.slug || ""),
+              videos: t.videos || t.lectureVideos || 0,
+              notes: t.notes || 0,
+              dpps: t.exercises || t.dppNotes || 0
+            })).filter(x => x.id);
+            if (mapped.length > 0) return mapped;
+          } catch (_) {}
+        }
+      }
+
+      // Extract unique chapter tags from contents when dedicated /topics is empty
+      for (const k of subjectKeyList(sub)) {
+        try {
+          const raw = await safeFetchJson(
+            `${SR_STREAM_BASE}/v2/batches/${encodeURIComponent(batchId)}/subject/${encodeURIComponent(k)}/contents?tag=all&contentType=videos&page=1`
+          );
+          const rows = Array.isArray(raw?.data) ? raw.data : [];
+          const seen = new Set();
+          const tagsOut = [];
+          for (const row of rows) {
+            for (const tg of (row?.tags || [])) {
+              const tid = String(tg?._id || tg?.id || "").trim();
+              const tname = String(tg?.name || tg?.title || "").trim();
+              if (tid && tname && !seen.has(tid)) {
+                seen.add(tid);
+                tagsOut.push({ id: tid, name: tname, slug: tid, videos: 0, notes: 0, dpps: 0 });
+              }
+            }
+          }
+          if (tagsOut.length > 0) return tagsOut;
+        } catch (_) {}
+      }
+
+      return [];
+    }
+
+    function normalizePwContentRows(rows, contentType) {
+      return (rows || []).map(row => {
+        const vd = row?.videoDetails || {};
+        const pdfs = [];
+        for (const hw of (row?.homeworkIds || [])) {
+          const label = hw?.topic || hw?.note || "PDF Document";
+          for (const att of (hw?.attachmentIds || [])) {
+            const base = String(att?.baseUrl || "").replace(/\/+$/, "");
+            const key = String(att?.key || "").replace(/^\/+/, "");
+            if (base && key) pdfs.push({ name: att.name || label, url: `${base}/${key}` });
+          }
+        }
+        for (const att of (row?.attachmentIds || [])) {
+          const base = String(att?.baseUrl || "").replace(/\/+$/, "");
+          const key = String(att?.key || "").replace(/^\/+/, "");
+          if (base && key) pdfs.push({ name: att.name || row?.topic || "PDF Document", url: `${base}/${key}` });
+        }
+        const vidUrl = vd.hls_url || vd.videoUrl || row?.videoUrl || row?.url || "";
+        return {
+          id: String(row?._id || vd._id || row?.id || ""),
+          title: row?.topic || vd.name || row?.title || "Untitled",
+          poster: vd.image || row?.image || "",
+          videoUrl: vidUrl,
+          date: String(row?.date || row?.startTime || "").slice(0, 10),
+          duration: vd.duration || row?.duration || "",
+          hasVideo: Boolean(vidUrl || contentType === "LECTURES" || contentType === "DppVideos"),
+          pdfs
+        };
+      });
     }
 
     async function fetchPwContentsWithFallback(batchId, sub, topicId, contentType, skip, limit) {
-      try {
-        const u = new URL(`${BACKEND_URL}/api/pw/contents`);
-        u.searchParams.set("batch_id", batchId);
-        u.searchParams.set("subject_id", sub.id || "");
-        u.searchParams.set("subject_slug", sub.slug || "");
-        u.searchParams.set("topic_id", topicId || "");
-        u.searchParams.set("content_type", contentType);
-        u.searchParams.set("skip", String(skip));
-        u.searchParams.set("limit", String(limit));
-        const data = await safeFetchJson(u.toString());
-        if (data.success && Array.isArray(data.items) && data.items.length > 0) {
-          return data;
-        }
-      } catch (_) {}
+      const effectiveTag = topicId || "all";
+      const pageNum = Math.floor((Number(skip) || 0) / Math.max(1, Number(limit) || 20)) + 1;
+      const ctMap = {
+        LECTURES: "videos",
+        NOTES: "notes",
+        DppNotes: "DppNotes",
+        DppVideos: "DppVideos"
+      };
+      const v2Ct = ctMap[contentType] || "videos";
 
-      const key = sub.id || sub.slug;
-      const raw = await safeFetchJson(
-        `${SR_STREAM_BASE}/batch-service/v3/batch-subject-schedules/${encodeURIComponent(batchId)}/subject/${encodeURIComponent(key)}/contents?skip=${skip}&limit=${limit}&contentType=${encodeURIComponent(contentType)}&tagId=${encodeURIComponent(topicId)}`
-      );
-      const rows = Array.isArray(raw?.data) ? raw.data : [];
-      const items = rows.map(row => {
-        const vd = row.videoDetails || {};
-        return {
-          id: String(row._id || vd._id || ""),
-          title: row.topic || vd.name || "Untitled",
-          poster: vd.image || row.image || "",
-          videoUrl: vd.hls_url || vd.videoUrl || row.url || "",
-          date: String(row.date || row.startTime || "").slice(0, 10),
-          duration: vd.duration || "",
-          hasVideo: Boolean(vd.hls_url || vd.videoUrl || contentType === "LECTURES" || contentType === "DppVideos"),
-          pdfs: []
-        };
-      });
-      return { items, has_more: rows.length >= limit };
+      for (const k of subjectKeyList(sub)) {
+        try {
+          const u = new URL(`${BACKEND_URL}/api/pw/contents`);
+          u.searchParams.set("batch_id", batchId);
+          u.searchParams.set("subject_id", k);
+          u.searchParams.set("subject_slug", sub.slug || k);
+          u.searchParams.set("topic_id", effectiveTag);
+          u.searchParams.set("content_type", contentType);
+          u.searchParams.set("skip", String(skip));
+          u.searchParams.set("limit", String(limit));
+          const data = await safeFetchJson(u.toString());
+          if (data.success && Array.isArray(data.items) && data.items.length > 0) {
+            return data;
+          }
+        } catch (_) {}
+      }
+
+      for (const k of subjectKeyList(sub)) {
+        const urls = [
+          `${SR_STREAM_BASE}/batch-service/v3/batch-subject-schedules/${encodeURIComponent(batchId)}/subject/${encodeURIComponent(k)}/contents?skip=${skip}&limit=${limit}&contentType=${encodeURIComponent(contentType)}&tagId=${encodeURIComponent(effectiveTag)}`,
+          `${SR_STREAM_BASE}/v2/batches/${encodeURIComponent(batchId)}/subject/${encodeURIComponent(k)}/contents?tag=${encodeURIComponent(effectiveTag)}&contentType=${encodeURIComponent(v2Ct)}&page=${pageNum}`
+        ];
+        for (const u of urls) {
+          try {
+            const raw = await safeFetchJson(u);
+            const rows = Array.isArray(raw?.data) ? raw.data : [];
+            if (rows.length > 0) {
+              return { items: normalizePwContentRows(rows, contentType), has_more: rows.length >= limit };
+            }
+          } catch (_) {}
+        }
+      }
+
+      return { items: [], has_more: false };
     }
 
     class ResilientDownloader {
@@ -2172,7 +2257,12 @@
       contentArea.innerHTML = `<div class="empty-state"><h3>Loading Chapters...</h3></div>`;
       try {
         state.pwTopics = await fetchPwTopicsWithFallback(state.pwBatch.id, sub);
-        renderPwTopics();
+        if (state.pwTopics.length > 0) {
+          renderPwTopics();
+        } else {
+          // Direct contents fallback when no separate chapter list is returned
+          openPwTopic({ id: "all", name: "All Lectures & Notes", slug: "all" });
+        }
       } catch (e) {
         contentArea.innerHTML = `<div class="empty-state"><h3>Chapters Load Nahi Hue</h3><p>${esc(e.message)}</p></div>`;
       }
@@ -2211,7 +2301,7 @@
         const data = await fetchPwContentsWithFallback(
           state.pwBatch.id,
           state.pwSubject,
-          state.pwTopic.id || "",
+          state.pwTopic.id || "all",
           state.pwContentType,
           state.pwContentSkip,
           20
@@ -2313,7 +2403,17 @@
           renderNtBatches();
         }
       } else {
-        if (state.view === "pw_contents") { state.view = "pw_topics"; toolbar.innerHTML = ""; renderPwTopics(); }
+        if (state.view === "pw_contents") {
+          if (state.pwTopics && state.pwTopics.length > 0) {
+            state.view = "pw_topics";
+            toolbar.innerHTML = "";
+            renderPwTopics();
+          } else {
+            state.view = "pw_subjects";
+            toolbar.innerHTML = "";
+            renderPwSubjects();
+          }
+        }
         else if (state.view === "pw_topics") { state.view = "pw_subjects"; renderPwSubjects(); }
         else { state.view = "batches"; renderPwBatches(); }
       }
