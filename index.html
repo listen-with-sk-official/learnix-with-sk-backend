@@ -145,7 +145,7 @@
       position: absolute;
       inset: -12px;
       border-radius: 50%;
-      background: rgba(34, 197, 94, 0.18);
+      background: rgba(250, 204, 21, 0.22);
       filter: blur(18px);
     }
 
@@ -155,8 +155,8 @@
       width: 100%;
       height: 100%;
       border-radius: 26px;
-      background: linear-gradient(145deg, #141b17, #090c0a);
-      border: 1.5px solid rgba(74, 222, 128, 0.45);
+      background: linear-gradient(145deg, #181814, #0a0a08);
+      border: 1.5px solid rgba(250, 204, 21, 0.48);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -328,12 +328,12 @@
       width: 44px;
       height: 44px;
       border-radius: 13px;
-      background: #0c120f;
-      border: 1px solid rgba(34, 197, 94, 0.35);
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      border: 1px solid rgba(250, 204, 21, 0.35);
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14);
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.18);
       flex-shrink: 0;
     }
 
@@ -477,7 +477,7 @@
       padding: 5px;
       gap: 6px;
       width: 100%;
-      max-width: 380px;
+      max-width: 420px;
       box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
     }
 
@@ -486,7 +486,7 @@
       border: none;
       background: transparent;
       color: var(--muted);
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 700;
       padding: 10px 12px;
       border-radius: 12px;
@@ -1099,7 +1099,7 @@
     .toast.dark { background: #1e293b; }
 
     /* =========================================================
-       3. PDF & DIRECT EMBED PLAYER MODAL
+       3. PDF & DIRECT EMBED VIEWER MODAL
        ========================================================= */
     .doc-modal {
       position: fixed;
@@ -1135,7 +1135,7 @@
       gap: 10px;
     }
 
-    .doc-frame { width: 100%; flex: 1; border: none; background: #000; }
+    .doc-frame { width: 100%; flex: 1; border: none; background: #fff; }
 
     /* =========================================================
        4. PHOTO-INSPIRED CUSTOM PLAYER + QUALITY DOWNLOAD
@@ -1476,12 +1476,13 @@
     <div class="landing-main">
       <div class="landing-logo-wrap">
         <div class="landing-logo-glow"></div>
-        <div class="landing-logo-circle" aria-label="LISTEN WITH SK">
+        <div class="landing-logo-circle" aria-label="Learnix With Sk">
+          <!-- Study Open Book + SK Monogram SVG -->
           <svg width="62" height="62" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M14 34V30C14 18.9543 22.9543 10 34 10H30C41.0457 10 50 18.9543 50 30V34" stroke="#22c55e" stroke-width="5.5" stroke-linecap="round"/>
-            <rect x="10" y="30" width="9" height="17" rx="4.5" fill="#22c55e"/>
-            <rect x="45" y="30" width="9" height="17" rx="4.5" fill="#22c55e"/>
-            <text x="32" y="43" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="800" font-family="system-ui, sans-serif">SK</text>
+            <path d="M12 18C12 15.7909 13.7909 14 16 14H28C30.2091 14 32 15.7909 32 18V48C32 45.7909 30.2091 44 28 44H16C13.7909 44 12 45.7909 12 48V18Z" stroke="#facc15" stroke-width="2.6"/>
+            <path d="M52 18C52 15.7909 50.2091 14 48 14H36C33.7909 14 32 15.7909 32 18V48C32 45.7909 33.7909 44 36 44H48C50.2091 44 52 45.7909 52 48V18Z" stroke="#facc15" stroke-width="2.6"/>
+            <rect x="19" y="21" width="26" height="17" rx="5" fill="#0b0b09" stroke="#fde047" stroke-width="1.6"/>
+            <text x="32" y="33.5" text-anchor="middle" fill="#facc15" font-size="11.5" font-weight="900" font-family="system-ui, sans-serif">SK</text>
           </svg>
         </div>
       </div>
@@ -1500,7 +1501,8 @@
           <div class="platform-icon-box">
             <svg width="54" height="54" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
               <rect x="4" y="4" width="48" height="48" rx="14" fill="#111827" stroke="#2dd4bf" stroke-width="2"/>
-              <text x="28" y="34" text-anchor="middle" fill="#2dd4bf" font-size="18" font-weight="900" font-family="system-ui, sans-serif">NT</text>
+              <path d="M16 14H40" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+              <text x="28" y="35" text-anchor="middle" fill="#2dd4bf" font-size="17" font-weight="900" font-family="system-ui, sans-serif">NT</text>
             </svg>
           </div>
           <h2>Next Topper</h2>
@@ -1511,7 +1513,8 @@
           <div class="platform-icon-box">
             <svg width="54" height="54" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
               <rect x="4" y="4" width="48" height="48" rx="14" fill="#141418" stroke="#facc15" stroke-width="2"/>
-              <text x="28" y="34" text-anchor="middle" fill="#facc15" font-size="18" font-weight="900" font-family="system-ui, sans-serif">PW</text>
+              <path d="M16 14H40" stroke="#facc15" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+              <text x="28" y="35" text-anchor="middle" fill="#facc15" font-size="17" font-weight="900" font-family="system-ui, sans-serif">PW</text>
             </svg>
           </div>
           <h2>Physics Wallah</h2>
@@ -1533,11 +1536,10 @@
       <div class="nav-container">
         <div class="brand" onclick="goLanding()">
           <div class="brand-emblem">
-            <svg width="30" height="30" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M14 34V30C14 18.9543 22.9543 10 34 10H30C41.0457 10 50 18.9543 50 30V34" stroke="#22c55e" stroke-width="6" stroke-linecap="round"/>
-              <rect x="10" y="30" width="9" height="17" rx="4.5" fill="#22c55e"/>
-              <rect x="45" y="30" width="9" height="17" rx="4.5" fill="#22c55e"/>
-              <text x="32" y="43" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="800" font-family="system-ui, sans-serif">SK</text>
+            <svg width="28" height="28" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 18C12 15.7909 13.7909 14 16 14H28C30.2091 14 32 15.7909 32 18V48C32 45.7909 30.2091 44 28 44H16C13.7909 44 12 45.7909 12 48V18Z" stroke="#facc15" stroke-width="3.2"/>
+              <path d="M52 18C52 15.7909 50.2091 14 48 14H36C33.7909 14 32 15.7909 32 18V48C32 45.7909 33.7909 44 36 44H48C50.2091 44 52 45.7909 52 48V18Z" stroke="#facc15" stroke-width="3.2"/>
+              <text x="32" y="34" text-anchor="middle" fill="#facc15" font-size="13" font-weight="900" font-family="system-ui, sans-serif">SK</text>
             </svg>
           </div>
           <div>
@@ -2402,6 +2404,7 @@
       pwHasMore: false,
       pwTotal: 0,
       pwEnrolled: JSON.parse(localStorage.getItem("lws_enrolled_pw") || "{}"),
+      pwFavorites: JSON.parse(localStorage.getItem("lws_fav_pw") || "{}"),
       pwBatch: null,
       pwBatchMeta: null,
       pwSectionTab: "subjects",
@@ -2769,7 +2772,7 @@
       if (!append) contentArea.innerHTML = `<div class="empty-state"><h3>Loading Batches...</h3></div>`;
       try {
         const qTrim = state.search.trim();
-        const url = `${BACKEND_URL}/api/pw/batches?page=${state.pwPage}&limit=20&q=${encodeURIComponent(qTrim)}`;
+        const url = `${BACKEND_URL}/api/pw/batches?page=${state.pwPage}&limit=50&q=${encodeURIComponent(qTrim)}`;
         const data = await safeFetchJson(url);
         if (!data.success) throw new Error(data.error || "Failed to load");
         const incoming = Array.isArray(data.batches) ? data.batches : [];
@@ -2802,31 +2805,55 @@
       renderPwBatches();
     }
 
+    function togglePwFavorite(batchObj) {
+      const id = String(batchObj.id);
+      if (state.pwFavorites[id]) {
+        delete state.pwFavorites[id];
+        showToast(`Removed "${batchObj.name}" from Favourite Batches`, true);
+      } else {
+        state.pwFavorites[id] = batchObj;
+        showToast(`Added "${batchObj.name}" to Favourite Batches`);
+      }
+      localStorage.setItem("lws_fav_pw", JSON.stringify(state.pwFavorites));
+      renderPwBatches();
+    }
+
     function renderPwBatches() {
       clearPwBatchChrome();
       renderNav();
       overviewSection.innerHTML = "";
-      const qTrim = state.search.trim();
-      const myList = Object.values(state.pwEnrolled);
+      const qTrim = state.search.trim().toLowerCase();
 
-      const yearFiltered = qTrim
-        ? state.pwBatches
-        : state.pwBatches.filter(b => classifyBatchYearGroup(b) === state.pwYearGroup);
+      const allEnrolled = Object.values(state.pwEnrolled).filter(b =>
+        !qTrim || String(b.name || "").toLowerCase().includes(qTrim)
+      );
+      const allFavs = Object.values(state.pwFavorites).filter(b =>
+        !qTrim || String(b.name || "").toLowerCase().includes(qTrim)
+      );
 
-      const list = state.tab === "all" ? yearFiltered : myList;
+      let list = [];
+      if (state.tab === "my") {
+        list = allEnrolled;
+      } else if (state.tab === "fav") {
+        list = allFavs;
+      } else {
+        list = qTrim
+          ? state.pwBatches
+          : state.pwBatches.filter(b => classifyBatchYearGroup(b) === state.pwYearGroup);
+      }
 
       toolbar.innerHTML = `
         <div class="tabs-bar">
-          <button class="tab-btn ${state.tab === "all" ? "active" : ""}" onclick="state.tab='all'; renderPwBatches()">
-            ${qTrim ? "Search Results" : (state.pwYearGroup === "2026" ? "Latest 2026" : "2024 & 2025")} <span class="tab-count">${list.length}</span>
-          </button>
           <button class="tab-btn ${state.tab === "my" ? "active" : ""}" onclick="state.tab='my'; renderPwBatches()">
-            My Batches <span class="tab-count">${myList.length}</span>
+            My Batches <span class="tab-count">${allEnrolled.length}</span>
+          </button>
+          <button class="tab-btn ${state.tab === "fav" ? "active" : ""}" onclick="state.tab='fav'; renderPwBatches()">
+            Favourite Batches <span class="tab-count">${allFavs.length}</span>
           </button>
         </div>
         <div class="filter-bar">
-          <button class="filter-pill ${state.pwYearGroup === "2026" && !qTrim ? "active" : ""}" onclick="switchPwYearGroup('2026')">Latest 2026</button>
-          <button class="filter-pill ${state.pwYearGroup === "24_25" && !qTrim ? "active" : ""}" onclick="switchPwYearGroup('24_25')">2024 & 2025</button>
+          <button class="filter-pill ${state.tab === "all" && state.pwYearGroup === "2026" ? "active" : ""}" onclick="state.tab='all'; switchPwYearGroup('2026')">Latest 2026</button>
+          <button class="filter-pill ${state.tab === "all" && state.pwYearGroup === "24_25" ? "active" : ""}" onclick="state.tab='all'; switchPwYearGroup('24_25')">2024 & 2025</button>
         </div>
       `;
 
@@ -2838,6 +2865,7 @@
       const badgeText = state.pwYearGroup === "2026" ? "2026" : "2024-25";
       let html = `<div class="grid">${list.map(b => {
         const isEnr = Boolean(state.pwEnrolled[String(b.id)]);
+        const isFav = Boolean(state.pwFavorites[String(b.id)]);
         return `
           <div class="card ${isEnr ? "is-enrolled" : ""}">
             <div class="thumb-wrap">
@@ -2860,6 +2888,9 @@
                 <button class="btn btn-study" onclick='openPwBatch(${JSON.stringify(b.id)}, ${JSON.stringify(b.name)})'>Study Now</button>
                 <button class="btn ${isEnr ? "btn-unenroll" : "btn-enroll"}" onclick='togglePwEnroll(${JSON.stringify(b)})'>
                   ${isEnr ? "Unenroll" : "Enroll"}
+                </button>
+                <button class="btn btn-enroll" onclick='togglePwFavorite(${JSON.stringify(b)})'>
+                  ${isFav ? "★ Fav" : "☆ Fav"}
                 </button>
               </div>
             </div>
@@ -3653,7 +3684,6 @@
       dlCard.classList.add("hidden");
     };
 
-    // Agar page URL mein ?src=... diya ho toh direct open karega
     const initialSrc = new URLSearchParams(window.location.search).get("src");
     if (initialSrc) {
       openPlayer(initialSrc, "Learnix With Sk Lecture");
