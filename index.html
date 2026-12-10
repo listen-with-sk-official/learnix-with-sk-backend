@@ -49,6 +49,48 @@
     .hidden { display: none !important; }
 
     /* =========================================================
+       TOP-LEFT CHILL ZONE BUTTON (LISTEN WITH SK)
+       ========================================================= */
+    .chill-zone-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      color: #ecfdf5;
+      background: rgba(22, 163, 74, 0.16);
+      border: 1px solid rgba(74, 222, 128, 0.45);
+      box-shadow: 0 6px 18px rgba(22, 163, 74, 0.16);
+      transition: transform 0.2s var(--ease), background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .chill-zone-link:hover {
+      transform: translateY(-1px);
+      background: rgba(22, 163, 74, 0.28);
+      border-color: #4ade80;
+    }
+
+    .chill-zone-link.light {
+      color: #0f172a;
+      background: #ecfdf5;
+      border-color: #86efac;
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.1);
+    }
+
+    .chill-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 10px #22c55e;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================
        1. DARK GOLDEN HOME PAGE (2 CARDS ONLY)
        ========================================================= */
     #landingView {
@@ -60,7 +102,16 @@
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 52px 18px 28px;
+      padding: 20px 18px 28px;
+    }
+
+    .landing-top-bar {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      margin-bottom: 18px;
     }
 
     .landing-main {
@@ -84,8 +135,8 @@
 
     .landing-logo-wrap {
       position: relative;
-      width: 88px;
-      height: 88px;
+      width: 92px;
+      height: 92px;
       margin-bottom: 22px;
       animation: levitate 4s ease-in-out infinite;
     }
@@ -94,7 +145,7 @@
       position: absolute;
       inset: -12px;
       border-radius: 50%;
-      background: rgba(250, 204, 21, 0.22);
+      background: rgba(34, 197, 94, 0.18);
       filter: blur(18px);
     }
 
@@ -103,18 +154,13 @@
       z-index: 2;
       width: 100%;
       height: 100%;
-      border-radius: 50%;
-      background: linear-gradient(145deg, #181814, #0a0a08);
-      border: 1.5px solid rgba(250, 204, 21, 0.48);
+      border-radius: 26px;
+      background: linear-gradient(145deg, #141b17, #090c0a);
+      border: 1.5px solid rgba(74, 222, 128, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-family: 'Playfair Display', serif;
-      font-size: 30px;
-      font-weight: 800;
-      color: var(--gold);
       box-shadow: 0 18px 36px rgba(0, 0, 0, 0.75);
-      letter-spacing: -1px;
     }
 
     .landing-title {
@@ -183,10 +229,6 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-family: 'Playfair Display', serif;
-      font-size: 26px;
-      font-weight: 800;
-      color: var(--gold);
       box-shadow: inset 0 0 18px rgba(250, 204, 21, 0.08);
       transition: transform 0.25s var(--ease), border-color 0.25s ease;
     }
@@ -283,18 +325,15 @@
     }
 
     .brand-emblem {
-      width: 42px;
-      height: 42px;
+      width: 44px;
+      height: 44px;
       border-radius: 13px;
-      background: linear-gradient(135deg, #0f172a, #1e293b);
-      color: var(--gold);
-      font-family: 'Playfair Display', serif;
-      font-weight: 800;
-      font-size: 18px;
+      background: #0c120f;
+      border: 1px solid rgba(34, 197, 94, 0.35);
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.18);
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14);
       flex-shrink: 0;
     }
 
@@ -385,6 +424,13 @@
       flex-wrap: wrap;
       gap: 10px;
       margin-bottom: 18px;
+    }
+
+    .top-nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     .back-pill {
@@ -1053,7 +1099,7 @@
     .toast.dark { background: #1e293b; }
 
     /* =========================================================
-       3. PDF VIEWER MODAL
+       3. PDF & DIRECT EMBED PLAYER MODAL
        ========================================================= */
     .doc-modal {
       position: fixed;
@@ -1089,7 +1135,7 @@
       gap: 10px;
     }
 
-    .doc-frame { width: 100%; flex: 1; border: none; background: #fff; }
+    .doc-frame { width: 100%; flex: 1; border: none; background: #000; }
 
     /* =========================================================
        4. PHOTO-INSPIRED CUSTOM PLAYER + QUALITY DOWNLOAD
@@ -1411,13 +1457,33 @@
   </div>
 
   <!-- =========================================================
-       1. LANDING HOME PAGE (2 CARDS ONLY)
+       1. LANDING HOME PAGE (2 CARDS ONLY + TOP-LEFT CHILL ZONE)
        ========================================================= -->
   <section id="landingView">
+    <div class="landing-top-bar">
+      <a
+        class="chill-zone-link"
+        href="https://share.google/Gd2uKjJYfkpayLGbi"
+        target="_blank"
+        rel="noopener noreferrer"
+        title="LISTEN WITH SK - Official HD Music"
+      >
+        <span class="chill-pulse"></span>
+        <span>Chill zone</span>
+      </a>
+    </div>
+
     <div class="landing-main">
       <div class="landing-logo-wrap">
         <div class="landing-logo-glow"></div>
-        <div class="landing-logo-circle">LS</div>
+        <div class="landing-logo-circle" aria-label="LISTEN WITH SK">
+          <svg width="62" height="62" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M14 34V30C14 18.9543 22.9543 10 34 10H30C41.0457 10 50 18.9543 50 30V34" stroke="#22c55e" stroke-width="5.5" stroke-linecap="round"/>
+            <rect x="10" y="30" width="9" height="17" rx="4.5" fill="#22c55e"/>
+            <rect x="45" y="30" width="9" height="17" rx="4.5" fill="#22c55e"/>
+            <text x="32" y="43" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="800" font-family="system-ui, sans-serif">SK</text>
+          </svg>
+        </div>
       </div>
 
       <h1 class="landing-title">
@@ -1431,13 +1497,23 @@
 
       <nav class="platform-grid">
         <div class="platform-card" onclick="openPlatform('nt')">
-          <div class="platform-icon-box">NT</div>
+          <div class="platform-icon-box">
+            <svg width="54" height="54" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="4" y="4" width="48" height="48" rx="14" fill="#111827" stroke="#2dd4bf" stroke-width="2"/>
+              <text x="28" y="34" text-anchor="middle" fill="#2dd4bf" font-size="18" font-weight="900" font-family="system-ui, sans-serif">NT</text>
+            </svg>
+          </div>
           <h2>Next Topper</h2>
           <span class="platform-tag">HD Player + Download</span>
         </div>
 
         <div class="platform-card" onclick="openPlatform('pw')">
-          <div class="platform-icon-box">PW</div>
+          <div class="platform-icon-box">
+            <svg width="54" height="54" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="4" y="4" width="48" height="48" rx="14" fill="#141418" stroke="#facc15" stroke-width="2"/>
+              <text x="28" y="34" text-anchor="middle" fill="#facc15" font-size="18" font-weight="900" font-family="system-ui, sans-serif">PW</text>
+            </svg>
+          </div>
           <h2>Physics Wallah</h2>
           <span class="platform-tag">2026 Batches</span>
         </div>
@@ -1456,7 +1532,14 @@
     <header class="portal-header">
       <div class="nav-container">
         <div class="brand" onclick="goLanding()">
-          <div class="brand-emblem">LS</div>
+          <div class="brand-emblem">
+            <svg width="30" height="30" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M14 34V30C14 18.9543 22.9543 10 34 10H30C41.0457 10 50 18.9543 50 30V34" stroke="#22c55e" stroke-width="6" stroke-linecap="round"/>
+              <rect x="10" y="30" width="9" height="17" rx="4.5" fill="#22c55e"/>
+              <rect x="45" y="30" width="9" height="17" rx="4.5" fill="#22c55e"/>
+              <text x="32" y="43" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="800" font-family="system-ui, sans-serif">SK</text>
+            </svg>
+          </div>
           <div>
             <div class="brand-name">Learnix <span>With Sk</span></div>
             <div class="brand-tag" id="portalSubtitle">Smart Learning Portal</div>
@@ -1475,7 +1558,19 @@
 
     <main class="portal-main">
       <div class="top-nav-row">
-        <button class="back-pill" id="backBtn" type="button">← Home</button>
+        <div class="top-nav-left">
+          <button class="back-pill" id="backBtn" type="button">← Home</button>
+          <a
+            class="chill-zone-link light"
+            href="https://share.google/Gd2uKjJYfkpayLGbi"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="LISTEN WITH SK - Official HD Music"
+          >
+            <span class="chill-pulse"></span>
+            <span>Chill zone</span>
+          </a>
+        </div>
         <div class="breadcrumb" id="breadcrumb"></div>
       </div>
 
@@ -1488,7 +1583,7 @@
   </section>
 
   <!-- =========================================================
-       3. PDF VIEWER MODAL
+       3. PDF & DIRECT EMBED VIEWER MODAL
        ========================================================= -->
   <div id="docModal" class="doc-modal hidden">
     <div class="doc-shell">
@@ -1499,7 +1594,13 @@
           <button id="closeDocBtn" class="lws-icon-btn" style="width:auto; padding:0 12px; border-radius:10px; font-size:12px;" type="button">✕ Close</button>
         </div>
       </div>
-      <iframe id="docFrame" class="doc-frame" src=""></iframe>
+      <iframe
+        id="docFrame"
+        class="doc-frame"
+        src=""
+        allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+        allowfullscreen
+      ></iframe>
     </div>
   </div>
 
@@ -1760,9 +1861,6 @@
           return;
         }
 
-        showToast("Direct stream link nahi mila — server verification/encrypted response bhej raha hai", true);
-        if (res.debug) console.log("video-url-details raw:", res.debug);
-
         const fallbackQs = new URLSearchParams({
           video_url: item.videoUrl || "",
           title: item.title || "Lecture",
@@ -1776,7 +1874,7 @@
           subject_slug: state.pwSubject?.slug || "",
           topic_slug: state.pwTopic?.slug || ""
         });
-        window.open(`https://s2-cdn.studyratna.cc/play.php?${fallbackQs.toString()}`, "_blank", "noopener");
+        openEmbedPlayer(`https://s4-cdn.samfygros.com/play.php?${fallbackQs.toString()}`, item.title || "Lecture");
       } finally {
         if (btnEl) {
           btnEl.textContent = prevText;
@@ -3200,7 +3298,7 @@
     });
 
     /* =========================================================
-       PDF MODAL & PHOTO-STYLE PLAYER
+       PDF / DIRECT EMBED MODAL & PHOTO-STYLE PLAYER
        ========================================================= */
     const docModal = document.getElementById("docModal");
     const docFrame = document.getElementById("docFrame");
@@ -3210,6 +3308,21 @@
     function openDocViewer(url, title) {
       docTitle.textContent = title || "Study Material";
       docExternalBtn.href = url;
+      docFrame.style.background = "#fff";
+      docFrame.src = url;
+      docModal.classList.remove("hidden");
+    }
+
+    function openEmbedPlayer(url, title) {
+      let cleanTitle = title || "Lecture Player";
+      try {
+        const parsed = new URL(url);
+        const paramTitle = parsed.searchParams.get("title");
+        if (paramTitle && !title) cleanTitle = decodeURIComponent(paramTitle);
+      } catch (_) {}
+      docTitle.textContent = cleanTitle;
+      docExternalBtn.href = url;
+      docFrame.style.background = "#000";
       docFrame.src = url;
       docModal.classList.remove("hidden");
     }
@@ -3315,6 +3428,10 @@
     }
 
     function openPlayer(url, title) {
+      if (/play\.php(\?|$)/i.test(url)) {
+        openEmbedPlayer(url, title);
+        return;
+      }
       destroyMediaEngines();
       closeAllPopovers();
       state.videoUrl = url;
@@ -3535,6 +3652,12 @@
       state.downloader = null;
       dlCard.classList.add("hidden");
     };
+
+    // Agar page URL mein ?src=... diya ho toh direct open karega
+    const initialSrc = new URLSearchParams(window.location.search).get("src");
+    if (initialSrc) {
+      openPlayer(initialSrc, "Learnix With Sk Lecture");
+    }
   </script>
 </body>
 </html>
