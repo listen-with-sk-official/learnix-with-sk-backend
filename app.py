@@ -1,6 +1,10 @@
+import difflib
+import json
 import os
+import re
 from urllib.parse import urlparse
-from flask import Flask, jsonify, request, send_from_directory, Response
+
+from flask import Flask, Response, jsonify, request, send_from_directory
 import requests
 
 app = Flask(__name__, static_folder=".", static_url_path="")
@@ -12,11 +16,14 @@ DEFAULT_EXAMS_URL = (
     "study-material/exams-with-categories"
 )
 
+STATE_FILE = os.environ.get("USER_STATE_FILE", "user_batches_state.json")
+
 ALLOWED_PROXY_HOSTS = {
     "s4-cdn.samfygros.com",
     "semfy-gros.github.io",
     "static.pw.live",
     "d2bps9p1kiy4ka.cloudfront.net",
+    "i.ibb.co",
 }
 
 HEADERS = {
@@ -27,6 +34,143 @@ HEADERS = {
     "Referer": f"{BASE_CDN}/",
     "Accept": "application/json, text/plain, */*",
 }
+
+
+def load_user_state() -> dict:
+    if os.path.exists(STATE_FILE):
+        try:
+            with open(STATE_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return {
+                    "my_batches": list(dict.fromkeys(data.get("my_batches", []))),
+                    "favourite_batches": list(
+                        dict.fromkeys(data.get("favourite_batches", []))
+                    ),
+                }
+        except (OSError, json.JSONDecodeError):
+            pass
+    return {"my_batches": [], "favourite_batches": []}
+
+
+def save_user_state(state: dict) -> None:
+    clean = {
+        "my_batches": list(dict.fromkeys(state.get("my_batches", []))),
+        "favourite_batches": list(dict.fromkeys(state.get("favourite_batches", []))),
+    }
+    with open(STATE_FILE, "w", encoding="utf-8") as f:
+        json.dump(clean, f, indent=2)
+
+
+def extract_batch_list(raw_payload) -> list[dict]:
+    if isinstance(raw_payload, list):
+        items = raw_payload
+    elif isinstance(raw_payload, dict):
+        for key in ("batches", "data", "items", "results", "courses"):
+            val = raw_payload.get(key)
+            if isinstance(val, list):
+                items = val
+                break
+            if isinstance(val, dict):
+                for inner_key in ("batches", "data", "items", "results"):
+                    if isinstance(val.get(inner_key), list):
+                        items = val[inner_key]
+                        break
+                else:
+                    continue
+                break
+        else:
+            items = []
+    else:
+        items = []
+
+    normalized = []
+    for idx, item in enumerate(items):
+        if not isinstance(item, dict):
+            continue
+        batch_id = str(
+            item.get("id")
+            or item.get("_id")
+            or item.get("slug")
+            or item.get("batchId")
+            or f"batch-{idx}"
+        )
+        title = str(
+            item.get("name")
+            or item.get("title")
+            or item.get("batchName")
+            or item.get("course_name")
+            or f"Batch {idx + 1}"
+        ).strip()
+        subtitle = str(
+            item.get("target")
+            or item.get("description")
+            or item.get("subtitle")
+            or ""
+        ).strip()
+        image = str(
+            item.get("image")
+            or item.get("thumbnail")
+            or item.get("poster")
+            or item.get("icon")
+            or "https://i.ibb.co/5Xx3MwkC/IMG-20261208-173001-151.jpg"
+        ).strip()
+
+        combined_text = f"{title} {subtitle} {json.dumps(item, ensure_ascii=False)}"
+        years = re.findall(r"\b(202[4-9]|2030)\b", combined_text)
+        year = years[0] if years else ""
+
+        normalized.append(
+            {
+                "id": batch_id,
+                "title": title,
+                "subtitle": subtitle,
+                "image": image,
+                "year": year,
+                "raw": item,
+            }
+        )
+    return normalized
+
+
+def typo_score(query: str, batch: dict) -> float:
+    q = query.strip().lower()
+    if not q:
+        return 1.0
+
+    title = batch["title"].lower()
+    sub = batch["subtitle"].lower()
+    haystack = f"{title} {sub}".strip()
+
+    if q in title:
+        return 1.0
+    if q in haystack:
+        return 0.92
+
+    q_tokens = re.findall(r"[a-z0-9]+", q)
+    h_tokens = re.findall(r"[a-z0-9]+", haystack)
+    if not q_tokens:
+        return 0.0
+
+    token_scores = []
+    for qt in q_tokens:
+        best = difflib.SequenceMatcher(None, qt, title).ratio()
+        for ht in h_tokens:
+            if ht.startswith(qt) or qt.startswith(ht):
+                best = max(best, 0.85)
+            ratio = difflib.SequenceMatcher(None, qt, ht).ratio()
+            if ratio > best:
+                best = ratio
+        token_scores.append(best)
+
+    avg_score = sum(token_scores) / len(token_scores)
+    full_ratio = difflib.SequenceMatcher(None, q, haystack[: len(q) + 25]).ratio()
+    return max(avg_score, full_ratio)
+
+
+def fetch_all_batches(batch_url: str = DEFAULT_BATCH_URL) -> list[dict]:
+    resp = requests.get(batch_url, headers=HEADERS, timeout=25)
+    resp.raise_for_status()
+    return extract_batch_list(resp.json())
 
 
 def forward_request(url: str, params: dict | None = None):
@@ -43,9 +187,9 @@ def home():
     if os.path.exists("index.html"):
         return send_from_directory(".", "index.html")
     return (
-        "<h3>app.py is running</h3>"
-        "<p>index.html abhi add nahi hui hai. Jab aap index.html doge, "
-        "yeh route usse serve karega.</p>",
+        "<h3>app.py is ready</h3>"
+        "<p>index.html abhi nahi diya gaya hai. Jab aap index.html bhejenge, "
+        "yeh route direct usse open karega (no registration, no shortener).</p>",
         200,
     )
 
@@ -55,16 +199,165 @@ def health():
     return jsonify({"status": "ok", "index_present": os.path.exists("index.html")})
 
 
-@app.route("/api/batch")
-def get_batch():
+@app.route("/api/batches")
+def api_batches():
+    """
+    Query params:
+      - q: search string (supports typo tolerance)
+      - year: '2026', '2025', or 'all' (default 'all')
+      - tab: 'all', 'my', or 'fav' (default 'all')
+      - offset: int (default 0)
+      - limit: int (default 15)
+    """
+    q = request.args.get("q", "").strip()
+    year = request.args.get("year", "all").strip().lower()
+    tab = request.args.get("tab", "all").strip().lower()
+
+    try:
+        offset = max(0, int(request.args.get("offset", 0)))
+        limit = max(1, min(100, int(request.args.get("limit", 15))))
+    except ValueError:
+        offset, limit = 0, 15
+
     batch_url = request.args.get("url", DEFAULT_BATCH_URL)
     parsed = urlparse(batch_url)
     if parsed.netloc not in ALLOWED_PROXY_HOSTS:
         return jsonify({"ok": False, "error": "Host not allowed"}), 400
-    params = {}
-    if "v" in request.args:
-        params["v"] = request.args["v"]
-    return forward_request(batch_url, params=params)
+
+    try:
+        all_batches = fetch_all_batches(batch_url)
+    except requests.RequestException as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 502
+
+    state = load_user_state()
+    my_set = set(state["my_batches"])
+    fav_set = set(state["favourite_batches"])
+
+    filtered = []
+    for b in all_batches:
+        b_copy = {
+            **b,
+            "is_my_batch": b["id"] in my_set,
+            "is_favourite": b["id"] in fav_set,
+            "direct_open": True,
+        }
+
+        if tab == "my" and not b_copy["is_my_batch"]:
+            continue
+        if tab == "fav" and not b_copy["is_favourite"]:
+            continue
+
+        # Search ke dauran jab query (q) di gayi ho, tab sabhi years ke batches search honge
+        if not q and year in ("2026", "2025"):
+            if b["year"] != year:
+                continue
+
+        if q:
+            score = typo_score(q, b)
+            if score < 0.56:
+                continue
+            b_copy["_score"] = round(score, 3)
+
+        filtered.append(b_copy)
+
+    if q:
+        filtered.sort(key=lambda x: x.get("_score", 0), reverse=True)
+
+    total = len(filtered)
+    sliced = filtered[offset : offset + limit]
+    has_more = (offset + limit) < total
+
+    return jsonify(
+        {
+            "ok": True,
+            "total": total,
+            "offset": offset,
+            "limit": limit,
+            "has_more": has_more,
+            "batches": sliced,
+            "counts": {
+                "all": len(all_batches),
+                "2026": sum(1 for x in all_batches if x["year"] == "2026"),
+                "2025": sum(1 for x in all_batches if x["year"] == "2025"),
+                "my": len(my_set),
+                "fav": len(fav_set),
+            },
+        }
+    )
+
+
+@app.route("/api/batch/<path:batch_id>")
+def api_batch_detail(batch_id: str):
+    """Direct batch detail/content payload without registration or shortener."""
+    try:
+        all_batches = fetch_all_batches()
+    except requests.RequestException as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 502
+
+    for b in all_batches:
+        if b["id"] == batch_id:
+            state = load_user_state()
+            return jsonify(
+                {
+                    "ok": True,
+                    "batch": {
+                        **b,
+                        "is_my_batch": b["id"] in set(state["my_batches"]),
+                        "is_favourite": b["id"] in set(state["favourite_batches"]),
+                        "direct_access": True,
+                    },
+                }
+            )
+    return jsonify({"ok": False, "error": "Batch not found"}), 404
+
+
+@app.route("/api/user-state", methods=["GET", "POST"])
+def api_user_state():
+    """
+    POST payload:
+      {
+        "list": "my_batches" | "favourite_batches",
+        "batch_id": "123",
+        "action": "add" | "remove" | "toggle"
+      }
+    """
+    state = load_user_state()
+    if request.method == "GET":
+        return jsonify({"ok": True, **state})
+
+    body = request.get_json(silent=True) or {}
+    target_list = body.get("list")
+    batch_id = str(body.get("batch_id", "")).strip()
+    action = body.get("action", "toggle").strip().lower()
+
+    if target_list not in ("my_batches", "favourite_batches") or not batch_id:
+        return jsonify({"ok": False, "error": "Invalid list or batch_id"}), 400
+
+    current = state[target_list]
+    exists = batch_id in current
+
+    if action == "add" or (action == "toggle" and not exists):
+        if not exists:
+            current.append(batch_id)
+        active = True
+    elif action == "remove" or (action == "toggle" and exists):
+        current = [x for x in current if x != batch_id]
+        active = False
+    else:
+        return jsonify({"ok": False, "error": "Invalid action"}), 400
+
+    state[target_list] = current
+    save_user_state(state)
+
+    return jsonify(
+        {
+            "ok": True,
+            "list": target_list,
+            "batch_id": batch_id,
+            "active": active,
+            **state,
+        }
+    )
 
 
 @app.route("/api/exams")
