@@ -1,1 +1,952 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LEARNIX WITH SK — Direct Study & Batches</title>
+  <meta name="description" content="LEARNIX WITH SK — Direct online study platform. No registration, no shorteners, instant access to batches, lectures, notes & DPPs." />
+  <link rel="icon" href="https://i.ibb.co/5Xx3MwkC/IMG-20261208-173001-151.jpg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    try {
+      if (localStorage.getItem('LEARNIX_THEME') === 'DARK') {
+        document.documentElement.classList.add('dark');
+      }
+    } catch (e) {}
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="bg-[#f8fafc] dark:bg-[#0f172a] text-slate-900 dark:text-slate-100 min-h-screen font-sans antialiased selection:bg-indigo-600 selection:text-white">
 
+  <div class="flex min-h-screen relative">
+    <!-- Mobile Drawer Backdrop -->
+    <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden xl:hidden"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="z-50 w-64 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-r border-slate-200/80 dark:border-slate-800 shadow-[2px_0_12px_rgba(0,0,0,0.02)] transform transition-transform duration-200 ease-out flex flex-col justify-between fixed top-0 left-0 -translate-x-full h-full xl:sticky xl:top-0 xl:translate-x-0 xl:h-screen xl:z-auto">
+      <div>
+        <!-- Brand Header -->
+        <div class="p-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+          <a href="#explore" onclick="resetToHome(event)" class="flex items-center gap-3 group">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-violet-600 p-0.5 shadow-md shadow-indigo-500/20 group-hover:scale-105 transition-transform flex items-center justify-center">
+              <div class="w-full h-full bg-white dark:bg-slate-900 rounded-[10px] flex items-center justify-center overflow-hidden">
+                <!-- Custom LEARNIX WITH SK SVG Emblem -->
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" class="w-8 h-8">
+                  <defs>
+                    <linearGradient id="brandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#2563eb" />
+                      <stop offset="100%" stop-color="#7c3aed" />
+                    </linearGradient>
+                  </defs>
+                  <rect width="40" height="40" rx="10" fill="url(#brandGrad)" />
+                  <path d="M20 9L7 15.5L20 22L33 15.5L20 9Z" fill="#ffffff" />
+                  <path d="M12 19.5V26.5C12 29 15.6 31 20 31C24.4 31 28 29 28 26.5V19.5L20 23.5L12 19.5Z" fill="rgba(255,255,255,0.88)" />
+                </svg>
+              </div>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-extrabold text-sm tracking-tight text-slate-900 dark:text-white leading-tight">LEARNIX WITH SK</span>
+              <span class="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">Direct Learning Hub</span>
+            </div>
+          </a>
+          <button onclick="toggleSidebar(false)" class="xl:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close menu">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="p-3 space-y-1.5 overflow-y-auto max-h-[calc(100vh-14rem)]">
+          <div class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Menu</div>
+
+          <button onclick="switchTab('all'); toggleSidebar(false)" id="nav-all" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold cursor-pointer transition-all duration-200 bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-indigo-500/25">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></svg>
+            <span class="flex-1 text-left">All Batches</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+          </button>
+
+          <button onclick="switchTab('my'); toggleSidebar(false)" id="nav-my" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold cursor-pointer transition-all duration-200 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/60">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>
+            <span class="flex-1 text-left">My Batches</span>
+            <span id="sidebarMyCount" class="px-1.5 py-0.5 text-[10px] rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 font-bold">0</span>
+          </button>
+
+          <button onclick="switchTab('fav'); toggleSidebar(false)" id="nav-fav" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold cursor-pointer transition-all duration-200 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/60">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+            <span class="flex-1 text-left">Favourite Batches</span>
+            <span id="sidebarFavCount" class="px-1.5 py-0.5 text-[10px] rounded-full bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-300 font-bold">0</span>
+          </button>
+
+          <a href="https://t.me/+cksVWUi0uOs1YjJl" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold cursor-pointer transition-all duration-200 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/60">
+            <svg class="w-4 h-4 flex-shrink-0 text-sky-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>
+            <span class="flex-1">Join Telegram</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Community Card -->
+      <div class="p-3 border-t border-slate-200/80 dark:border-slate-800">
+        <div class="p-3.5 rounded-2xl bg-gradient-to-br from-indigo-50 to-blue-50 dark:from-slate-800/80 dark:to-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50 shadow-sm">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="w-7 h-7 rounded-lg bg-sky-500 text-white flex items-center justify-center">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold text-slate-900 dark:text-white">LEARNIX Community</h4>
+              <p class="text-[10px] text-slate-500 dark:text-slate-400">Free batch updates & PDFs</p>
+            </div>
+          </div>
+          <a href="https://t.me/+cksVWUi0uOs1YjJl" target="_blank" rel="noopener noreferrer" class="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition-all">
+            <span>Join Channel</span>
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Sticky Header -->
+      <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800 px-3 sm:px-6 py-2.5 flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.03)]">
+        <div class="flex items-center gap-2">
+          <button onclick="toggleSidebar(true)" class="h-10 w-10 xl:hidden inline-flex items-center justify-center text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 rounded-lg" aria-label="Open menu">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+          </button>
+
+          <button id="headerBackBtn" onclick="handleBackAction()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100/80 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200/60 dark:border-slate-700 transition-all">
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+            <span id="headerBackLabel">Back</span>
+          </button>
+
+          <span class="hidden sm:inline-block font-extrabold text-sm tracking-tight bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent ml-1">
+            LEARNIX WITH SK
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <!-- Theme Toggle -->
+          <button onclick="toggleTheme()" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/60 dark:border-slate-800 transition-colors" title="Switch Theme">
+            <svg id="sunIcon" class="h-4 w-4 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          </button>
+
+          <!-- Open Access Badge (No Registration Needed) -->
+          <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/70">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>Direct Study • Free Access</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- VIEW 1: EXPLORE BATCHES LIST PAGE -->
+      <main id="exploreView" class="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-6 py-5 space-y-5">
+
+        <!-- Hero Card -->
+        <section class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-6 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 text-xs font-bold border border-indigo-100 dark:border-indigo-900/50">
+              <span>🎓 LEARNIX WITH SK • Direct Education Hub</span>
+            </div>
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">No Login • No Shortener • Direct Padhai</span>
+          </div>
+
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              Explore Batches
+            </h1>
+            <!-- Changed Starting Thought -->
+            <p id="startThought" class="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium">
+              "Seekhne ki koi seema nahi — roz ek naya kadam, har din ek nayi udaan." • Bina kisi registration ya shortener ke seedha apna batch kholein aur padhai shuru karein.
+            </p>
+          </div>
+
+          <!-- Search Bar (with Typo Tolerance) -->
+          <div class="space-y-2.5">
+            <form onsubmit="handleSearchSubmit(event)" class="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl p-1.5 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 transition-all">
+              <div class="pl-2.5 text-slate-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              </div>
+              <input
+                id="searchInput"
+                type="text"
+                oninput="handleSearchInput(this.value)"
+                placeholder="Search any batch (2025, 2026, Lakshya, Arjuna, Vidyapeeth...)"
+                class="flex-1 bg-transparent text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none py-2 px-1"
+              />
+              <button type="button" id="clearSearchBtn" onclick="clearSearch()" class="hidden px-2 py-1 text-xs font-semibold text-slate-400 hover:text-slate-700 dark:hover:text-white">
+                ✕
+              </button>
+              <button type="submit" class="px-4 sm:px-5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all cursor-pointer">
+                Search
+              </button>
+            </form>
+
+            <!-- 2 Buttons Directly Below Search: My Batches & Favourite Batches -->
+            <div class="grid grid-cols-2 gap-2.5 pt-0.5">
+              <button id="btnMyBatches" onclick="toggleTabFilter('my')" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition-all cursor-pointer">
+                <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                <span>My Batches</span>
+                <span id="pillMyCount" class="px-1.5 py-0.5 text-[10px] rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">0</span>
+              </button>
+
+              <button id="btnFavBatches" onclick="toggleTabFilter('fav')" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 hover:border-rose-400 transition-all cursor-pointer">
+                <svg class="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                <span>Favourite Batches</span>
+                <span id="pillFavCount" class="px-1.5 py-0.5 text-[10px] rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">0</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Poster Banner -->
+          <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-950 via-indigo-950 to-blue-900 border border-indigo-500/30 p-4 sm:p-5 text-white shadow-md">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider">
+                  ★ LEARNIX WITH SK SPECIAL
+                </div>
+                <h2 class="text-base sm:text-xl font-extrabold tracking-tight">
+                  100% Free Direct Batches • 2026 & 2025 Sessions
+                </h2>
+                <p class="text-xs text-slate-200/90">
+                  Kisi bhi batch par click karein — bina registration aur bina shortener ke seedha lectures, notes & DPPs khulenge.
+                </p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="px-3 py-2 rounded-xl bg-white/10 backdrop-blur-xs border border-white/15 text-center">
+                  <div class="text-xs font-extrabold text-amber-300">ZERO ADS</div>
+                  <div class="text-[10px] text-slate-200">Direct Player</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Directly Below Poster: Latest 2026 Batches & Side-by-Side 2025 Batches -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex items-center gap-2">
+              <button id="yearBtn2026" onclick="selectYear('2026')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm shadow-indigo-500/25 transition-all cursor-pointer">
+                Latest 2026 Batches
+              </button>
+              <button id="yearBtn2025" onclick="selectYear('2025')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700 transition-all cursor-pointer">
+                2025 Batches
+              </button>
+              <button id="yearBtnAll" onclick="selectYear('all')" class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all cursor-pointer">
+                All
+              </button>
+            </div>
+
+            <div id="searchStatusHint" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hidden">
+              Searching across all 2026 & 2025 batches (typo-friendly)
+            </div>
+          </div>
+        </section>
+
+        <!-- Section Title + Count -->
+        <section class="space-y-4">
+          <div class="flex items-center justify-between px-1">
+            <h2 id="sectionHeading" class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
+              Latest 2026 Batches
+            </h2>
+            <span id="batchCountBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-900/50">
+              Loading...
+            </span>
+          </div>
+
+          <!-- Batches Grid -->
+          <div id="batchesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Skeleton Placeholders -->
+            <div class="h-72 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 animate-pulse"></div>
+            <div class="h-72 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 animate-pulse"></div>
+            <div class="h-72 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 animate-pulse"></div>
+          </div>
+
+          <!-- Empty State -->
+          <div id="emptyState" class="hidden bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-8 text-center space-y-3">
+            <div class="text-3xl">📚</div>
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Koi batch nahi mila</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+              Search keyword badal kar dekhein ya "All" / "2026" / "2025" tab select karein.
+            </p>
+            <button onclick="resetFilters()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 cursor-pointer">
+              Reset Filters
+            </button>
+          </div>
+
+          <!-- Load More Button -->
+          <div id="loadMoreWrapper" class="hidden pt-2 pb-6 flex justify-center">
+            <button id="loadMoreBtn" onclick="loadMoreBatches()" class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-slate-800 text-indigo-600 dark:text-indigo-300 font-extrabold text-xs sm:text-sm border-2 border-indigo-200 dark:border-indigo-800/70 shadow-sm transition-all cursor-pointer">
+              <span>Load More Batches</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <!-- VIEW 2: DIRECT BATCH STUDY PAGE (NO REGISTRATION, NO SHORTENER) -->
+      <main id="batchDetailView" class="hidden flex-1 max-w-5xl w-full mx-auto px-3.5 sm:px-6 py-5 space-y-5">
+        <div id="batchDetailContainer"></div>
+      </main>
+
+      <!-- Footer -->
+      <footer class="border-t border-slate-200/80 dark:border-slate-800 py-4 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
+        <span class="font-bold text-slate-700 dark:text-slate-200">LEARNIX WITH SK</span> • Direct Study Portal — No Registration • No Link Shorteners
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    const STATE = {
+      batches: [],
+      offset: 0,
+      limit: 12,
+      hasMore: false,
+      total: 0,
+      year: '2026',      // Default: Latest 2026 Batches below poster
+      tab: 'all',        // 'all' | 'my' | 'fav'
+      query: '',
+      myBatches: new Set(),
+      favBatches: new Set(),
+      loading: false,
+      activeBatch: null,
+      activeSubjectIdx: 0,
+      activeContentTab: 'lectures'
+    };
+
+    // Load local saved My Batches & Favourites immediately
+    function initLocalState() {
+      try {
+        const my = JSON.parse(localStorage.getItem('LEARNIX_MY_BATCHES') || '[]');
+        const fav = JSON.parse(localStorage.getItem('LEARNIX_FAV_BATCHES') || '[]');
+        STATE.myBatches = new Set(my.map(String));
+        STATE.favBatches = new Set(fav.map(String));
+      } catch (e) {}
+      syncCountBadges();
+    }
+
+    function persistLocalState() {
+      try {
+        localStorage.setItem('LEARNIX_MY_BATCHES', JSON.stringify([...STATE.myBatches]));
+        localStorage.setItem('LEARNIX_FAV_BATCHES', JSON.stringify([...STATE.favBatches]));
+      } catch (e) {}
+      syncCountBadges();
+    }
+
+    function syncCountBadges() {
+      const myCount = STATE.myBatches.size;
+      const favCount = STATE.favBatches.size;
+      ['sidebarMyCount', 'pillMyCount'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = myCount;
+      });
+      ['sidebarFavCount', 'pillFavCount'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = favCount;
+      });
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      try {
+        localStorage.setItem('LEARNIX_THEME', isDark ? 'DARK' : 'LIGHT');
+      } catch (e) {}
+    }
+
+    function toggleSidebar(open) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    // Generate deterministic SVG Logo with Batch Name/Initials
+    function createBatchSvgLogo(title, id) {
+      const words = (title || 'LS').replace(/[^a-zA-Z0-9\s]/g, '').trim().split(/\s+/).filter(Boolean);
+      const initials = words.length >= 2
+        ? (words[0][0] + words[1][0]).toUpperCase()
+        : (words[0] || 'LS').slice(0, 2).toUpperCase();
+
+      const palettes = [
+        ['#2563eb', '#7c3aed'],
+        ['#0284c7', '#4f46e5'],
+        ['#4f46e5', '#db2777'],
+        ['#059669', '#0d9488'],
+        ['#d97706', '#dc2626']
+      ];
+      let hash = 0;
+      const key = `${id}:${title}`;
+      for (let i = 0; i < key.length; i++) hash = ((hash << 5) - hash) + key.charCodeAt(i);
+      const [c1, c2] = palettes[Math.abs(hash) % palettes.length];
+      const gid = `lg_${Math.abs(hash)}`;
+
+      return `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="w-11 h-11 rounded-xl shrink-0 shadow-sm">
+          <defs>
+            <linearGradient id="${gid}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="${c1}"/>
+              <stop offset="100%" stop-color="${c2}"/>
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="16" fill="url(#${gid})"/>
+          <circle cx="52" cy="12" r="9" fill="rgba(255,255,255,0.18)"/>
+          <text x="32" y="39" text-anchor="middle" fill="#ffffff" font-family="Inter,system-ui,sans-serif" font-size="21" font-weight="800">${initials}</text>
+        </svg>
+      `;
+    }
+
+    function updateFilterUI() {
+      // Year buttons
+      const y2026 = document.getElementById('yearBtn2026');
+      const y2025 = document.getElementById('yearBtn2025');
+      const yAll = document.getElementById('yearBtnAll');
+
+      const activeYearCls = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm shadow-indigo-500/25 transition-all cursor-pointer';
+      const inactiveYearCls = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700 transition-all cursor-pointer';
+
+      y2026.className = (!STATE.query && STATE.year === '2026') ? activeYearCls : inactiveYearCls;
+      y2025.className = (!STATE.query && STATE.year === '2025') ? activeYearCls : inactiveYearCls;
+      yAll.className = (STATE.query || STATE.year === 'all')
+        ? 'px-3.5 py-2 rounded-xl text-xs font-extrabold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition-all cursor-pointer'
+        : 'px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 transition-all cursor-pointer';
+
+      // My Batches & Favourite Batches buttons below search
+      const btnMy = document.getElementById('btnMyBatches');
+      const btnFav = document.getElementById('btnFavBatches');
+
+      btnMy.className = STATE.tab === 'my'
+        ? 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-200 shadow-xs transition-all cursor-pointer'
+        : 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition-all cursor-pointer';
+
+      btnFav.className = STATE.tab === 'fav'
+        ? 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-rose-500 bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-200 shadow-xs transition-all cursor-pointer'
+        : 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 hover:border-rose-400 transition-all cursor-pointer';
+
+      // Section Heading
+      const heading = document.getElementById('sectionHeading');
+      const hint = document.getElementById('searchStatusHint');
+      if (STATE.query) {
+        heading.textContent = `Search Results for "${STATE.query}"`;
+        hint.classList.remove('hidden');
+      } else {
+        hint.classList.add('hidden');
+        if (STATE.tab === 'my') heading.textContent = 'My Saved Batches';
+        else if (STATE.tab === 'fav') heading.textContent = 'Favourite Batches';
+        else if (STATE.year === '2026') heading.textContent = 'Latest 2026 Batches';
+        else if (STATE.year === '2025') heading.textContent = '2025 Batches';
+        else heading.textContent = 'All Available Batches';
+      }
+    }
+
+    async function fetchBatches(reset = true) {
+      if (STATE.loading) return;
+      STATE.loading = true;
+      if (reset) {
+        STATE.offset = 0;
+        STATE.batches = [];
+        document.getElementById('batchesGrid').innerHTML = `
+          <div class="h-72 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 animate-pulse"></div>
+          <div class="h-72 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 animate-pulse"></div>
+          <div class="h-72 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 animate-pulse"></div>
+        `;
+      } else {
+        const btn = document.getElementById('loadMoreBtn');
+        if (btn) btn.innerHTML = '<span>Loading more batches...</span>';
+      }
+
+      updateFilterUI();
+
+      const params = new URLSearchParams({
+        q: STATE.query,
+        year: STATE.query ? 'all' : STATE.year,
+        tab: STATE.tab,
+        offset: String(STATE.offset),
+        limit: String(STATE.limit)
+      });
+
+      try {
+        const res = await fetch(`/api/batches?${params.toString()}`);
+        const data = await res.json();
+
+        if (data.ok && Array.isArray(data.batches)) {
+          let incoming = data.batches;
+
+          // Sync local My Batches / Favourite filters cleanly even on fresh sessions
+          if (STATE.tab === 'my') {
+            incoming = incoming.filter(b => STATE.myBatches.has(String(b.id)) || b.is_my_batch);
+          } else if (STATE.tab === 'fav') {
+            incoming = incoming.filter(b => STATE.favBatches.has(String(b.id)) || b.is_favourite);
+          }
+
+          STATE.batches = reset ? incoming : [...STATE.batches, ...incoming];
+          STATE.total = data.total ?? STATE.batches.length;
+          STATE.hasMore = Boolean(data.has_more);
+          STATE.offset += data.batches.length;
+        }
+      } catch (err) {
+        console.error('Batch fetch error:', err);
+      } finally {
+        STATE.loading = false;
+        renderBatches();
+      }
+    }
+
+    function renderBatches() {
+      const grid = document.getElementById('batchesGrid');
+      const empty = document.getElementById('emptyState');
+      const loadMoreWrap = document.getElementById('loadMoreWrapper');
+      const loadMoreBtn = document.getElementById('loadMoreBtn');
+      const badge = document.getElementById('batchCountBadge');
+
+      badge.textContent = `${STATE.total || STATE.batches.length} Batches`;
+
+      if (!STATE.batches.length) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        loadMoreWrap.classList.add('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+
+      grid.innerHTML = STATE.batches.map(batch => {
+        const id = String(batch.id);
+        const title = escapeHtml(batch.title || 'LEARNIX WITH SK Batch');
+        const subtitle = escapeHtml(batch.subtitle || 'Complete Lectures, Class Notes & DPPs');
+        const yearBadge = batch.year ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-400 text-slate-950">${escapeHtml(batch.year)}</span>` : '';
+        const isMy = STATE.myBatches.has(id) || batch.is_my_batch;
+        const isFav = STATE.favBatches.has(id) || batch.is_favourite;
+        const svgMarkup = batch.svg_logo || createBatchSvgLogo(batch.title, id);
+
+        const raw = batch.raw || {};
+        const startDate = raw.startDate || raw.start_date || '2026 Session';
+        const lang = raw.language || 'Hinglish';
+
+        return `
+          <article class="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 shadow-xs hover:shadow-lg hover:shadow-indigo-500/10 transition-all duration-200 overflow-hidden flex flex-col justify-between">
+            <div>
+              <!-- Poster Image with Top Badges -->
+              <div onclick="openBatchDirect('${encodeURIComponent(id)}')" class="relative h-44 bg-slate-100 dark:bg-slate-800 overflow-hidden cursor-pointer">
+                <img
+                  src="${escapeHtml(batch.image)}"
+                  alt="${title}"
+                  loading="lazy"
+                  onerror="this.src='https://i.ibb.co/5Xx3MwkC/IMG-20261208-173001-151.jpg'"
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-black/20"></div>
+
+                <!-- Brand Tag on Poster -->
+                <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                  <span class="px-2.5 py-0.5 rounded-md text-[10px] font-extrabold bg-slate-950/85 text-white backdrop-blur-xs">
+                    LEARNIX WITH SK
+                  </span>
+                  ${yearBadge}
+                </div>
+
+                <!-- Quick Fav & My Batch Action Icons -->
+                <div class="absolute top-2.5 right-2.5 flex items-center gap-1.5" onclick="event.stopPropagation()">
+                  <button
+                    onclick="toggleUserList('my_batches', '${encodeURIComponent(id)}')"
+                    title="${isMy ? 'Remove from My Batches' : 'Add to My Batches'}"
+                    class="w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md transition-all cursor-pointer ${isMy ? 'bg-indigo-600 text-white shadow-md' : 'bg-white/90 text-slate-700 hover:bg-white'}"
+                  >
+                    <svg class="w-4 h-4" fill="${isMy ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                  </button>
+
+                  <button
+                    onclick="toggleUserList('favourite_batches', '${encodeURIComponent(id)}')"
+                    title="${isFav ? 'Remove Favourite' : 'Add to Favourites'}"
+                    class="w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md transition-all cursor-pointer ${isFav ? 'bg-rose-500 text-white shadow-md' : 'bg-white/90 text-rose-500 hover:bg-white'}"
+                  >
+                    <svg class="w-4 h-4" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                  </button>
+                </div>
+
+                <!-- Language Pill -->
+                <div class="absolute bottom-2.5 left-2.5">
+                  <span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-white/90 text-slate-900">
+                    ${escapeHtml(lang)}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Batch SVG Logo + Batch Name Row -->
+              <div onclick="openBatchDirect('${encodeURIComponent(id)}')" class="p-4 space-y-2.5 cursor-pointer">
+                <div class="flex items-start gap-3">
+                  ${svgMarkup}
+                  <div class="min-w-0 flex-1">
+                    <h3 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white line-clamp-2 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                      ${title}
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">
+                      ${subtitle}
+                    </p>
+                  </div>
+                </div>
+
+                <div class="pt-1 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800">
+                  <span>📅 ${escapeHtml(String(startDate))}</span>
+                  <span class="font-bold text-emerald-600 dark:text-emerald-400">Direct Open • Free</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Direct Study CTA Button (No Registration / No Shortener) -->
+            <div class="px-4 pb-4">
+              <button
+                onclick="openBatchDirect('${encodeURIComponent(id)}')"
+                class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm shadow-indigo-500/20 transition-all cursor-pointer"
+              >
+                <span>Start Studying Now</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      if (STATE.hasMore) {
+        loadMoreWrap.classList.remove('hidden');
+        loadMoreBtn.innerHTML = `
+          <span>Load More Batches</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        `;
+      } else {
+        loadMoreWrap.classList.add('hidden');
+      }
+    }
+
+    function loadMoreBatches() {
+      if (!STATE.loading && STATE.hasMore) {
+        fetchBatches(false);
+      }
+    }
+
+    let searchTimer = null;
+    function handleSearchInput(val) {
+      STATE.query = val.trim();
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (STATE.query) clearBtn.classList.remove('hidden');
+      else clearBtn.classList.add('hidden');
+
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        fetchBatches(true);
+      }, 280);
+    }
+
+    function handleSearchSubmit(e) {
+      e.preventDefault();
+      clearTimeout(searchTimer);
+      STATE.query = document.getElementById('searchInput').value.trim();
+      fetchBatches(true);
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      STATE.query = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      fetchBatches(true);
+    }
+
+    function selectYear(yr) {
+      STATE.year = yr;
+      STATE.tab = 'all';
+      if (STATE.query) {
+        document.getElementById('searchInput').value = '';
+        STATE.query = '';
+        document.getElementById('clearSearchBtn').classList.add('hidden');
+      }
+      fetchBatches(true);
+    }
+
+    function toggleTabFilter(tabName) {
+      STATE.tab = (STATE.tab === tabName) ? 'all' : tabName;
+      fetchBatches(true);
+    }
+
+    function switchTab(tabName) {
+      STATE.tab = tabName;
+      showExploreView();
+      fetchBatches(true);
+    }
+
+    function resetFilters() {
+      document.getElementById('searchInput').value = '';
+      STATE.query = '';
+      STATE.year = '2026';
+      STATE.tab = 'all';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      fetchBatches(true);
+    }
+
+    async function toggleUserList(listName, encodedId) {
+      const id = decodeURIComponent(encodedId);
+      const targetSet = listName === 'my_batches' ? STATE.myBatches : STATE.favBatches;
+      if (targetSet.has(id)) targetSet.delete(id);
+      else targetSet.add(id);
+
+      persistLocalState();
+      renderBatches();
+
+      // Sync with backend state
+      try {
+        await fetch('/api/user-state', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ list: listName, batch_id: id, action: 'toggle' })
+        });
+      } catch (e) {}
+    }
+
+    // DIRECT BATCH PAGE OPEN (NO REGISTRATION, NO SHORTENER)
+    async function openBatchDirect(encodedId) {
+      const id = decodeURIComponent(encodedId);
+      let batch = STATE.batches.find(b => String(b.id) === id);
+
+      document.getElementById('exploreView').classList.add('hidden');
+      const detailView = document.getElementById('batchDetailView');
+      detailView.classList.remove('hidden');
+      document.getElementById('headerBackLabel').textContent = 'All Batches';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      if (!batch) {
+        document.getElementById('batchDetailContainer').innerHTML = `
+          <div class="p-10 text-center bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800">
+            <p class="text-sm font-bold">Loading Batch...</p>
+          </div>
+        `;
+        try {
+          const res = await fetch(`/api/batch/${encodeURIComponent(id)}`);
+          const data = await res.json();
+          if (data.ok) batch = data.batch;
+        } catch (e) {}
+      }
+
+      if (!batch) {
+        document.getElementById('batchDetailContainer').innerHTML = `
+          <div class="p-8 text-center bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-3">
+            <p class="font-bold">Batch details load nahi ho paaye.</p>
+            <button onclick="showExploreView()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Back to Batches</button>
+          </div>
+        `;
+        return;
+      }
+
+      STATE.activeBatch = batch;
+      STATE.activeSubjectIdx = 0;
+      STATE.activeContentTab = 'lectures';
+      renderBatchDetailPage(batch);
+    }
+
+    function renderBatchDetailPage(batch) {
+      const id = String(batch.id);
+      const title = escapeHtml(batch.title || 'LEARNIX WITH SK Batch');
+      const subtitle = escapeHtml(batch.subtitle || 'Complete Syllabus • Video Lectures, Notes & DPPs');
+      const svgMarkup = batch.svg_logo || createBatchSvgLogo(batch.title, id);
+      const isMy = STATE.myBatches.has(id);
+      const isFav = STATE.favBatches.has(id);
+
+      const raw = batch.raw || {};
+      const subjects = Array.isArray(raw.subjects) && raw.subjects.length
+        ? raw.subjects
+        : [
+            { name: 'Physics', icon: '⚛️' },
+            { name: 'Chemistry', icon: '🧪' },
+            { name: 'Mathematics / Biology', icon: '📐' },
+            { name: 'All Classes & Announcements', icon: '📢' }
+          ];
+
+      const activeSub = subjects[STATE.activeSubjectIdx] || subjects[0];
+      const activeSubName = typeof activeSub === 'string' ? activeSub : (activeSub.name || activeSub.subject || 'Subject');
+
+      const rawItems = Array.isArray(activeSub?.lectures) ? activeSub.lectures
+        : Array.isArray(raw.lectures) ? raw.lectures
+        : Array.isArray(raw.chapters) ? raw.chapters
+        : [];
+
+      const itemsHtml = rawItems.length
+        ? rawItems.map((item, idx) => {
+            const itemTitle = escapeHtml(item.title || item.name || `Lecture ${idx + 1}`);
+            const itemUrl = item.url || item.videoUrl || item.link || '';
+            return `
+              <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">
+                    ${idx + 1}
+                  </div>
+                  <div class="min-w-0">
+                    <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">${itemTitle}</h4>
+                    <p class="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">Direct Stream • No Shortener</p>
+                  </div>
+                </div>
+                ${itemUrl
+                  ? `<a href="${escapeHtml(itemUrl)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">Watch Direct</a>`
+                  : `<span class="px-3 py-1.5 rounded-xl bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold shrink-0">Ready</span>`
+                }
+              </div>
+            `;
+          }).join('')
+        : `
+          <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">LEARNIX WITH SK • DIRECT CLASSROOM</span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">Unlocked</span>
+            </div>
+            <h4 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+              ${escapeHtml(activeSubName)} — ${STATE.activeContentTab.toUpperCase()}
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300">
+              Is batch ke saare ${escapeHtml(activeSubName)} ${escapeHtml(STATE.activeContentTab)} bina kisi registration ya link shortener ke direct unlocked hain.
+            </p>
+          </div>
+        `;
+
+      document.getElementById('batchDetailContainer').innerHTML = `
+        <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-sm">
+          <!-- Batch Hero Header -->
+          <div class="relative h-48 sm:h-56 bg-slate-900">
+            <img src="${escapeHtml(batch.image)}" alt="${title}" onerror="this.src='https://i.ibb.co/5Xx3MwkC/IMG-20261208-173001-151.jpg'" class="w-full h-full object-cover opacity-65" />
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/60 to-transparent"></div>
+            <div class="absolute bottom-4 left-4 right-4 flex flex-wrap items-end justify-between gap-3">
+              <div class="flex items-center gap-3">
+                ${svgMarkup}
+                <div>
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-indigo-600 text-white">LEARNIX WITH SK</span>
+                  <h1 class="text-lg sm:text-2xl font-extrabold text-white mt-1">${title}</h1>
+                  <p class="text-xs text-slate-200">${subtitle}</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button onclick="toggleDetailUserList('my_batches')" class="px-3.5 py-2 rounded-xl text-xs font-bold ${isMy ? 'bg-indigo-600 text-white' : 'bg-white/90 text-slate-900'} cursor-pointer">
+                  ${isMy ? '✓ In My Batches' : '+ My Batches'}
+                </button>
+                <button onclick="toggleDetailUserList('favourite_batches')" class="px-3.5 py-2 rounded-xl text-xs font-bold ${isFav ? 'bg-rose-500 text-white' : 'bg-white/90 text-rose-600'} cursor-pointer">
+                  ${isFav ? '♥ Favourite' : '♡ Favourite'}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Content Type Tabs (Lectures / Notes / DPPs) -->
+          <div class="p-4 sm:p-6 space-y-5">
+            <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+              ${['lectures', 'notes', 'dpps'].map(tab => `
+                <button
+                  onclick="switchDetailContentTab('${tab}')"
+                  class="px-4 py-2 rounded-xl text-xs font-extrabold capitalize transition-all cursor-pointer ${STATE.activeContentTab === tab ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'}"
+                >
+                  ${tab}
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- Subject Selector Pills -->
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Select Subject</div>
+              <div class="flex flex-wrap gap-2">
+                ${subjects.map((sub, i) => {
+                  const sName = typeof sub === 'string' ? sub : (sub.name || sub.subject || `Subject ${i + 1}`);
+                  const active = i === STATE.activeSubjectIdx;
+                  return `
+                    <button
+                      onclick="selectDetailSubject(${i})"
+                      class="px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${active ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'}"
+                    >
+                      ${escapeHtml(sName)}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Direct Study Materials List -->
+            <div class="space-y-2.5">
+              ${itemsHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectDetailSubject(idx) {
+      STATE.activeSubjectIdx = idx;
+      if (STATE.activeBatch) renderBatchDetailPage(STATE.activeBatch);
+    }
+
+    function switchDetailContentTab(tab) {
+      STATE.activeContentTab = tab;
+      if (STATE.activeBatch) renderBatchDetailPage(STATE.activeBatch);
+    }
+
+    async function toggleDetailUserList(listName) {
+      if (!STATE.activeBatch) return;
+      await toggleUserList(listName, encodeURIComponent(String(STATE.activeBatch.id)));
+      renderBatchDetailPage(STATE.activeBatch);
+    }
+
+    function showExploreView() {
+      document.getElementById('batchDetailView').classList.add('hidden');
+      document.getElementById('exploreView').classList.remove('hidden');
+      document.getElementById('headerBackLabel').textContent = 'Back';
+      STATE.activeBatch = null;
+      renderBatches();
+    }
+
+    function handleBackAction() {
+      if (!document.getElementById('batchDetailView').classList.contains('hidden')) {
+        showExploreView();
+      } else if (window.history.length > 1) {
+        window.history.back();
+      }
+    }
+
+    function resetToHome(e) {
+      if (e) e.preventDefault();
+      showExploreView();
+      resetFilters();
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Boot
+    initLocalState();
+    fetchBatches(true);
+  </script>
+</body>
+</html>
