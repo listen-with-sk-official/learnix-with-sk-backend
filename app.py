@@ -1,13 +1,20 @@
 import difflib
+import hashlib
 import json
 import os
 import re
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 from flask import Flask, Response, jsonify, request, send_from_directory
 import requests
 
 app = Flask(__name__, static_folder=".", static_url_path="")
+
+BRAND_NAME = "LEARNIX WITH SK"
+BRAND_TAGLINE = "Direct Learning • No Locks • Zero Shorteners"
+DEFAULT_THOUGHT = (
+    "Seekhne ki koi seema nahi — roz ek naya kadam, har din ek nayi udaan."
+)
 
 BASE_CDN = "https://s4-cdn.samfygros.com"
 DEFAULT_BATCH_URL = "https://semfy-gros.github.io/batches/batcha.json"
@@ -34,6 +41,44 @@ HEADERS = {
     "Referer": f"{BASE_CDN}/",
     "Accept": "application/json, text/plain, */*",
 }
+
+
+def build_batch_svg(title: str, batch_id: str) -> tuple[str, str]:
+    """Generate a clean inline SVG and data URI logo using batch initials & name."""
+    words = re.findall(r"[A-Za-z0-9]+", title)
+    if len(words) >= 2:
+        initials = (words[0][0] + words[1][0]).upper()
+    elif words:
+        initials = words[0][:2].upper()
+    else:
+        initials = "LS"
+
+    digest = hashlib.md5(f"{batch_id}:{title}".encode("utf-8")).hexdigest()
+    palettes = [
+        ("#2563eb", "#7c3aed"),
+        ("#0ea5e9", "#2563eb"),
+        ("#4f46e5", "#db2777"),
+        ("#059669", "#0284c7"),
+        ("#d97706", "#dc2626"),
+    ]
+    c1, c2 = palettes[int(digest[:2], 16) % len(palettes)]
+    grad_id = f"g_{digest[:8]}"
+
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" '
+        f'width="64" height="64" role="img" aria-label="{title}">'
+        f"<defs><linearGradient id=\"{grad_id}\" x1=\"0%\" y1=\"0%\" "
+        f'x2="100%" y2="100%"><stop offset="0%" stop-color="{c1}"/>'
+        f'<stop offset="100%" stop-color="{c2}"/></linearGradient></defs>'
+        f'<rect width="64" height="64" rx="16" fill="url(#{grad_id})"/>'
+        f'<circle cx="52" cy="12" r="8" fill="rgba(255,255,255,0.16)"/>'
+        f'<text x="32" y="39" text-anchor="middle" fill="#ffffff" '
+        f'font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" '
+        f'font-size="22" font-weight="800" letter-spacing="1">{initials}</text>'
+        f"</svg>"
+    )
+    data_uri = f"data:image/svg+xml;utf8,{quote(svg)}"
+    return svg, data_uri
 
 
 def load_user_state() -> dict:
@@ -99,7 +144,7 @@ def extract_batch_list(raw_payload) -> list[dict]:
             or item.get("title")
             or item.get("batchName")
             or item.get("course_name")
-            or f"Batch {idx + 1}"
+            or f"{BRAND_NAME} Batch {idx + 1}"
         ).strip()
         subtitle = str(
             item.get("target")
@@ -119,12 +164,17 @@ def extract_batch_list(raw_payload) -> list[dict]:
         years = re.findall(r"\b(202[4-9]|2030)\b", combined_text)
         year = years[0] if years else ""
 
+        svg_code, svg_data_uri = build_batch_svg(title, batch_id)
+
         normalized.append(
             {
                 "id": batch_id,
                 "title": title,
                 "subtitle": subtitle,
                 "image": image,
+                "svg_logo": svg_code,
+                "svg_logo_url": svg_data_uri,
+                "platform": BRAND_NAME,
                 "year": year,
                 "raw": item,
             }
@@ -187,23 +237,48 @@ def home():
     if os.path.exists("index.html"):
         return send_from_directory(".", "index.html")
     return (
-        "<h3>app.py is ready</h3>"
-        "<p>index.html abhi nahi diya gaya hai. Jab aap index.html bhejenge, "
-        "yeh route direct usse open karega (no registration, no shortener).</p>",
+        f"<!doctype html><html><head><meta charset='utf-8'><title>{BRAND_NAME}</title></head>"
+        f"<body style='font-family:system-ui,sans-serif;padding:24px;max-width:680px;margin:auto'>"
+        f"<h2>{BRAND_NAME}</h2>"
+        f"<p><strong>Aaj ka Thought:</strong> {DEFAULT_THOUGHT}</p>"
+        f"<p><code>index.html</code> abhi hold par hai. Jab aap <code>index.html</code> bhejenge, "
+        f"yeh route seedha usse kholega — bina kisi registration ya shortener ke.</p>"
+        f"</body></html>",
         200,
     )
 
 
 @app.route("/health")
 def health():
-    return jsonify({"status": "ok", "index_present": os.path.exists("index.html")})
+    return jsonify(
+        {
+            "status": "ok",
+            "brand": BRAND_NAME,
+            "thought": DEFAULT_THOUGHT,
+            "index_present": os.path.exists("index.html"),
+        }
+    )
+
+
+@app.route("/api/brand-config")
+def api_brand_config():
+    return jsonify(
+        {
+            "ok": True,
+            "brand_name": BRAND_NAME,
+            "tagline": BRAND_TAGLINE,
+            "thought": DEFAULT_THOUGHT,
+            "registration_required": False,
+            "shortener_enabled": False,
+        }
+    )
 
 
 @app.route("/api/batches")
 def api_batches():
     """
     Query params:
-      - q: search string (supports typo tolerance)
+      - q: search string (supports typo tolerance across all batches)
       - year: '2026', '2025', or 'all' (default 'all')
       - tab: 'all', 'my', or 'fav' (default 'all')
       - offset: int (default 0)
@@ -270,6 +345,8 @@ def api_batches():
     return jsonify(
         {
             "ok": True,
+            "brand": BRAND_NAME,
+            "thought": DEFAULT_THOUGHT,
             "total": total,
             "offset": offset,
             "limit": limit,
@@ -300,6 +377,7 @@ def api_batch_detail(batch_id: str):
             return jsonify(
                 {
                     "ok": True,
+                    "brand": BRAND_NAME,
                     "batch": {
                         **b,
                         "is_my_batch": b["id"] in set(state["my_batches"]),
@@ -323,7 +401,7 @@ def api_user_state():
     """
     state = load_user_state()
     if request.method == "GET":
-        return jsonify({"ok": True, **state})
+        return jsonify({"ok": True, "brand": BRAND_NAME, **state})
 
     body = request.get_json(silent=True) or {}
     target_list = body.get("list")
@@ -352,6 +430,7 @@ def api_user_state():
     return jsonify(
         {
             "ok": True,
+            "brand": BRAND_NAME,
             "list": target_list,
             "batch_id": batch_id,
             "active": active,
