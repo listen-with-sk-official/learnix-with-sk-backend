@@ -1,1 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NT Batches & Content Hub</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0b0d14; color: #f1f5f9; padding: 16px; }
+    header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid #1e2436; }
+    h1 { font-size: 20px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+    input, select, button { background: #141927; color: #f1f5f9; border: 1px solid #283149; border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+    button { cursor: pointer; background: #4f46e5; border-color: #4f46e5; font-weight: 600; }
+    button.secondary { background: #182033; border-color: #2c3754; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .card { background: #131826; border: 1px solid #222a40; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+    .card img { width: 100%; height: 130px; object-fit: cover; background: #0f131f; }
+    .card-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .title { font-size: 15px; font-weight: 600; line-height: 1.35; }
+    .meta { font-size: 12px; color: #94a3b8; }
+    .list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background: #131826; border: 1px solid #222a40; border-radius: 10px; padding: 10px 14px; }
+    .player-box { background: #111624; border: 1px solid #27324d; border-radius: 12px; padding: 14px; margin-bottom: 20px; }
+    video { width: 100%; max-height: 420px; border-radius: 8px; background: #000; margin-top: 10px; }
+    a.link-btn { text-decoration: none; background: #1e293b; color: #e2e8f0; padding: 7px 11px; border-radius: 8px; font-size: 13px; border: 1px solid #334155; }
+    .status { font-size: 13px; color: #94a3b8; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>NT Batches, Lectures & Notes</h1>
+    <div class="controls">
+      <input id="searchInput" type="search" placeholder="Search batch or topic..." />
+      <select id="groupFilter">
+        <option value="all">All Batches</option>
+        <option value="new">New (2026-27 / 2027)</option>
+        <option value="old">Old (2025-26 & Earlier)</option>
+      </select>
+      <button class="secondary" id="homeBtn" type="button">Batches</button>
+    </div>
+  </header>
 
+  <div class="status" id="statusText">Loading batches...</div>
+
+  <div class="player-box" id="playerBox" style="display:none;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+      <strong id="nowPlaying">Now Playing</strong>
+      <button class="secondary" id="closePlayerBtn" type="button">Close Player</button>
+    </div>
+    <video id="videoPlayer" controls playsinline></video>
+  </div>
+
+  <div id="contentArea"></div>
+
+  <script>
+    const state = { batches: [], currentBatch: null, view: "batches" };
+    const statusText = document.getElementById("statusText");
+    const contentArea = document.getElementById("contentArea");
+    const searchInput = document.getElementById("searchInput");
+    const groupFilter = document.getElementById("groupFilter");
+    const playerBox = document.getElementById("playerBox");
+    const videoEl = document.getElementById("videoPlayer");
+    const nowPlaying = document.getElementById("nowPlaying");
+    let hlsInstance = null;
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function playStream(title, url) {
+      if (!url) {
+        statusText.textContent = "Stream URL available nahi hai is item ke liye.";
+        return;
+      }
+      playerBox.style.display = "block";
+      nowPlaying.textContent = title;
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+      if (/\.m3u8(\?|$)/i.test(url) && window.Hls && window.Hls.isSupported()) {
+        hlsInstance = new Hls();
+        hlsInstance.loadSource(url);
+        hlsInstance.attachMedia(videoEl);
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => videoEl.play().catch(() => {}));
+      } else {
+        videoEl.src = url;
+        videoEl.play().catch(() => {});
+      }
+      playerBox.scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function resolveAndPlay(title, directUrl, vdcId) {
+      if (directUrl && !/\.mpd(\?|$)/i.test(directUrl)) {
+        playStream(title, directUrl);
+        return;
+      }
+      if (vdcId) {
+        statusText.textContent = "Resolving stream for " + title + "...";
+        try {
+          const res = await fetch("/api/video?id=" + encodeURIComponent(vdcId));
+          const data = await res.json();
+          const stream = data.url || data.directUrl || (data.data && data.data.url) || "";
+          if (stream) {
+            statusText.textContent = "Stream resolved.";
+            playStream(title, stream);
+            return;
+          }
+        } catch (e) {}
+      }
+      statusText.textContent = "Playable stream nahi mila (DRM .mpd ya missing URL).";
+    }
+
+    async function loadBatches() {
+      state.view = "batches";
+      state.currentBatch = null;
+      statusText.textContent = "Fetching batches...";
+      try {
+        const res = await fetch("/api/batches");
+        const payload = await res.json();
+        const merged = [];
+        const seen = new Set();
+
+        const pushItem = (b, grp) => {
+          const id = String(b.id ?? b._id ?? b.batch_id ?? "");
+          if (!id || seen.has(id)) return;
+          seen.add(id);
+          merged.push({
+            id,
+            title: b.title || b.name || ("Batch " + id),
+            thumbnail: b.thumbnail || b.previewImage || "",
+            group: b.category === "old" || grp === "old" ? "old" : "new",
+            lectureCount: b.lectureCount || 0,
+            noteCount: b.noteCount || 0
+          });
+        };
+
+        if (payload.live && typeof payload.live === "object") {
+          (payload.live.new || []).forEach(b => pushItem(b, "new"));
+          (payload.live.old || []).forEach(b => pushItem(b, "old"));
+        }
+        if (payload.local && Array.isArray(payload.local.batches)) {
+          payload.local.batches.forEach(b => pushItem(b, b.category || "old"));
+        }
+
+        state.batches = merged;
+        statusText.textContent = "Total batches loaded: " + merged.length;
+        renderBatches();
+      } catch (err) {
+        statusText.textContent = "Batches load karne mein error: " + err.message;
+      }
+    }
+
+    function renderBatches() {
+      const q = searchInput.value.trim().toLowerCase();
+      const grp = groupFilter.value;
+      const list = state.batches.filter(b => {
+        const matchGrp = grp === "all" || b.group === grp;
+        const matchQ = !q || b.title.toLowerCase().includes(q) || b.id.toLowerCase().includes(q);
+        return matchGrp && matchQ;
+      });
+
+      contentArea.innerHTML = '<div class="grid">' + list.map(b => `
+        <div class="card">
+          ${b.thumbnail ? `<img src="${esc(b.thumbnail)}" alt="${esc(b.title)}" loading="lazy" />` : `<img alt="" />`}
+          <div class="card-body">
+            <div class="title">${esc(b.title)}</div>
+            <div class="meta">ID: ${esc(b.id)} · ${esc(b.group.toUpperCase())}</div>
+            <div style="display:flex;gap:8px;margin-top:auto;">
+              <button type="button" onclick="openBatch('${esc(b.id)}')">Open Batch</button>
+            </div>
+          </div>
+        </div>
+      `).join("") + "</div>";
+    }
+
+    async function openBatch(batchId) {
+      state.view = "batch";
+      state.currentBatch = batchId;
+      statusText.textContent = "Loading batch " + batchId + "...";
+      contentArea.innerHTML = "";
+
+      let bundle = null;
+      try {
+        const bRes = await fetch("/api/bundle/" + encodeURIComponent(batchId));
+        if (bRes.ok) bundle = await bRes.json();
+      } catch (e) {}
+
+      let liveTopics = null;
+      try {
+        const lRes = await fetch("/api/lectures?courseId=" + encodeURIComponent(batchId) + "&topicId=0");
+        const lJson = await lRes.json();
+        if (lJson && Array.isArray(lJson.data) && lJson.data.length) liveTopics = lJson.data;
+      } catch (e) {}
+
+      statusText.textContent = (bundle && bundle.name ? bundle.name : "Batch #" + batchId);
+
+      let html = "";
+      if (bundle && Array.isArray(bundle.lectures) && bundle.lectures.length) {
+        html += `<h2 style="margin:12px 0;">Bundled Lectures & Streams (${bundle.lectures.length} groups)</h2><div class="list">`;
+        bundle.lectures.forEach(grp => {
+          (grp.i || []).forEach(item => {
+            const title = item[0] || "Lecture";
+            const url = item[1] || "";
+            const vdcId = item[4] || "";
+            html += `<div class="row">
+              <div><div class="title">${esc(title)}</div><div class="meta">${esc(grp.n || "")}</div></div>
+              <button type="button" onclick='resolveAndPlay(${JSON.stringify(title)}, ${JSON.stringify(url)}, ${JSON.stringify(vdcId)})'>Play</button>
+            </div>`;
+          });
+        });
+        html += "</div>";
+      }
+
+      if (bundle && Array.isArray(bundle.notes) && bundle.notes.length) {
+        html += `<h2 style="margin:18px 0 10px;">Notes & PDFs (${bundle.notes.length} groups)</h2><div class="list">`;
+        bundle.notes.forEach(grp => {
+          (grp.i || []).forEach(item => {
+            const title = item[0] || "PDF";
+            const pdfUrl = item[1] || "";
+            html += `<div class="row">
+              <div><div class="title">${esc(title)}</div><div class="meta">${esc(grp.n || "")}</div></div>
+              ${pdfUrl ? `<a class="link-btn" href="${esc(pdfUrl)}" target="_blank" rel="noopener noreferrer">Open PDF</a>` : `<span class="meta">No link</span>`}
+            </div>`;
+          });
+        });
+        html += "</div>";
+      }
+
+      if (liveTopics) {
+        html += `<h2 style="margin:18px 0 10px;">Live Subjects / Topics</h2><div class="list">`;
+        liveTopics.forEach(t => {
+          html += `<div class="row">
+            <div><div class="title">${esc(t.name)}</div><div class="meta">Topic ID: ${esc(t.id)} · Videos: ${esc(t.videoCount || 0)}</div></div>
+            <button class="secondary" type="button" onclick="loadTopic('${esc(batchId)}', '${esc(t.id)}', ${JSON.stringify(t.name)})">Explore</button>
+          </div>`;
+        });
+        html += "</div>";
+      }
+
+      if (!html) html = `<div class="status">Is batch ke liye koi content nahi mila.</div>`;
+      contentArea.innerHTML = html;
+    }
+
+    async function loadTopic(courseId, topicId, topicName) {
+      statusText.textContent = "Loading " + topicName + "...";
+      const res = await fetch("/api/lectures?courseId=" + encodeURIComponent(courseId) + "&topicId=" + encodeURIComponent(topicId));
+      const json = await res.json();
+      const items = (json && json.data) || [];
+      statusText.textContent = topicName + " (" + items.length + " items)";
+
+      contentArea.innerHTML = `
+        <div style="margin-bottom:12px;">
+          <button class="secondary" type="button" onclick="openBatch('${esc(courseId)}')">Back to Batch</button>
+        </div>
+        <div class="list">` + items.map(it => {
+          const isFolder = it.contentType === 0;
+          if (isFolder) {
+            return `<div class="row">
+              <div><div class="title">${esc(it.name)}</div><div class="meta">Folder · ID: ${esc(it.id)}</div></div>
+              <button class="secondary" type="button" onclick="loadTopic('${esc(courseId)}', '${esc(it.id)}', ${JSON.stringify(it.name)})">Open</button>
+            </div>`;
+          }
+          return `<div class="row">
+            <div><div class="title">${esc(it.name)}</div><div class="meta">vdcId: ${esc(it.vdcId || "none")}</div></div>
+            <button type="button" onclick='resolveAndPlay(${JSON.stringify(it.name)}, ${JSON.stringify(it.videoUrl || "")}, ${JSON.stringify(it.vdcId || "")})'>Play</button>
+          </div>`;
+        }).join("") + `</div>`;
+    }
+
+    document.getElementById("homeBtn").addEventListener("click", loadBatches);
+    document.getElementById("closePlayerBtn").addEventListener("click", () => {
+      videoEl.pause();
+      playerBox.style.display = "none";
+    });
+    searchInput.addEventListener("input", () => { if (state.view === "batches") renderBatches(); });
+    groupFilter.addEventListener("change", () => { if (state.view === "batches") renderBatches(); });
+
+    loadBatches();
+  </script>
+</body>
+</html>
