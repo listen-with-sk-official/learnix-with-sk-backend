@@ -14,6 +14,7 @@
     input, select, button { background: #141927; color: #f1f5f9; border: 1px solid #283149; border-radius: 8px; padding: 8px 12px; font-size: 14px; }
     button { cursor: pointer; background: #4f46e5; border-color: #4f46e5; font-weight: 600; }
     button.secondary { background: #182033; border-color: #2c3754; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
     .status { font-size: 13px; color: #94a3b8; margin-bottom: 14px; word-break: break-word; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px; }
     .card { background: #131826; border: 1px solid #222a40; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
@@ -80,6 +81,7 @@
     const nowPlaying = document.getElementById("nowPlaying");
     const directStreamLink = document.getElementById("directStreamLink");
     let hlsInstance = null;
+    let playTimer = null;
 
     function esc(s) {
       return String(s || "").replace(/[&<>"']/g, m => ({
@@ -89,11 +91,13 @@
 
     function extractPdf(it) {
       if (!it || typeof it !== "object") return "";
-      const candidates = [it.pdfUrl, it.noteUrl, it.notesUrl, it.documentUrl, it.url, it.fileUrl];
-      for (const u of candidates) {
-        if (typeof u === "string" && /\.pdf(\?|#|$)/i.test(u)) return u;
+      const keys = ["pdfUrl", "noteUrl", "notesUrl", "documentUrl", "fileUrl", "link", "downloadUrl", "url"];
+      for (const k of keys) {
+        const u = it[k];
+        if (typeof u === "string" && /^https?:\/\//i.test(u) && (/\.pdf(\?|#|$)/i.test(u) || it.contentType === 1 || it.contentType === 3)) {
+          return u;
+        }
       }
-      if (it.contentType === 1 && typeof it.url === "string" && it.url) return it.url;
       return "";
     }
 
@@ -109,15 +113,23 @@
       }
     }
 
+    function clearPlayTimer() {
+      if (playTimer) {
+        clearTimeout(playTimer);
+        playTimer = null;
+      }
+    }
+
     function playStream(title, url) {
       if (!url) {
         statusText.textContent = "Stream URL khali hai.";
         return;
       }
       if (/\.mpd(\?|$)/i.test(url)) {
-        statusText.textContent = "DRM protected (.mpd) stream browser ke normal video player mein nahi chalta.";
+        statusText.textContent = "DRM protected (.mpd) stream is player mein nahi chal sakta.";
         return;
       }
+      clearPlayTimer();
       playerBox.style.display = "block";
       nowPlaying.textContent = title;
       directStreamLink.href = url;
@@ -126,20 +138,30 @@
         hlsInstance.destroy();
         hlsInstance = null;
       }
+
       if (/\.m3u8(\?|$)/i.test(url) && window.Hls && window.Hls.isSupported()) {
         hlsInstance = new Hls();
         hlsInstance.loadSource(url);
         hlsInstance.attachMedia(videoEl);
-        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => videoEl.play().catch(() => {}));
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+          videoEl.play().catch(() => {});
+        });
         hlsInstance.on(Hls.Events.ERROR, (_, data) => {
           if (data && data.fatal) {
-            statusText.textContent = "HLS stream load error: " + (data.details || "network/CORS issue");
+            statusText.textContent = "Stream load fail (" + (data.details || "network/CORS") + "). 'Open Stream' button try karein.";
           }
         });
       } else {
         videoEl.src = url;
         videoEl.play().catch(() => {});
       }
+
+      playTimer = setTimeout(() => {
+        if (videoEl.readyState < 2) {
+          statusText.textContent = "Stream buffer nahi ho raha (server slow/blocked ya promo stream). 'Open Stream' se check karein.";
+        }
+      }, 10000);
+
       playerBox.scrollIntoView({ behavior: "smooth" });
     }
 
@@ -153,14 +175,14 @@
         const data = await tryJson(VIDEO_API_URL + "?id=" + encodeURIComponent(vdcId), { headers: NT_HEADERS });
         const stream = data && (data.url || data.directUrl || (data.data && data.data.url));
         if (stream) {
-          statusText.textContent = "Resolved URL: " + stream;
+          statusText.textContent = "Stream URL mila (" + stream + ")";
           playStream(title, stream);
           return;
         }
-        statusText.textContent = "Video API ne stream URL nahi diya (vdcId: " + vdcId + ", locked/restricted ya API block).";
+        statusText.textContent = "Is vdcId ke liye stream API se URL nahi mila (Locked/Restricted).";
         return;
       }
-      statusText.textContent = "Is item mein videoUrl ya vdcId dono missing hain (shayad PDF/Notes ya locked item).";
+      statusText.textContent = "Is item mein koi video/PDF URL ya vdcId API se nahi aaya (Locked).";
     }
 
     async function loadBatches() {
@@ -274,7 +296,7 @@
             state.itemsMap.set(key, { title, url, vdcId });
             html += `<div class="row">
               <div><div class="title">${esc(title)}</div><div class="meta">${esc(grp.n || "")}</div></div>
-              <button type="button" data-action="play-key" data-key="${esc(key)}">Play</button>
+              <button type="button" data-action="play-key" data-key="${esc(key)}" ${(!url && !vdcId) ? "disabled" : ""}>Play</button>
             </div>`;
           });
         });
@@ -289,7 +311,7 @@
             const pdfUrl = item[1] || "";
             html += `<div class="row">
               <div><div class="title">${esc(title)}</div><div class="meta">${esc(grp.n || "")}</div></div>
-              ${pdfUrl ? `<a class="link-btn" href="${esc(pdfUrl)}" target="_blank" rel="noopener noreferrer">Open PDF</a>` : `<span class="meta">No link</span>`}
+              ${pdfUrl ? `<a class="link-btn" href="${esc(pdfUrl)}" target="_blank" rel="noopener noreferrer">Open PDF</a>` : `<span class="meta">Locked / No link</span>`}
             </div>`;
           });
         });
@@ -297,7 +319,7 @@
       }
 
       if (liveTopics) {
-        html += `<h2 style="margin:18px 0 10px;">Live Subjects / Topics</h2><div class="list">`;
+        html += `<h2 style="margin:18px 0 10px;">Subjects / Topics</h2><div class="list">`;
         liveTopics.forEach(t => {
           const tKey = "topic_" + String(t.id);
           state.itemsMap.set(tKey, { name: t.name || ("Topic " + t.id) });
@@ -334,20 +356,27 @@
           </div>`;
         } else {
           const pdfUrl = extractPdf(it);
+          const hasPlayableRef = Boolean(it.videoUrl || it.vdcId);
           const pKey = "vid_" + String(it.id || idx) + "_" + idx;
           state.itemsMap.set(pKey, {
             title: it.name || "Item",
             url: it.videoUrl || "",
             vdcId: it.vdcId || ""
           });
+
+          let actionHtml = `<span class="meta">Locked (API ne link nahi diya)</span>`;
+          if (pdfUrl) {
+            actionHtml = `<a class="link-btn" href="${esc(pdfUrl)}" target="_blank" rel="noopener noreferrer">Open PDF</a>`;
+          } else if (hasPlayableRef) {
+            actionHtml = `<button type="button" data-action="play-key" data-key="${esc(pKey)}">Play</button>`;
+          }
+
           rowsHtml += `<div class="row">
             <div>
               <div class="title">${esc(it.name)}</div>
-              <div class="meta">${pdfUrl ? "PDF Document" : ("vdcId: " + esc(it.vdcId || "none") + (it.isLocked ? " · Locked" : ""))}</div>
+              <div class="meta">vdcId: ${esc(it.vdcId || "none")}${it.isLocked ? " · Locked" : ""}</div>
             </div>
-            <div style="display:flex;gap:8px;align-items:center;">
-              ${pdfUrl ? `<a class="link-btn" href="${esc(pdfUrl)}" target="_blank" rel="noopener noreferrer">Open PDF</a>` : `<button type="button" data-action="play-key" data-key="${esc(pKey)}">Play</button>`}
-            </div>
+            <div>${actionHtml}</div>
           </div>`;
         }
       });
@@ -376,6 +405,7 @@
 
     document.getElementById("homeBtn").addEventListener("click", loadBatches);
     document.getElementById("closePlayerBtn").addEventListener("click", () => {
+      clearPlayTimer();
       videoEl.pause();
       playerBox.style.display = "none";
     });
