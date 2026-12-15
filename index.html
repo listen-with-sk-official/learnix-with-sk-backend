@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Learnix — NT Batches, Lectures & Notes</title>
+  <title>Learnix — NT Batches & Content</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
@@ -61,7 +61,13 @@
     const VIDEO_API_URL = "https://api.learn-topper.workers.dev/api/video/nt";
     const NT_HEADERS = { "x-platform": "next-toppers" };
 
-    const state = { batches: [], currentBatch: null, view: "batches" };
+    const state = {
+      batches: [],
+      currentBatch: null,
+      view: "batches",
+      itemsMap: new Map()
+    };
+
     const statusText = document.getElementById("statusText");
     const contentArea = document.getElementById("contentArea");
     const searchInput = document.getElementById("searchInput");
@@ -72,10 +78,11 @@
     let hlsInstance = null;
 
     function esc(s) {
-      return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+      return String(s || "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+      }[m]));
     }
 
-    // Safely parses JSON only when response is valid JSON; returns null on 404/HTML/CORS errors
     async function tryJson(url, opts) {
       try {
         const res = await fetch(url, opts || {});
@@ -175,7 +182,7 @@
 
       state.batches = merged;
       if (!merged.length) {
-        statusText.textContent = "Batches load nahi ho sake (network/CORS block ya source unavailable).";
+        statusText.textContent = "Batches load nahi ho sake.";
         contentArea.innerHTML = "";
         return;
       }
@@ -199,7 +206,7 @@
             <div class="title">${esc(b.title)}</div>
             <div class="meta">ID: ${esc(b.id)} · ${esc(b.group.toUpperCase())}</div>
             <div style="display:flex;gap:8px;margin-top:auto;">
-              <button type="button" onclick="openBatch('${esc(b.id)}')">Open Batch</button>
+              <button type="button" data-action="open-batch" data-batch="${esc(b.id)}">Open Batch</button>
             </div>
           </div>
         </div>
@@ -209,6 +216,7 @@
     async function openBatch(batchId) {
       state.view = "batch";
       state.currentBatch = batchId;
+      state.itemsMap.clear();
       statusText.textContent = "Loading batch #" + batchId + "...";
       contentArea.innerHTML = "";
 
@@ -223,19 +231,23 @@
       );
       const liveTopics = (lJson && Array.isArray(lJson.data) && lJson.data.length) ? lJson.data : null;
 
-      statusText.textContent = (bundle && bundle.name) ? bundle.name : ("Batch #" + batchId);
+      statusText.textContent = "Batch #" + batchId + (bundle && bundle.name ? " · " + bundle.name : "");
 
       let html = "";
+      let keySeq = 0;
+
       if (bundle && Array.isArray(bundle.lectures) && bundle.lectures.length) {
         html += `<h2 style="margin:12px 0;">Lectures (${bundle.lectures.length} topics)</h2><div class="list">`;
         bundle.lectures.forEach(grp => {
           (grp.i || []).forEach(item => {
+            const key = "b_lec_" + (keySeq++);
             const title = item[0] || "Lecture";
             const url = item[1] || "";
             const vdcId = item[4] || "";
+            state.itemsMap.set(key, { title, url, vdcId });
             html += `<div class="row">
               <div><div class="title">${esc(title)}</div><div class="meta">${esc(grp.n || "")}</div></div>
-              <button type="button" onclick='resolveAndPlay(${JSON.stringify(title)}, ${JSON.stringify(url)}, ${JSON.stringify(vdcId)})'>Play</button>
+              <button type="button" data-action="play-key" data-key="${esc(key)}">Play</button>
             </div>`;
           });
         });
@@ -260,9 +272,11 @@
       if (liveTopics) {
         html += `<h2 style="margin:18px 0 10px;">Subjects / Topics</h2><div class="list">`;
         liveTopics.forEach(t => {
+          const tKey = "topic_" + String(t.id);
+          state.itemsMap.set(tKey, { name: t.name || ("Topic " + t.id) });
           html += `<div class="row">
             <div><div class="title">${esc(t.name)}</div><div class="meta">Topic ID: ${esc(t.id)} · Videos: ${esc(t.videoCount || 0)}</div></div>
-            <button class="secondary" type="button" onclick="loadTopic('${esc(batchId)}', '${esc(t.id)}', ${JSON.stringify(t.name)})">Explore</button>
+            <button class="secondary" type="button" data-action="load-topic" data-batch="${esc(batchId)}" data-topic="${esc(t.id)}" data-tkey="${esc(tKey)}">Explore</button>
           </div>`;
         });
         html += "</div>";
@@ -273,7 +287,7 @@
     }
 
     async function loadTopic(courseId, topicId, topicName) {
-      statusText.textContent = "Loading " + topicName + "...";
+      statusText.textContent = "Loading " + topicName + " (Topic " + topicId + ")...";
       const json = await tryJson(
         LECTURES_API_URL + "?courseId=" + encodeURIComponent(courseId) + "&topicId=" + encodeURIComponent(topicId),
         { headers: NT_HEADERS }
@@ -281,23 +295,55 @@
       const items = (json && Array.isArray(json.data)) ? json.data : [];
       statusText.textContent = topicName + " (" + items.length + " items)";
 
+      let rowsHtml = "";
+      items.forEach((it, idx) => {
+        const isFolder = it.contentType === 0 || (Array.isArray(it.children) && it.children.length > 0);
+        if (isFolder) {
+          const fKey = "fld_" + String(it.id) + "_" + idx;
+          state.itemsMap.set(fKey, { name: it.name || ("Folder " + it.id) });
+          rowsHtml += `<div class="row">
+            <div><div class="title">${esc(it.name)}</div><div class="meta">Folder · ID: ${esc(it.id)}</div></div>
+            <button class="secondary" type="button" data-action="load-topic" data-batch="${esc(courseId)}" data-topic="${esc(it.id)}" data-tkey="${esc(fKey)}">Open</button>
+          </div>`;
+        } else {
+          const pKey = "vid_" + String(it.id || idx) + "_" + idx;
+          const pdfUrl = it.pdfUrl || it.noteUrl || it.url || "";
+          state.itemsMap.set(pKey, {
+            title: it.name || "Lecture",
+            url: it.videoUrl || "",
+            vdcId: it.vdcId || ""
+          });
+          rowsHtml += `<div class="row">
+            <div><div class="title">${esc(it.name)}</div><div class="meta">vdcId: ${esc(it.vdcId || "none")}${pdfUrl ? " · PDF available" : ""}</div></div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              ${pdfUrl ? `<a class="link-btn" href="${esc(pdfUrl)}" target="_blank" rel="noopener noreferrer">PDF</a>` : ""}
+              <button type="button" data-action="play-key" data-key="${esc(pKey)}">Play</button>
+            </div>
+          </div>`;
+        }
+      });
+
       contentArea.innerHTML = `
         <div style="margin-bottom:12px;">
-          <button class="secondary" type="button" onclick="openBatch('${esc(courseId)}')">Back to Batch</button>
+          <button class="secondary" type="button" data-action="open-batch" data-batch="${esc(courseId)}">Back to Batch</button>
         </div>
-        <div class="list">` + items.map(it => {
-          if (it.contentType === 0) {
-            return `<div class="row">
-              <div><div class="title">${esc(it.name)}</div><div class="meta">Folder · ID: ${esc(it.id)}</div></div>
-              <button class="secondary" type="button" onclick="loadTopic('${esc(courseId)}', '${esc(it.id)}', ${JSON.stringify(it.name)})">Open</button>
-            </div>`;
-          }
-          return `<div class="row">
-            <div><div class="title">${esc(it.name)}</div><div class="meta">vdcId: ${esc(it.vdcId || "none")}</div></div>
-            <button type="button" onclick='resolveAndPlay(${JSON.stringify(it.name)}, ${JSON.stringify(it.videoUrl || "")}, ${JSON.stringify(it.vdcId || "")})'>Play</button>
-          </div>`;
-        }).join("") + `</div>`;
+        <div class="list">${rowsHtml || `<div class="status">Is folder ke andar koi item nahi mila.</div>`}</div>`;
     }
+
+    contentArea.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-action]");
+      if (!btn) return;
+      const act = btn.dataset.action;
+      if (act === "open-batch") {
+        openBatch(btn.dataset.batch);
+      } else if (act === "load-topic") {
+        const metaObj = state.itemsMap.get(btn.dataset.tkey) || {};
+        loadTopic(btn.dataset.batch, btn.dataset.topic, metaObj.name || "Topic");
+      } else if (act === "play-key") {
+        const vObj = state.itemsMap.get(btn.dataset.key) || {};
+        resolveAndPlay(vObj.title || "Lecture", vObj.url || "", vObj.vdcId || "");
+      }
+    });
 
     document.getElementById("homeBtn").addEventListener("click", loadBatches);
     document.getElementById("closePlayerBtn").addEventListener("click", () => {
