@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Learnix — NT Batches & Content</title>
+  <title>Learnix — NT Batches, Lectures & Notes</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
@@ -14,18 +14,18 @@
     input, select, button { background: #141927; color: #f1f5f9; border: 1px solid #283149; border-radius: 8px; padding: 8px 12px; font-size: 14px; }
     button { cursor: pointer; background: #4f46e5; border-color: #4f46e5; font-weight: 600; }
     button.secondary { background: #182033; border-color: #2c3754; }
-    .status { font-size: 13px; color: #94a3b8; margin-bottom: 14px; }
+    .status { font-size: 13px; color: #94a3b8; margin-bottom: 14px; word-break: break-word; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px; }
     .card { background: #131826; border: 1px solid #222a40; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
     .card img { width: 100%; height: 130px; object-fit: cover; background: #0f131f; }
     .card-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
     .title { font-size: 15px; font-weight: 600; line-height: 1.35; }
-    .meta { font-size: 12px; color: #94a3b8; }
+    .meta { font-size: 12px; color: #94a3b8; word-break: break-word; }
     .list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
     .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background: #131826; border: 1px solid #222a40; border-radius: 10px; padding: 10px 14px; }
     .player-box { background: #111624; border: 1px solid #27324d; border-radius: 12px; padding: 14px; margin-bottom: 20px; }
     video { width: 100%; max-height: 420px; border-radius: 8px; background: #000; margin-top: 10px; }
-    a.link-btn { text-decoration: none; background: #1e293b; color: #e2e8f0; padding: 7px 11px; border-radius: 8px; font-size: 13px; border: 1px solid #334155; }
+    a.link-btn { text-decoration: none; background: #1e293b; color: #e2e8f0; padding: 7px 11px; border-radius: 8px; font-size: 13px; border: 1px solid #334155; display: inline-block; }
   </style>
 </head>
 <body>
@@ -45,9 +45,12 @@
   <div class="status" id="statusText">Loading batches...</div>
 
   <div class="player-box" id="playerBox" style="display:none;">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
       <strong id="nowPlaying">Now Playing</strong>
-      <button class="secondary" id="closePlayerBtn" type="button">Close Player</button>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <a class="link-btn" id="directStreamLink" href="#" target="_blank" rel="noopener noreferrer">Open Stream</a>
+        <button class="secondary" id="closePlayerBtn" type="button">Close Player</button>
+      </div>
     </div>
     <video id="videoPlayer" controls playsinline></video>
   </div>
@@ -75,12 +78,23 @@
     const playerBox = document.getElementById("playerBox");
     const videoEl = document.getElementById("videoPlayer");
     const nowPlaying = document.getElementById("nowPlaying");
+    const directStreamLink = document.getElementById("directStreamLink");
     let hlsInstance = null;
 
     function esc(s) {
       return String(s || "").replace(/[&<>"']/g, m => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
       }[m]));
+    }
+
+    function extractPdf(it) {
+      if (!it || typeof it !== "object") return "";
+      const candidates = [it.pdfUrl, it.noteUrl, it.notesUrl, it.documentUrl, it.url, it.fileUrl];
+      for (const u of candidates) {
+        if (typeof u === "string" && /\.pdf(\?|#|$)/i.test(u)) return u;
+      }
+      if (it.contentType === 1 && typeof it.url === "string" && it.url) return it.url;
+      return "";
     }
 
     async function tryJson(url, opts) {
@@ -97,11 +111,17 @@
 
     function playStream(title, url) {
       if (!url) {
-        statusText.textContent = "Is item ke liye direct video stream URL nahi mila.";
+        statusText.textContent = "Stream URL khali hai.";
+        return;
+      }
+      if (/\.mpd(\?|$)/i.test(url)) {
+        statusText.textContent = "DRM protected (.mpd) stream browser ke normal video player mein nahi chalta.";
         return;
       }
       playerBox.style.display = "block";
       nowPlaying.textContent = title;
+      directStreamLink.href = url;
+
       if (hlsInstance) {
         hlsInstance.destroy();
         hlsInstance = null;
@@ -111,6 +131,11 @@
         hlsInstance.loadSource(url);
         hlsInstance.attachMedia(videoEl);
         hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => videoEl.play().catch(() => {}));
+        hlsInstance.on(Hls.Events.ERROR, (_, data) => {
+          if (data && data.fatal) {
+            statusText.textContent = "HLS stream load error: " + (data.details || "network/CORS issue");
+          }
+        });
       } else {
         videoEl.src = url;
         videoEl.play().catch(() => {});
@@ -124,16 +149,18 @@
         return;
       }
       if (vdcId) {
-        statusText.textContent = "Resolving stream for " + title + "...";
+        statusText.textContent = "Resolving vdcId: " + vdcId + "...";
         const data = await tryJson(VIDEO_API_URL + "?id=" + encodeURIComponent(vdcId), { headers: NT_HEADERS });
         const stream = data && (data.url || data.directUrl || (data.data && data.data.url));
         if (stream) {
-          statusText.textContent = "Stream ready.";
+          statusText.textContent = "Resolved URL: " + stream;
           playStream(title, stream);
           return;
         }
+        statusText.textContent = "Video API ne stream URL nahi diya (vdcId: " + vdcId + ", locked/restricted ya API block).";
+        return;
       }
-      statusText.textContent = "Video stream play nahi ho paya (DRM .mpd, promo/restricted ya missing URL).";
+      statusText.textContent = "Is item mein videoUrl ya vdcId dono missing hain (shayad PDF/Notes ya locked item).";
     }
 
     async function loadBatches() {
@@ -237,7 +264,7 @@
       let keySeq = 0;
 
       if (bundle && Array.isArray(bundle.lectures) && bundle.lectures.length) {
-        html += `<h2 style="margin:12px 0;">Lectures (${bundle.lectures.length} topics)</h2><div class="list">`;
+        html += `<h2 style="margin:12px 0;">Bundled Lectures (${bundle.lectures.length} topics)</h2><div class="list">`;
         bundle.lectures.forEach(grp => {
           (grp.i || []).forEach(item => {
             const key = "b_lec_" + (keySeq++);
@@ -270,7 +297,7 @@
       }
 
       if (liveTopics) {
-        html += `<h2 style="margin:18px 0 10px;">Subjects / Topics</h2><div class="list">`;
+        html += `<h2 style="margin:18px 0 10px;">Live Subjects / Topics</h2><div class="list">`;
         liveTopics.forEach(t => {
           const tKey = "topic_" + String(t.id);
           state.itemsMap.set(tKey, { name: t.name || ("Topic " + t.id) });
@@ -306,18 +333,20 @@
             <button class="secondary" type="button" data-action="load-topic" data-batch="${esc(courseId)}" data-topic="${esc(it.id)}" data-tkey="${esc(fKey)}">Open</button>
           </div>`;
         } else {
+          const pdfUrl = extractPdf(it);
           const pKey = "vid_" + String(it.id || idx) + "_" + idx;
-          const pdfUrl = it.pdfUrl || it.noteUrl || it.url || "";
           state.itemsMap.set(pKey, {
-            title: it.name || "Lecture",
+            title: it.name || "Item",
             url: it.videoUrl || "",
             vdcId: it.vdcId || ""
           });
           rowsHtml += `<div class="row">
-            <div><div class="title">${esc(it.name)}</div><div class="meta">vdcId: ${esc(it.vdcId || "none")}${pdfUrl ? " · PDF available" : ""}</div></div>
+            <div>
+              <div class="title">${esc(it.name)}</div>
+              <div class="meta">${pdfUrl ? "PDF Document" : ("vdcId: " + esc(it.vdcId || "none") + (it.isLocked ? " · Locked" : ""))}</div>
+            </div>
             <div style="display:flex;gap:8px;align-items:center;">
-              ${pdfUrl ? `<a class="link-btn" href="${esc(pdfUrl)}" target="_blank" rel="noopener noreferrer">PDF</a>` : ""}
-              <button type="button" data-action="play-key" data-key="${esc(pKey)}">Play</button>
+              ${pdfUrl ? `<a class="link-btn" href="${esc(pdfUrl)}" target="_blank" rel="noopener noreferrer">Open PDF</a>` : `<button type="button" data-action="play-key" data-key="${esc(pKey)}">Play</button>`}
             </div>
           </div>`;
         }
