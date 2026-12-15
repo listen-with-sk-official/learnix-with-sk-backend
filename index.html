@@ -3,18 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NT Batches, Lectures & Notes</title>
+  <title>Learnix — NT Batches, Lectures & Notes</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #0b0d14; color: #f1f5f9; padding: 16px; }
-    header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid #1e2436; }
+    header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #1e2436; }
     h1 { font-size: 20px; }
     .controls { display: flex; flex-wrap: wrap; gap: 8px; }
     input, select, button { background: #141927; color: #f1f5f9; border: 1px solid #283149; border-radius: 8px; padding: 8px 12px; font-size: 14px; }
     button { cursor: pointer; background: #4f46e5; border-color: #4f46e5; font-weight: 600; }
     button.secondary { background: #182033; border-color: #2c3754; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .status { font-size: 13px; color: #94a3b8; margin-bottom: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px; }
     .card { background: #131826; border: 1px solid #222a40; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
     .card img { width: 100%; height: 130px; object-fit: cover; background: #0f131f; }
     .card-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
@@ -25,12 +26,11 @@
     .player-box { background: #111624; border: 1px solid #27324d; border-radius: 12px; padding: 14px; margin-bottom: 20px; }
     video { width: 100%; max-height: 420px; border-radius: 8px; background: #000; margin-top: 10px; }
     a.link-btn { text-decoration: none; background: #1e293b; color: #e2e8f0; padding: 7px 11px; border-radius: 8px; font-size: 13px; border: 1px solid #334155; }
-    .status { font-size: 13px; color: #94a3b8; margin-bottom: 12px; }
   </style>
 </head>
 <body>
   <header>
-    <h1>NT Batches, Lectures & Notes</h1>
+    <h1>Learnix — NT Batches & Content</h1>
     <div class="controls">
       <input id="searchInput" type="search" placeholder="Search batch or topic..." />
       <select id="groupFilter">
@@ -56,6 +56,7 @@
 
   <script>
     const LIVE_BATCHES_URL = "https://learntopper.pages.dev/api/nt/batches.json";
+    const FALLBACK_BATCHES_URL = "https://runx.codexstudy.us.ci/nt/batches.json";
     const LECTURES_API_URL = "https://nt.lrnt.ccwu.cc/api/course/lectures";
     const VIDEO_API_URL = "https://api.learn-topper.workers.dev/api/video/nt";
     const NT_HEADERS = { "x-platform": "next-toppers" };
@@ -71,19 +72,25 @@
     let hlsInstance = null;
 
     function esc(s) {
-      return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[m]));
+      return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     }
 
-    async function safeJson(url, opts) {
-      const res = await fetch(url, opts || {});
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const txt = await res.text();
-      return JSON.parse(txt);
+    // Safely parses JSON only when response is valid JSON; returns null on 404/HTML/CORS errors
+    async function tryJson(url, opts) {
+      try {
+        const res = await fetch(url, opts || {});
+        if (!res.ok) return null;
+        const txt = (await res.text()).trim();
+        if (!txt || txt.startsWith("<")) return null;
+        return JSON.parse(txt);
+      } catch (e) {
+        return null;
+      }
     }
 
     function playStream(title, url) {
       if (!url) {
-        statusText.textContent = "Stream URL available nahi hai is item ke liye.";
+        statusText.textContent = "Is item ke liye direct video stream URL nahi mila.";
         return;
       }
       playerBox.style.display = "block";
@@ -111,27 +118,26 @@
       }
       if (vdcId) {
         statusText.textContent = "Resolving stream for " + title + "...";
-        try {
-          const data = await safeJson(VIDEO_API_URL + "?id=" + encodeURIComponent(vdcId), { headers: NT_HEADERS });
-          const stream = data.url || data.directUrl || (data.data && data.data.url) || "";
-          if (stream) {
-            statusText.textContent = "Stream resolved.";
-            playStream(title, stream);
-            return;
-          }
-        } catch (e) {}
+        const data = await tryJson(VIDEO_API_URL + "?id=" + encodeURIComponent(vdcId), { headers: NT_HEADERS });
+        const stream = data && (data.url || data.directUrl || (data.data && data.data.url));
+        if (stream) {
+          statusText.textContent = "Stream ready.";
+          playStream(title, stream);
+          return;
+        }
       }
-      statusText.textContent = "Playable stream nahi mila (DRM .mpd, promo/restricted ya missing URL).";
+      statusText.textContent = "Video stream play nahi ho paya (DRM .mpd, promo/restricted ya missing URL).";
     }
 
     async function loadBatches() {
       state.view = "batches";
       state.currentBatch = null;
-      statusText.textContent = "Fetching batches...";
+      statusText.textContent = "Loading batches...";
       const merged = [];
       const seen = new Set();
 
       const pushItem = (b, grp) => {
+        if (!b) return;
         const id = String(b.id ?? b._id ?? b.batch_id ?? "");
         if (!id || seen.has(id)) return;
         seen.add(id);
@@ -139,34 +145,41 @@
           id,
           title: b.title || b.name || ("Batch " + id),
           thumbnail: b.thumbnail || b.previewImage || "",
-          group: b.category === "old" || grp === "old" ? "old" : "new",
-          lectureCount: b.lectureCount || 0,
-          noteCount: b.noteCount || 0
+          group: b.category === "old" || grp === "old" ? "old" : "new"
         });
       };
 
-      try {
-        const live = await safeJson(LIVE_BATCHES_URL);
-        if (live && typeof live === "object") {
-          (live.new || []).forEach(b => pushItem(b, "new"));
-          (live.old || []).forEach(b => pushItem(b, "old"));
-        }
-      } catch (e) {}
+      const live = await tryJson(LIVE_BATCHES_URL);
+      if (live && typeof live === "object") {
+        (live.new || []).forEach(b => pushItem(b, "new"));
+        (live.old || []).forEach(b => pushItem(b, "old"));
+      }
 
-      try {
-        const local = await safeJson("batches.json");
-        if (local && Array.isArray(local.batches)) {
-          local.batches.forEach(b => pushItem(b, b.category || "old"));
+      if (!merged.length) {
+        const fb = await tryJson(FALLBACK_BATCHES_URL);
+        if (fb && typeof fb === "object") {
+          (fb.new || []).forEach(b => pushItem(b, "new"));
+          (fb.old || []).forEach(b => pushItem(b, "old"));
+          (fb.batches || []).forEach(b => pushItem(b, b.category || "old"));
         }
-      } catch (e) {}
+      }
+
+      if (!merged.length) {
+        const loc = await tryJson("batches.json");
+        if (loc && typeof loc === "object") {
+          (loc.new || []).forEach(b => pushItem(b, "new"));
+          (loc.old || []).forEach(b => pushItem(b, "old"));
+          (loc.batches || []).forEach(b => pushItem(b, b.category || "old"));
+        }
+      }
 
       state.batches = merged;
       if (!merged.length) {
-        statusText.textContent = "Koi batch data load nahi ho paya. batches.json ya network check karein.";
+        statusText.textContent = "Batches load nahi ho sake (network/CORS block ya source unavailable).";
         contentArea.innerHTML = "";
         return;
       }
-      statusText.textContent = "Total batches loaded: " + merged.length;
+      statusText.textContent = "Total batches: " + merged.length;
       renderBatches();
     }
 
@@ -196,34 +209,25 @@
     async function openBatch(batchId) {
       state.view = "batch";
       state.currentBatch = batchId;
-      statusText.textContent = "Loading batch " + batchId + "...";
+      statusText.textContent = "Loading batch #" + batchId + "...";
       contentArea.innerHTML = "";
 
-      let bundle = null;
-      for (const bUrl of ["d/" + encodeURIComponent(batchId) + ".json", "https://runx.codexstudy.us.ci/nt/d/" + encodeURIComponent(batchId) + ".json"]) {
-        try {
-          const data = await safeJson(bUrl);
-          if (data && (Array.isArray(data.lectures) || Array.isArray(data.notes))) {
-            bundle = data;
-            break;
-          }
-        } catch (e) {}
+      let bundle = await tryJson("d/" + encodeURIComponent(batchId) + ".json");
+      if (!bundle) {
+        bundle = await tryJson("https://runx.codexstudy.us.ci/nt/d/" + encodeURIComponent(batchId) + ".json");
       }
 
-      let liveTopics = null;
-      try {
-        const lJson = await safeJson(
-          LECTURES_API_URL + "?courseId=" + encodeURIComponent(batchId) + "&topicId=0",
-          { headers: NT_HEADERS }
-        );
-        if (lJson && Array.isArray(lJson.data) && lJson.data.length) liveTopics = lJson.data;
-      } catch (e) {}
+      const lJson = await tryJson(
+        LECTURES_API_URL + "?courseId=" + encodeURIComponent(batchId) + "&topicId=0",
+        { headers: NT_HEADERS }
+      );
+      const liveTopics = (lJson && Array.isArray(lJson.data) && lJson.data.length) ? lJson.data : null;
 
-      statusText.textContent = (bundle && bundle.name ? bundle.name : "Batch #" + batchId);
+      statusText.textContent = (bundle && bundle.name) ? bundle.name : ("Batch #" + batchId);
 
       let html = "";
       if (bundle && Array.isArray(bundle.lectures) && bundle.lectures.length) {
-        html += `<h2 style="margin:12px 0;">Bundled Lectures & Streams (${bundle.lectures.length} groups)</h2><div class="list">`;
+        html += `<h2 style="margin:12px 0;">Lectures (${bundle.lectures.length} topics)</h2><div class="list">`;
         bundle.lectures.forEach(grp => {
           (grp.i || []).forEach(item => {
             const title = item[0] || "Lecture";
@@ -239,7 +243,7 @@
       }
 
       if (bundle && Array.isArray(bundle.notes) && bundle.notes.length) {
-        html += `<h2 style="margin:18px 0 10px;">Notes & PDFs (${bundle.notes.length} groups)</h2><div class="list">`;
+        html += `<h2 style="margin:18px 0 10px;">Notes & PDFs (${bundle.notes.length} topics)</h2><div class="list">`;
         bundle.notes.forEach(grp => {
           (grp.i || []).forEach(item => {
             const title = item[0] || "PDF";
@@ -254,7 +258,7 @@
       }
 
       if (liveTopics) {
-        html += `<h2 style="margin:18px 0 10px;">Live Subjects / Topics</h2><div class="list">`;
+        html += `<h2 style="margin:18px 0 10px;">Subjects / Topics</h2><div class="list">`;
         liveTopics.forEach(t => {
           html += `<div class="row">
             <div><div class="title">${esc(t.name)}</div><div class="meta">Topic ID: ${esc(t.id)} · Videos: ${esc(t.videoCount || 0)}</div></div>
@@ -270,34 +274,29 @@
 
     async function loadTopic(courseId, topicId, topicName) {
       statusText.textContent = "Loading " + topicName + "...";
-      try {
-        const json = await safeJson(
-          LECTURES_API_URL + "?courseId=" + encodeURIComponent(courseId) + "&topicId=" + encodeURIComponent(topicId),
-          { headers: NT_HEADERS }
-        );
-        const items = (json && json.data) || [];
-        statusText.textContent = topicName + " (" + items.length + " items)";
+      const json = await tryJson(
+        LECTURES_API_URL + "?courseId=" + encodeURIComponent(courseId) + "&topicId=" + encodeURIComponent(topicId),
+        { headers: NT_HEADERS }
+      );
+      const items = (json && Array.isArray(json.data)) ? json.data : [];
+      statusText.textContent = topicName + " (" + items.length + " items)";
 
-        contentArea.innerHTML = `
-          <div style="margin-bottom:12px;">
-            <button class="secondary" type="button" onclick="openBatch('${esc(courseId)}')">Back to Batch</button>
-          </div>
-          <div class="list">` + items.map(it => {
-            const isFolder = it.contentType === 0;
-            if (isFolder) {
-              return `<div class="row">
-                <div><div class="title">${esc(it.name)}</div><div class="meta">Folder · ID: ${esc(it.id)}</div></div>
-                <button class="secondary" type="button" onclick="loadTopic('${esc(courseId)}', '${esc(it.id)}', ${JSON.stringify(it.name)})">Open</button>
-              </div>`;
-            }
+      contentArea.innerHTML = `
+        <div style="margin-bottom:12px;">
+          <button class="secondary" type="button" onclick="openBatch('${esc(courseId)}')">Back to Batch</button>
+        </div>
+        <div class="list">` + items.map(it => {
+          if (it.contentType === 0) {
             return `<div class="row">
-              <div><div class="title">${esc(it.name)}</div><div class="meta">vdcId: ${esc(it.vdcId || "none")}</div></div>
-              <button type="button" onclick='resolveAndPlay(${JSON.stringify(it.name)}, ${JSON.stringify(it.videoUrl || "")}, ${JSON.stringify(it.vdcId || "")})'>Play</button>
+              <div><div class="title">${esc(it.name)}</div><div class="meta">Folder · ID: ${esc(it.id)}</div></div>
+              <button class="secondary" type="button" onclick="loadTopic('${esc(courseId)}', '${esc(it.id)}', ${JSON.stringify(it.name)})">Open</button>
             </div>`;
-          }).join("") + `</div>`;
-      } catch (err) {
-        statusText.textContent = "Topic load karne mein error: " + err.message;
-      }
+          }
+          return `<div class="row">
+            <div><div class="title">${esc(it.name)}</div><div class="meta">vdcId: ${esc(it.vdcId || "none")}</div></div>
+            <button type="button" onclick='resolveAndPlay(${JSON.stringify(it.name)}, ${JSON.stringify(it.videoUrl || "")}, ${JSON.stringify(it.vdcId || "")})'>Play</button>
+          </div>`;
+        }).join("") + `</div>`;
     }
 
     document.getElementById("homeBtn").addEventListener("click", loadBatches);
