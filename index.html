@@ -1,1 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Learnix Batches</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 12px; cursor: pointer; }
+    .card img { width: 100%; height: 130px; object-fit: cover; border-radius: 6px; background: #0f172a; }
+    .card h3 { font-size: 15px; margin: 10px 0 4px; }
+    .panel { margin-top: 20px; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; }
+    .item { padding: 8px 10px; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    button { background: #2563eb; color: #fff; border: none; padding: 7px 12px; border-radius: 6px; cursor: pointer; }
+    .muted { color: #94a3b8; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h2>Batches</h2>
+  <div id="batches" class="grid">Loading batches...</div>
 
+  <div id="details-panel" class="panel" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+      <h3 id="selected-title" style="margin:0;">Course Details</h3>
+      <button id="back-folder-btn" style="display:none;">Back to Root Folder</button>
+    </div>
+    <p id="selected-meta" class="muted"></p>
+    <h4>Content / Folders</h4>
+    <div id="content-list">Select a batch...</div>
+  </div>
+
+  <script>
+    const API_BASE = "https://YOUR-RENDER-APP.onrender.com";
+    let activeCourseId = null;
+
+    async function loadBatches() {
+      const box = document.getElementById("batches");
+      try {
+        const res = await fetch(`${API_BASE}/api/batches`);
+        const json = await res.json();
+        const list = json.batches || [];
+
+        if (!list.length) {
+          box.innerHTML = `<p class="muted">No batches available right now.</p>`;
+          return;
+        }
+
+        box.innerHTML = list.map(b => `
+          <div class="card" onclick="openCourse('${b.id}', ${JSON.stringify(b.title || '')})">
+            <img src="${b.thumbnail || ''}" alt="${b.title || 'Batch'}" />
+            <h3>${b.title || 'Untitled Batch'}</h3>
+            <div class="muted">ID: ${b.id}</div>
+          </div>
+        `).join("");
+      } catch (e) {
+        box.innerHTML = `<p class="muted">Could not load batches: ${e.message}</p>`;
+      }
+    }
+
+    async function openCourse(courseId, fallbackTitle) {
+      activeCourseId = String(courseId);
+      const panel = document.getElementById("details-panel");
+      panel.style.display = "block";
+      document.getElementById("selected-title").textContent = fallbackTitle || `Course ${activeCourseId}`;
+      document.getElementById("selected-meta").textContent = "Loading details...";
+      document.getElementById("content-list").innerHTML = "Loading content...";
+
+      try {
+        const dRes = await fetch(`${API_BASE}/api/course-details`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ course_id: activeCourseId, parent_id: "0" })
+        });
+        const dJson = await dRes.json();
+        const sections = dJson.details?.data || [];
+        const overview = sections.find(s => s.type === "overview");
+        const detailsBlock = overview?.data?.find(d => d.layout_type === "details");
+        const info = detailsBlock?.layout_data?.[0] || {};
+
+        document.getElementById("selected-title").textContent = info.title || fallbackTitle;
+        document.getElementById("selected-meta").textContent =
+          `Course ID: ${activeCourseId}${info.mrp ? ` | MRP: ₹${info.mrp}` : ""}`;
+      } catch (_) {
+        document.getElementById("selected-meta").textContent = `Course ID: ${activeCourseId}`;
+      }
+
+      await loadFolderContent(activeCourseId, "0");
+    }
+
+    async function loadFolderContent(courseId, folderId) {
+      const listEl = document.getElementById("content-list");
+      const backBtn = document.getElementById("back-folder-btn");
+      backBtn.style.display = String(folderId) === "0" ? "none" : "inline-block";
+      backBtn.onclick = () => loadFolderContent(courseId, "0");
+
+      listEl.innerHTML = "Loading items...";
+      try {
+        const cRes = await fetch(`${API_BASE}/api/all-content`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            course_id: String(courseId),
+            folder_id: String(folderId),
+            page: "1",
+            limit: "100",
+            tab_id: "275",
+            tab_type: "content"
+          })
+        });
+        const cJson = await cRes.json();
+        const items = cJson.content?.data || [];
+
+        if (!items.length) {
+          listEl.innerHTML = `<div class="muted">No items found in this folder.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = items.map(item => {
+          const isFolder = item.type === "folder";
+          const nextFolderId = item.entity_id || item.data?.id || item.id || "";
+          return `
+            <div class="item">
+              <div>
+                <strong>${item.title || item.data?.title || "Untitled"}</strong>
+                <div class="muted">Type: ${item.type || "item"}</div>
+              </div>
+              ${isFolder && nextFolderId ? `<button onclick="loadFolderContent('${courseId}', '${nextFolderId}')">Open</button>` : ""}
+            </div>
+          `;
+        }).join("");
+      } catch (e) {
+        listEl.innerHTML = `<div class="muted">Could not load content: ${e.message}</div>`;
+      }
+    }
+
+    loadBatches();
+  </script>
+</body>
+</html>
