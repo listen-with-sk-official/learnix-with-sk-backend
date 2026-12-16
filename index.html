@@ -5,65 +5,196 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Learnix Batches</title>
   <style>
-    body { font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 12px; cursor: pointer; }
-    .card img { width: 100%; height: 130px; object-fit: cover; border-radius: 6px; background: #0f172a; }
-    .card h3 { font-size: 15px; margin: 10px 0 4px; }
-    .panel { margin-top: 20px; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; }
-    .item { padding: 8px 10px; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    button { background: #2563eb; color: #fff; border: none; padding: 7px 12px; border-radius: 6px; cursor: pointer; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, Arial, sans-serif;
+      background: #0b1120;
+      color: #f8fafc;
+      margin: 0;
+      padding: 16px;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    h2 { margin: 0; font-size: 22px; }
+    .search-input {
+      width: 100%;
+      max-width: 320px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 14px;
+      outline: none;
+    }
+    .search-input:focus { border-color: #3b82f6; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .card:hover { transform: translateY(-2px); border-color: #3b82f6; }
+    .card img {
+      width: 100%;
+      height: 132px;
+      object-fit: cover;
+      border-radius: 8px;
+      background: #0f172a;
+      display: block;
+    }
+    .card h3 { font-size: 15px; margin: 10px 0 4px; line-height: 1.35; }
+    .panel {
+      margin-top: 22px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .item {
+      padding: 10px 12px;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .item:last-child { border-bottom: none; }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 7px 13px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    button:hover { background: #1d4ed8; }
+    button.secondary { background: #334155; }
+    button.secondary:hover { background: #475569; }
     .muted { color: #94a3b8; font-size: 13px; }
+    .badge {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #0f172a;
+      color: #93c5fd;
+      border: 1px solid #1e3a8a;
+    }
   </style>
 </head>
 <body>
-  <h2>Batches</h2>
-  <div id="batches" class="grid">Loading batches...</div>
-
-  <div id="details-panel" class="panel" style="display:none;">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-      <h3 id="selected-title" style="margin:0;">Course Details</h3>
-      <button id="back-folder-btn" style="display:none;">Back to Root Folder</button>
+  <div class="container">
+    <div class="top-bar">
+      <h2>Batches</h2>
+      <input id="search-input" class="search-input" type="text" placeholder="Search batch by name..." />
     </div>
-    <p id="selected-meta" class="muted"></p>
-    <h4>Content / Folders</h4>
-    <div id="content-list">Select a batch...</div>
+
+    <div id="batches" class="grid">Loading batches...</div>
+
+    <div id="details-panel" class="panel" style="display:none;">
+      <div class="panel-head">
+        <h3 id="selected-title" style="margin:0;">Course Details</h3>
+        <div class="btn-row">
+          <button id="back-folder-btn" class="secondary" style="display:none;">Back</button>
+          <button id="root-folder-btn" class="secondary" style="display:none;">Root</button>
+        </div>
+      </div>
+      <p id="selected-meta" class="muted"></p>
+      <h4 style="margin:14px 0 6px;">Content / Folders</h4>
+      <div id="content-list">Select a batch...</div>
+    </div>
   </div>
 
   <script>
-    const API_BASE = "https://YOUR-RENDER-APP.onrender.com";
+    const API_BASE = "https://learnix-with-sk-backend.onrender.com";
+    let allBatches = [];
     let activeCourseId = null;
+    let folderStack = ["0"];
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderBatches(list) {
+      const box = document.getElementById("batches");
+      if (!list.length) {
+        box.innerHTML = `<p class="muted">No matching batches found.</p>`;
+        return;
+      }
+
+      box.innerHTML = list.map(b => {
+        const safeTitle = escapeHtml(b.title || "Untitled Batch");
+        const safeThumb = escapeHtml(b.thumbnail || "");
+        const jsTitle = JSON.stringify(b.title || "");
+        return `
+          <div class="card" onclick="openCourse('${b.id}', ${jsTitle})">
+            <img src="${safeThumb}" alt="${safeTitle}" loading="lazy" />
+            <h3>${safeTitle}</h3>
+            <div class="muted">Batch ID: ${escapeHtml(b.id)}</div>
+          </div>
+        `;
+      }).join("");
+    }
 
     async function loadBatches() {
       const box = document.getElementById("batches");
       try {
         const res = await fetch(`${API_BASE}/api/batches`);
         const json = await res.json();
-        const list = json.batches || [];
-
-        if (!list.length) {
-          box.innerHTML = `<p class="muted">No batches available right now.</p>`;
-          return;
-        }
-
-        box.innerHTML = list.map(b => `
-          <div class="card" onclick="openCourse('${b.id}', ${JSON.stringify(b.title || '')})">
-            <img src="${b.thumbnail || ''}" alt="${b.title || 'Batch'}" />
-            <h3>${b.title || 'Untitled Batch'}</h3>
-            <div class="muted">ID: ${b.id}</div>
-          </div>
-        `).join("");
+        allBatches = Array.isArray(json.batches) ? json.batches : [];
+        renderBatches(allBatches);
       } catch (e) {
-        box.innerHTML = `<p class="muted">Could not load batches: ${e.message}</p>`;
+        box.innerHTML = `<p class="muted">Could not load batches: ${escapeHtml(e.message)}</p>`;
       }
     }
 
+    document.getElementById("search-input").addEventListener("input", (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      const filtered = q
+        ? allBatches.filter(b => String(b.title || "").toLowerCase().includes(q))
+        : allBatches;
+      renderBatches(filtered);
+    });
+
     async function openCourse(courseId, fallbackTitle) {
       activeCourseId = String(courseId);
+      folderStack = ["0"];
+
       const panel = document.getElementById("details-panel");
       panel.style.display = "block";
+      panel.scrollIntoView({ behavior: "smooth", block: "start" });
+
       document.getElementById("selected-title").textContent = fallbackTitle || `Course ${activeCourseId}`;
-      document.getElementById("selected-meta").textContent = "Loading details...";
+      document.getElementById("selected-meta").textContent = "Loading course details...";
       document.getElementById("content-list").innerHTML = "Loading content...";
 
       try {
@@ -78,30 +209,38 @@
         const detailsBlock = overview?.data?.find(d => d.layout_type === "details");
         const info = detailsBlock?.layout_data?.[0] || {};
 
-        document.getElementById("selected-title").textContent = info.title || fallbackTitle;
+        document.getElementById("selected-title").textContent = info.title || fallbackTitle || `Course ${activeCourseId}`;
         document.getElementById("selected-meta").textContent =
-          `Course ID: ${activeCourseId}${info.mrp ? ` | MRP: ₹${info.mrp}` : ""}`;
+          `Course ID: ${activeCourseId}${info.mrp ? ` • MRP: ₹${info.mrp}` : ""}`;
       } catch (_) {
         document.getElementById("selected-meta").textContent = `Course ID: ${activeCourseId}`;
       }
 
-      await loadFolderContent(activeCourseId, "0");
+      await loadFolderContent(activeCourseId, "0", false);
     }
 
-    async function loadFolderContent(courseId, folderId) {
-      const listEl = document.getElementById("content-list");
-      const backBtn = document.getElementById("back-folder-btn");
-      backBtn.style.display = String(folderId) === "0" ? "none" : "inline-block";
-      backBtn.onclick = () => loadFolderContent(courseId, "0");
+    async function loadFolderContent(courseId, folderId, pushToStack = true) {
+      const targetFolder = String(folderId || "0");
+      if (pushToStack && folderStack[folderStack.length - 1] !== targetFolder) {
+        folderStack.push(targetFolder);
+      }
 
+      const backBtn = document.getElementById("back-folder-btn");
+      const rootBtn = document.getElementById("root-folder-btn");
+      const showNav = folderStack.length > 1;
+      backBtn.style.display = showNav ? "inline-block" : "none";
+      rootBtn.style.display = showNav ? "inline-block" : "none";
+
+      const listEl = document.getElementById("content-list");
       listEl.innerHTML = "Loading items...";
+
       try {
         const cRes = await fetch(`${API_BASE}/api/all-content`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             course_id: String(courseId),
-            folder_id: String(folderId),
+            folder_id: targetFolder,
             page: "1",
             limit: "100",
             tab_id: "275",
@@ -117,22 +256,40 @@
         }
 
         listEl.innerHTML = items.map(item => {
+          const title = escapeHtml(item.title || item.data?.title || "Untitled");
+          const type = escapeHtml(item.type || "item");
           const isFolder = item.type === "folder";
           const nextFolderId = item.entity_id || item.data?.id || item.id || "";
+
           return `
             <div class="item">
               <div>
-                <strong>${item.title || item.data?.title || "Untitled"}</strong>
-                <div class="muted">Type: ${item.type || "item"}</div>
+                <div><strong>${title}</strong></div>
+                <span class="badge">${type}</span>
               </div>
-              ${isFolder && nextFolderId ? `<button onclick="loadFolderContent('${courseId}', '${nextFolderId}')">Open</button>` : ""}
+              ${isFolder && nextFolderId
+                ? `<button onclick="loadFolderContent('${courseId}', '${nextFolderId}', true)">Open</button>`
+                : ""}
             </div>
           `;
         }).join("");
       } catch (e) {
-        listEl.innerHTML = `<div class="muted">Could not load content: ${e.message}</div>`;
+        listEl.innerHTML = `<div class="muted">Could not load content: ${escapeHtml(e.message)}</div>`;
       }
     }
+
+    document.getElementById("back-folder-btn").addEventListener("click", () => {
+      if (folderStack.length > 1) {
+        folderStack.pop();
+        const prevFolder = folderStack[folderStack.length - 1];
+        loadFolderContent(activeCourseId, prevFolder, false);
+      }
+    });
+
+    document.getElementById("root-folder-btn").addEventListener("click", () => {
+      folderStack = ["0"];
+      loadFolderContent(activeCourseId, "0", false);
+    });
 
     loadBatches();
   </script>
