@@ -2324,6 +2324,8 @@
       const STORAGE_KEY = 'lernix_enrolled_batches_v1';
       const TRENDING_IDS = new Set([265, 264, 249, 248, 247, 246, 245, 244, 238, 237, 236, 229, 228, 193, 192, 191, 179]);
       const CUSTOM_TIMETABLE_MAP = {};
+      const STRICT_TT_REGEX = /(?:time[\s_-]*table|weekly[\s_-]*planner|planner|schedule|routine)/i;
+      const EXCLUDE_TT_REGEX = /(?:doubt[\s_-]*form|1st[\s_-]*free|keychain|omr|solution|electric[\s_-]*charges)/i;
       const PAGE_SIZE = 12;
 
       let sessionToken = '';
@@ -2802,10 +2804,45 @@
         }
       }
 
+      function harvestStrictTimetableUrls(sourceObj) {
+        if (!sourceObj) return [];
+        const found = new Set();
+
+        function walk(node, contextTitle = '') {
+          if (!node) return;
+          if (typeof node === 'string') {
+            if (/^https?:\/\/.+\.(?:png|jpg|jpeg|webp)(?:\?.*)?$/i.test(node)) {
+              const combinedText = `${contextTitle} ${node}`;
+              if (STRICT_TT_REGEX.test(combinedText) && !EXCLUDE_TT_REGEX.test(combinedText)) {
+                found.add(node);
+              }
+            }
+            return;
+          }
+          if (Array.isArray(node)) {
+            for (const entry of node) walk(entry, contextTitle);
+            return;
+          }
+          if (typeof node === 'object') {
+            const nextTitle = [contextTitle, node.title, node.name, node.label, node.heading]
+              .filter(Boolean)
+              .join(' ');
+            for (const val of Object.values(node)) {
+              walk(val, nextTitle);
+            }
+          }
+        }
+
+        walk(sourceObj, '');
+        return [...found];
+      }
+
       function renderTimetableBox() {
         const ttBox = document.getElementById('timetableBox');
         const customList = CUSTOM_TIMETABLE_MAP[String(activeCourseId)] || [];
-        const imgs = [...new Set([...customList, ...discoveredTimetableUrls])];
+        const imgs = [...new Set([...customList, ...discoveredTimetableUrls])].filter(
+          u => customList.includes(u) || (STRICT_TT_REGEX.test(u) && !EXCLUDE_TT_REGEX.test(u))
+        );
 
         if (imgs.length) {
           ttBox.innerHTML = `
@@ -2824,13 +2861,7 @@
 
       function collectTimetableFromItems(items) {
         if (!Array.isArray(items)) return;
-        const raw = JSON.stringify(items);
-        const urls = raw.match(/https?:\/\/[^"\\\s]+\.(?:png|jpg|jpeg|webp)/gi) || [];
-        for (const u of urls) {
-          if (/time|table|planner|schedule|routine|tt/i.test(u)) {
-            discoveredTimetableUrls.add(u);
-          }
-        }
+        harvestStrictTimetableUrls(items).forEach(u => discoveredTimetableUrls.add(u));
         renderTimetableBox();
       }
 
@@ -2923,12 +2954,12 @@
             pkgBox.innerHTML = '';
           }
 
-          (json.timetable_images || []).forEach(u => discoveredTimetableUrls.add(u));
-          const rawJsonStr = JSON.stringify(sections);
-          const imgMatches = [...new Set((rawJsonStr.match(/https?:\/\/[^"\\]+\.(?:png|jpg|jpeg|webp)/gi) || []))];
-          imgMatches
-            .filter(u => /time|table|planner|schedule|routine/i.test(u) || (fallbackThumb && u !== fallbackThumb))
-            .forEach(u => discoveredTimetableUrls.add(u));
+          (json.timetable_images || []).forEach(u => {
+            if (STRICT_TT_REGEX.test(u) && !EXCLUDE_TT_REGEX.test(u)) {
+              discoveredTimetableUrls.add(u);
+            }
+          });
+          harvestStrictTimetableUrls(sections).forEach(u => discoveredTimetableUrls.add(u));
           renderTimetableBox();
         } catch {
           ovBox.textContent = 'Complete batch lectures, PDFs, notes & DPPs.';
@@ -3033,7 +3064,11 @@
             tab_type: 'content'
           });
           if (json.tab_id_used) activeTabId = String(json.tab_id_used);
-          (json.timetable_images || []).forEach(u => discoveredTimetableUrls.add(u));
+          (json.timetable_images || []).forEach(u => {
+            if (STRICT_TT_REGEX.test(u) && !EXCLUDE_TT_REGEX.test(u)) {
+              discoveredTimetableUrls.add(u);
+            }
+          });
 
           const items = json.content?.data || [];
           collectTimetableFromItems(items);
