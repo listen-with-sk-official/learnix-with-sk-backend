@@ -10,6 +10,8 @@ CORS(app)
 BATCHES_URL = "https://learntopper.pages.dev/api/nt/batches.json"
 COURSE_DETAILS_URL = "https://nt.learn-topper.workers.dev/course/course-details"
 ALL_CONTENT_URL = "https://nt.learn-topper.workers.dev/course/all-content"
+GET_URL_ENDPOINT = "https://nt.learn-topper.workers.dev/get-url"
+CONTENT_DETAILS_ENDPOINT = "https://nt.learn-topper.workers.dev/content-details"
 
 HEADERS = {
     "Accept": "application/json, text/plain, */*",
@@ -18,7 +20,7 @@ HEADERS = {
     "User-Agent": "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36",
 }
 
-TTL_SECONDS = 300  # 5 minutes cache
+TTL_SECONDS = 300
 batches_cache = {"data": None, "updated_at": 0}
 details_cache = {}
 content_cache = {}
@@ -114,6 +116,66 @@ def get_all_content():
         if cached:
             return jsonify({"ok": True, "stale": True, "content": cached["data"]})
         return jsonify({"ok": True, "stale": True, "content": None, "warning": str(exc)})
+
+
+@app.get("/api/get-url")
+def get_stream_url():
+    vdcid = str(request.args.get("vdcid") or "").strip()
+    if not vdcid:
+        return jsonify({"ok": False, "error": "vdcid is required"}), 400
+
+    try:
+        r = requests.get(
+            GET_URL_ENDPOINT,
+            params={"vdcid": vdcid},
+            headers=HEADERS,
+            timeout=10,
+        )
+        r.raise_for_status()
+        data = r.json()
+        stream_url = (
+            data.get("url")
+            or data.get("directUrl")
+            or (((data.get("raw") or {}).get("data") or {}).get("link") or {}).get("file_url")
+            or ""
+        )
+        return jsonify({
+            "ok": True,
+            "stream_url": stream_url,
+            "type": data.get("type") or "hls",
+            "raw_data": data,
+        })
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 502
+
+
+@app.get("/api/content-details")
+def get_content_details():
+    content_id = str(request.args.get("content_id") or "").strip()
+    course_id = str(request.args.get("course_id") or "").strip()
+    if not content_id or not course_id:
+        return jsonify({"ok": False, "error": "content_id and course_id are required"}), 400
+
+    try:
+        r = requests.get(
+            CONTENT_DETAILS_ENDPOINT,
+            params={"content_id": content_id, "course_id": course_id},
+            headers=HEADERS,
+            timeout=10,
+        )
+        r.raise_for_status()
+        data = r.json()
+        dec = data.get("decrypted_data") or {}
+        file_url = data.get("direct_link") or dec.get("file_url") or ""
+        return jsonify({
+            "ok": True,
+            "title": dec.get("title") or "",
+            "file_url": file_url,
+            "vdc_id": dec.get("vdc_id") or "",
+            "raw_data": data,
+        })
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 502
 
 
 if __name__ == "__main__":
