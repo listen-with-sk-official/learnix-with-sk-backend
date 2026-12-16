@@ -1,4 +1,8 @@
+import base64
+import hashlib
+import hmac
 import json
+import os
 import re
 import time
 from flask import Flask, Response, jsonify, request, stream_with_context
@@ -6,7 +10,17 @@ from flask_cors import CORS
 import requests
 
 app = Flask(__name__)
-CORS(app)
+
+ALLOWED_ORIGIN = "https://listen-with-sk-official.github.io"
+ALLOWED_REFERER_PREFIX = "https://listen-with-sk-official.github.io/learnix-with-sk-backend"
+APP_SECRET = os.environ.get("LERNIX_SECRET_KEY", "LX_SK_99482_SUHAIL_KHAN_2026_SECURE_KEY")
+
+CORS(
+    app,
+    resources={r"/api/*": {"origins": [ALLOWED_ORIGIN]}},
+    allow_headers=["Content-Type", "X-LX-Ts", "X-LX-Nonce", "X-LX-Sig"],
+    methods=["GET", "POST", "OPTIONS"],
+)
 
 BATCHES_URL = "https://learntopper.pages.dev/api/nt/batches.json"
 COURSE_DETAILS_URL = "https://nt.learn-topper.workers.dev/course/course-details"
@@ -26,6 +40,77 @@ TTL_SECONDS = 300
 batches_cache = {"data": None, "updated_at": 0}
 details_cache = {}
 content_cache = {}
+used_nonces = {}
+
+
+def is_origin_allowed(req):
+    origin = (req.headers.get("Origin") or "").strip().rstrip("/")
+    referer = (req.headers.get("Referer") or "").strip()
+    if origin != ALLOWED_ORIGIN:
+        return False
+    if referer and not referer.startswith(ALLOWED_REFERER_PREFIX):
+        return False
+    return True
+
+
+def derive_stream_key(ts_str, nonce_str):
+    seed = f"{APP_SECRET}:{ts_str}:{nonce_str}".encode("utf-8")
+    return hashlib.sha256(seed).digest()
+
+
+def xor_cipher(raw_bytes, key_bytes):
+    out = bytearray(len(raw_bytes))
+    klen = len(key_bytes)
+    for i, b in enumerate(raw_bytes):
+        out[i] = b ^ key_bytes[i % klen]
+    return bytes(out)
+
+
+def encrypt_envelope(obj, ts_str, nonce_str):
+    raw = json.dumps(obj, separators=(",", ":")).encode("utf-8")
+    key = derive_stream_key(ts_str, nonce_str)
+    xored = xor_cipher(raw, key)
+    return base64.b64encode(xored).decode("ascii")
+
+
+def decrypt_envelope(enc_b64, ts_str, nonce_str):
+    raw_enc = base64.b64decode(enc_b64.encode("ascii"))
+    key = derive_stream_key(ts_str, nonce_str)
+    plain = xor_cipher(raw_enc, key)
+    return json.loads(plain.decode("utf-8"))
+
+
+def verify_signed_request(req, raw_body_str):
+    if not is_origin_allowed(req):
+        return False
+
+    ts_str = (req.headers.get("X-LX-Ts") or "").strip()
+    nonce = (req.headers.get("X-LX-Nonce") or "").strip()
+    sig = (req.headers.get("X-LX-Sig") or "").strip()
+
+    if not ts_str or not nonce or not sig or len(nonce) < 8:
+        return False
+
+    try:
+        ts_val = int(ts_str)
+    except ValueError:
+        return False
+
+    now = int(time.time())
+    if abs(now - ts_val) > 90:
+        return False
+
+    # Clean old nonces & reject replay
+    expired = [k for k, exp in used_nonces.items() if exp < now]
+    for k in expired:
+        used_nonces.pop(k, None)
+    if nonce in used_nonces:
+        return False
+    used_nonces[nonce] = now + 120
+
+    msg = f"{ts_str}.{nonce}.{raw_body_str}".encode("utf-8")
+    expected = hmac.new(APP_SECRET.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, sig)
 
 
 def post_upstream(url, payload):
@@ -53,21 +138,18 @@ def fetch_course_details_cached(course_id, parent_id="0"):
     now = time.time()
     cached = details_cache.get(key)
     if cached and (now - cached["updated_at"]) < TTL_SECONDS:
-        return cached["data"], False
+        return cached["data"]
     data = post_upstream(COURSE_DETAILS_URL, {"course_id": str(course_id), "parent_id": str(parent_id)})
     details_cache[key] = {"data": data, "updated_at": now}
-    return data, False
+    return data
 
 
 def extract_content_tab_id(details_json):
-    """Find dynamic content tab_id from course-details response if present."""
     if not isinstance(details_json, dict):
         return None
     sections = details_json.get("data")
     if not isinstance(sections, list):
         return None
-
-    # 1. Check top-level tab objects
     for sec in sections:
         if not isinstance(sec, dict):
             continue
@@ -77,98 +159,64 @@ def extract_content_tab_id(details_json):
             tid = sec.get("id") or sec.get("tab_id")
             if tid:
                 return str(tid)
-
-    # 2. Recursive scan for tab_id / content tab in nested blocks
     raw_str = json.dumps(sections)
     m = re.search(r'"tab_id"\s*:\s*"?(\d+)"?', raw_str)
-    if m:
-        return m.group(1)
-    return None
+    return m.group(1) if m else None
 
 
-@app.get("/")
-def home():
-    return jsonify({"ok": True, "service": "lernix-with-sk-backend"})
-
-
-@app.get("/api/batches")
-def get_batches():
+def handle_batches():
     now = time.time()
     if batches_cache["data"] is not None and (now - batches_cache["updated_at"]) < TTL_SECONDS:
-        return jsonify({"ok": True, "stale": False, "batches": batches_cache["data"]})
+        return {"ok": True, "batches": batches_cache["data"]}
 
-    try:
-        r = requests.get(BATCHES_URL, headers=HEADERS, timeout=14)
-        r.raise_for_status()
-        raw = r.json()
+    r = requests.get(BATCHES_URL, headers=HEADERS, timeout=14)
+    r.raise_for_status()
+    raw = r.json()
 
-        merged = []
-        seen_ids = set()
-        if isinstance(raw, list):
-            sources = [raw]
-        elif isinstance(raw, dict):
-            sources = [v for v in raw.values() if isinstance(v, list)]
-        else:
-            sources = []
+    merged = []
+    seen_ids = set()
+    if isinstance(raw, list):
+        sources = [raw]
+    elif isinstance(raw, dict):
+        sources = [v for v in raw.values() if isinstance(v, list)]
+    else:
+        sources = []
 
-        for group in sources:
-            for item in group:
-                if not isinstance(item, dict):
-                    continue
-                bid = item.get("id")
-                if bid is not None and bid in seen_ids:
-                    continue
-                if bid is not None:
-                    seen_ids.add(bid)
-                merged.append(item)
+    for group in sources:
+        for item in group:
+            if not isinstance(item, dict):
+                continue
+            bid = item.get("id")
+            if bid is not None and bid in seen_ids:
+                continue
+            if bid is not None:
+                seen_ids.add(bid)
+            merged.append(item)
 
-        batches_cache["data"] = merged
-        batches_cache["updated_at"] = now
-        return jsonify({"ok": True, "stale": False, "batches": merged})
-    except Exception as exc:
-        if batches_cache["data"] is not None:
-            return jsonify({"ok": True, "stale": True, "batches": batches_cache["data"]})
-        return jsonify({"ok": True, "stale": True, "batches": [], "warning": str(exc)})
+    batches_cache["data"] = merged
+    batches_cache["updated_at"] = now
+    return {"ok": True, "batches": merged}
 
 
-@app.post("/api/course-details")
-def get_course_details():
-    body = request.get_json(silent=True) or {}
-    course_id = str(body.get("course_id") or body.get("courseId") or "").strip()
-    parent_id = str(body.get("parent_id") or body.get("parentId") or "0").strip()
-
-    if not course_id:
-        return jsonify({"ok": False, "error": "course_id is required"}), 400
-
-    try:
-        data, _ = fetch_course_details_cached(course_id, parent_id)
-        detected_tab = extract_content_tab_id(data)
-        return jsonify({"ok": True, "stale": False, "details": data, "content_tab_id": detected_tab})
-    except Exception as exc:
-        cached = details_cache.get(f"{course_id}_{parent_id}")
-        if cached:
-            return jsonify({"ok": True, "stale": True, "details": cached["data"]})
-        return jsonify({"ok": True, "stale": True, "details": None, "warning": str(exc)})
+def handle_course_details(body):
+    course_id = str(body.get("course_id") or "").strip()
+    parent_id = str(body.get("parent_id") or "0").strip()
+    data = fetch_course_details_cached(course_id, parent_id)
+    return {"ok": True, "details": data, "content_tab_id": extract_content_tab_id(data)}
 
 
-@app.post("/api/all-content")
-def get_all_content():
-    body = request.get_json(silent=True) or {}
+def handle_all_content(body):
     course_id = str(body.get("course_id") or "").strip()
     folder_id = str(body.get("folder_id") or "0").strip()
     requested_tab_id = str(body.get("tab_id") or "").strip()
     parent_course_id = str(body.get("parent_course_id") or "0").strip()
 
-    if not course_id:
-        return jsonify({"ok": False, "error": "course_id is required"}), 400
-
-    # Build candidate tab_ids dynamically so EVERY batch works (e.g. 118, 275, detected, empty)
     candidate_tabs = []
     if requested_tab_id and requested_tab_id != "auto":
         candidate_tabs.append(requested_tab_id)
 
     try:
-        details_data, _ = fetch_course_details_cached(course_id, "0")
+        details_data = fetch_course_details_cached(course_id, "0")
         detected = extract_content_tab_id(details_data)
         if detected and detected not in candidate_tabs:
             candidate_tabs.append(detected)
@@ -199,7 +247,7 @@ def get_all_content():
         if cached and (now - cached["updated_at"]) < TTL_SECONDS:
             items = (cached["data"] or {}).get("data")
             if isinstance(items, list) and len(items) > 0:
-                return jsonify({"ok": True, "stale": False, "tab_id_used": tid, "content": cached["data"]})
+                return {"ok": True, "tab_id_used": tid, "content": cached["data"]}
             last_data = cached["data"]
             continue
 
@@ -209,112 +257,124 @@ def get_all_content():
             items = data.get("data") if isinstance(data, dict) else None
             if isinstance(items, list) and len(items) > 0:
                 content_cache[key] = {"data": data, "updated_at": now}
-                return jsonify({"ok": True, "stale": False, "tab_id_used": tid, "content": data})
+                return {"ok": True, "tab_id_used": tid, "content": data}
         except Exception:
             continue
 
-    return jsonify({"ok": True, "stale": False, "content": last_data or {"success": True, "data": []}})
+    return {"ok": True, "content": last_data or {"success": True, "data": []}}
 
 
-@app.get("/api/get-url")
-def get_stream_url():
-    vdcid = str(request.args.get("vdcid") or "").strip()
-    if not vdcid:
-        return jsonify({"ok": False, "error": "vdcid is required"}), 400
-
-    try:
-        r = requests.get(
-            GET_URL_ENDPOINT,
-            params={"vdcid": vdcid},
-            headers=HEADERS,
-            timeout=14,
-        )
-        r.raise_for_status()
-        data = r.json()
-        stream_url = (
-            data.get("url")
-            or data.get("directUrl")
-            or (((data.get("raw") or {}).get("data") or {}).get("link") or {}).get("file_url")
-            or ""
-        )
-        return jsonify({
-            "ok": True,
-            "stream_url": stream_url,
-            "type": data.get("type") or "hls",
-            "raw_data": data,
-        })
-    except Exception as exc:
-        return jsonify({"ok": False, "error": str(exc)}), 502
+def handle_get_url(body):
+    vdcid = str(body.get("vdcid") or "").strip()
+    r = requests.get(GET_URL_ENDPOINT, params={"vdcid": vdcid}, headers=HEADERS, timeout=14)
+    r.raise_for_status()
+    data = r.json()
+    stream_url = (
+        data.get("url")
+        or data.get("directUrl")
+        or (((data.get("raw") or {}).get("data") or {}).get("link") or {}).get("file_url")
+        or ""
+    )
+    return {"ok": True, "stream_url": stream_url, "type": data.get("type") or "hls"}
 
 
-@app.get("/api/content-details")
-def get_content_details():
-    content_id = str(request.args.get("content_id") or "").strip()
-    course_id = str(request.args.get("course_id") or "").strip()
-    if not content_id or not course_id:
-        return jsonify({"ok": False, "error": "content_id and course_id are required"}), 400
-
-    try:
-        r = requests.get(
-            CONTENT_DETAILS_ENDPOINT,
-            params={"content_id": content_id, "course_id": course_id},
-            headers=HEADERS,
-            timeout=14,
-        )
-        r.raise_for_status()
-        data = r.json()
-        dec = data.get("decrypted_data") or {}
-        file_url = data.get("direct_link") or dec.get("file_url") or ""
-        return jsonify({
-            "ok": True,
-            "title": dec.get("title") or "",
-            "file_url": file_url,
-            "vdc_id": dec.get("vdc_id") or "",
-            "doubt_pdf": dec.get("doubt_pdf") or "",
-            "duration": dec.get("duration") or "0",
-            "thumbnail": dec.get("thumbnail") or "",
-            "raw_data": data,
-        })
-    except Exception as exc:
-        return jsonify({"ok": False, "error": str(exc)}), 502
+def handle_content_details(body):
+    content_id = str(body.get("content_id") or "").strip()
+    course_id = str(body.get("course_id") or "").strip()
+    r = requests.get(
+        CONTENT_DETAILS_ENDPOINT,
+        params={"content_id": content_id, "course_id": course_id},
+        headers=HEADERS,
+        timeout=14,
+    )
+    r.raise_for_status()
+    data = r.json()
+    dec = data.get("decrypted_data") or {}
+    file_url = data.get("direct_link") or dec.get("file_url") or ""
+    return {
+        "ok": True,
+        "title": dec.get("title") or "",
+        "file_url": file_url,
+        "vdc_id": dec.get("vdc_id") or "",
+        "doubt_pdf": dec.get("doubt_pdf") or "",
+        "duration": dec.get("duration") or "0",
+        "thumbnail": dec.get("thumbnail") or "",
+    }
 
 
-@app.get("/api/live")
-def get_live_classes():
-    course_id = str(request.args.get("course_id") or "").strip()
-    if not course_id:
-        return jsonify({"ok": False, "error": "course_id is required"}), 400
+def handle_live(body):
+    course_id = str(body.get("course_id") or "").strip()
+    r = requests.get(
+        LIVE_UPSTREAM_URL,
+        params={"course_id": course_id},
+        headers={"Accept": "application/json, text/plain, */*", "User-Agent": HEADERS["User-Agent"]},
+        timeout=14,
+    )
+    r.raise_for_status()
+    data = r.json()
+    items = data.get("data") if isinstance(data, dict) else []
+    return {"ok": True, "data": items or []}
+
+
+@app.route("/", defaults={"path": ""}, methods=["GET", "POST"])
+@app.route("/<path:path>", methods=["GET", "POST"])
+def catch_all_guard(path):
+    if path == "api/gateway" and request.method == "POST":
+        return secure_gateway()
+    if path == "api/download-pdf" and request.method == "GET":
+        return download_pdf_with_title()
+    return jsonify({"error": "Error"}), 403
+
+
+def secure_gateway():
+    raw_body = request.get_data(as_text=True) or ""
+    if not verify_signed_request(request, raw_body):
+        return jsonify({"error": "Error"}), 403
 
     try:
-        r = requests.get(
-            LIVE_UPSTREAM_URL,
-            params={"course_id": course_id},
-            headers={
-                "Accept": "application/json, text/plain, */*",
-                "User-Agent": HEADERS["User-Agent"],
-            },
-            timeout=14,
-        )
-        r.raise_for_status()
-        data = r.json()
-        items = data.get("data") if isinstance(data, dict) else []
-        return jsonify({"ok": True, "data": items or []})
-    except Exception as exc:
-        return jsonify({"ok": True, "data": [], "warning": str(exc)})
+        envelope = json.loads(raw_body)
+        enc_payload = envelope.get("p") or ""
+        ts_str = request.headers.get("X-LX-Ts", "")
+        nonce = request.headers.get("X-LX-Nonce", "")
+        inner = decrypt_envelope(enc_payload, ts_str, nonce)
+        action = inner.get("a")
+        params = inner.get("d") or {}
+
+        if action == "batches":
+            res_obj = handle_batches()
+        elif action == "details":
+            res_obj = handle_course_details(params)
+        elif action == "content":
+            res_obj = handle_all_content(params)
+        elif action == "stream":
+            res_obj = handle_get_url(params)
+        elif action == "item":
+            res_obj = handle_content_details(params)
+        elif action == "live":
+            res_obj = handle_live(params)
+        else:
+            return jsonify({"error": "Error"}), 403
+
+        enc_response = encrypt_envelope(res_obj, ts_str, nonce)
+        return jsonify({"r": enc_response})
+    except Exception:
+        return jsonify({"error": "Error"}), 403
 
 
-@app.get("/api/download-pdf")
 def download_pdf_with_title():
+    referer = (request.headers.get("Referer") or "").strip()
+    if referer and not referer.startswith(ALLOWED_REFERER_PREFIX):
+        return jsonify({"error": "Error"}), 403
+
     file_url = str(request.args.get("url") or "").strip()
     title = str(request.args.get("title") or "LERNIX_Notes").strip()
     if not file_url.startswith(("http://", "https://")):
-        return jsonify({"ok": False, "error": "Valid file url required"}), 400
+        return jsonify({"error": "Error"}), 400
 
     filename = sanitize_filename(title, ".pdf")
     try:
         upstream = requests.get(file_url, headers=HEADERS, stream=True, timeout=20)
         upstream.raise_for_status()
-
         resp_headers = {
             "Content-Type": upstream.headers.get("Content-Type", "application/pdf"),
             "Content-Disposition": f'attachment; filename="{filename}"',
@@ -322,14 +382,13 @@ def download_pdf_with_title():
         }
         if upstream.headers.get("Content-Length"):
             resp_headers["Content-Length"] = upstream.headers["Content-Length"]
-
         return Response(
             stream_with_context(upstream.iter_content(chunk_size=65536)),
             headers=resp_headers,
             status=200,
         )
-    except Exception as exc:
-        return jsonify({"ok": False, "error": str(exc)}), 502
+    except Exception:
+        return jsonify({"error": "Error"}), 502
 
 
 if __name__ == "__main__":
