@@ -235,7 +235,6 @@
 
     .home-tagline span { color: #38bdf8; }
 
-    /* Medium Compact Card on Home */
     .hub-grid {
       width: 100%;
       max-width: 196px;
@@ -342,12 +341,12 @@
     .updates-modal-card {
       width: 100%;
       max-width: 420px;
-      background: #0f172a;
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: #141416;
+      border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 22px;
       padding: 18px;
       color: #f8fafc;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
     }
 
     .updates-head {
@@ -355,13 +354,13 @@
       align-items: center;
       justify-content: space-between;
       padding-bottom: 12px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       margin-bottom: 14px;
     }
 
     .updates-post-card {
-      background: rgba(30, 41, 59, 0.78);
-      border: 1px solid rgba(56, 189, 248, 0.22);
+      background: #1e1f24;
+      border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 16px;
       padding: 14px;
       display: flex;
@@ -369,18 +368,14 @@
       gap: 10px;
     }
 
-    .updates-author-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    .updates-author-row { display: flex; align-items: center; gap: 10px; }
 
     .updates-like-btn {
       align-self: flex-start;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      color: #38bdf8;
-      padding: 5px 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      padding: 6px 13px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 700;
@@ -531,7 +526,7 @@
       padding: 8px 13px;
       border-radius: 999px;
       font-size: 0.8rem;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -543,7 +538,7 @@
       color: #ffffff;
       font-size: 0.7rem;
       font-weight: 700;
-      padding: 1px 6px;
+      padding: 1px 7px;
       border-radius: 999px;
     }
 
@@ -699,7 +694,6 @@
       cursor: pointer;
     }
 
-    /* Banner Slider below Search */
     .banner-slider-wrap {
       position: relative;
       margin-top: 14px;
@@ -728,12 +722,7 @@
       cursor: pointer;
     }
 
-    .banner-slide img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+    .banner-slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
     .banner-slide-caption {
       position: absolute;
@@ -984,16 +973,42 @@
     }
 
     /* ================= BATCH DETAIL & 4 TABS ================= */
-    .batch-hero-card { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .batch-detail-top-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
 
-    .batch-hero-thumb {
-      width: 140px;
-      aspect-ratio: 16 / 9;
-      border-radius: 14px;
-      object-fit: cover;
+    .batch-detail-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .batch-poster-card {
+      background: #ffffff;
       border: 1px solid var(--glass-green-border);
+      border-radius: 18px;
+      padding: 12px;
+      max-width: 440px;
+    }
+
+    .batch-poster-img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 13px;
+      object-fit: cover;
+      display: block;
       background: #dcfce7;
-      flex-shrink: 0;
+    }
+
+    .batch-poster-caption {
+      margin-top: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-primary);
     }
 
     .batch-subtabs {
@@ -1104,23 +1119,9 @@
       text-transform: uppercase;
     }
 
-    .type-badge-box.folder {
-      background: #fef9c3;
-      color: #a16207;
-      border: 1px solid #fde047;
-    }
-
-    .type-badge-box.lecture {
-      background: #e0f2fe;
-      color: #0369a1;
-      border: 1px solid #7dd3fc;
-    }
-
-    .type-badge-box.pdf {
-      background: #fee2e2;
-      color: #b91c1c;
-      border: 1px solid #fca5a5;
-    }
+    .type-badge-box.folder { background: #fef9c3; color: #a16207; border: 1px solid #fde047; }
+    .type-badge-box.lecture { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }
+    .type-badge-box.pdf { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
 
     .file-pill-tag {
       display: inline-block;
@@ -1160,7 +1161,7 @@
     }
 
     .tt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
-    .tt-img { width: 100%; border-radius: 16px; border: 1px solid var(--glass-green-border); display: block; }
+    .tt-img { width: 100%; border-radius: 16px; border: 1px solid var(--glass-green-border); display: block; cursor: zoom-in; }
 
     /* ================= PDF VIEWER MODAL ================= */
     .pdf-modal-backdrop {
@@ -1262,7 +1263,6 @@
       object-fit: contain;
     }
 
-    /* Fullscreen Single-Tap Wake Layer when UI is hidden */
     .tap-wake-layer {
       position: absolute;
       inset: 0;
@@ -1588,7 +1588,6 @@
     .settings-radio-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; margin-bottom: 4px; border-radius: 6px; cursor: pointer; }
     .settings-radio-row.active { background: var(--fill); }
 
-    /* Download Modal inside Player */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -1649,7 +1648,6 @@
       padding: 9px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; text-align: center; text-decoration: none;
     }
 
-    /* LERNIX WITH SK Stream Loader Overlay */
     .state-screen {
       position: absolute;
       inset: 0;
@@ -1716,20 +1714,8 @@
       line-height: 1.08;
     }
 
-    .loader-brand-badge strong {
-      font-size: 13px;
-      font-weight: 800;
-      color: #ffffff;
-      letter-spacing: 0.04em;
-    }
-
-    .loader-brand-badge span {
-      font-size: 9px;
-      font-weight: 800;
-      color: #38bdf8;
-      letter-spacing: 0.06em;
-      margin-top: 2px;
-    }
+    .loader-brand-badge strong { font-size: 13px; font-weight: 800; color: #ffffff; letter-spacing: 0.04em; }
+    .loader-brand-badge span { font-size: 9px; font-weight: 800; color: #38bdf8; letter-spacing: 0.06em; margin-top: 2px; }
 
     @keyframes spin { to { transform: rotate(360deg); } }
     @keyframes spin-reverse { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
@@ -1760,7 +1746,6 @@
 </head>
 <body>
 
-  <!-- Shared High-Quality Inline Vector Symbols -->
   <svg width="0" height="0" style="position:absolute;visibility:hidden;" aria-hidden="true">
     <defs>
       <symbol id="lernixEmblemSymbol" viewBox="0 0 240 240">
@@ -1887,7 +1872,7 @@
     </footer>
   </section>
 
-  <!-- Fun Updates Modal -->
+  <!-- Updates Modal -->
   <div class="updates-modal-backdrop hidden" id="updatesModalBackdrop">
     <div class="updates-modal-card">
       <div class="updates-head">
@@ -1901,7 +1886,7 @@
         <div class="updates-author-row">
           <svg width="34" height="34"><use href="#lernixEmblemSymbol"></use></svg>
           <div>
-            <div style="font-size:12.5px;font-weight:800;color:#38bdf8;">SUHAIL KHAN • ADMIN</div>
+            <div style="font-size:12.5px;font-weight:800;color:#60a5fa;">SUHAIL KHAN • ADMIN</div>
             <div style="font-size:11px;color:#94a3b8;">Latest Drop • 2026</div>
           </div>
         </div>
@@ -1909,7 +1894,7 @@
         <div style="font-size:13px;color:#cbd5e1;line-height:1.5;">
           Saare batches, HD lectures aur PDFs full speed mein live hain—ab bas focus lagao aur top score phod do! Thak jao to Chill Zone mein music sun lena.
         </div>
-        <button class="updates-like-btn" id="likeUpdateBtn" type="button">♥ <span id="likeCount">16,615</span> Likes</button>
+        <button class="updates-like-btn" id="likeUpdateBtn" type="button">♡ <span id="likeCount">16,617</span> Likes</button>
       </div>
     </div>
   </div>
@@ -1969,8 +1954,11 @@
           <button class="nav-pill-btn" id="headerHomeBtn" type="button">
             <span class="nav-pill-text">Home</span>
           </button>
-          <button class="nav-pill-btn" id="headerMyBatchesBtn" type="button">
-            <span class="nav-pill-text">My Batches</span>
+          <button class="nav-pill-btn" id="headerMyBatchesBtn" type="button" aria-label="My Batches">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+              <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+            </svg>
             <span class="nav-pill-count" id="headerMyCount">0</span>
           </button>
         </div>
@@ -2030,18 +2018,20 @@
 
       <!-- Batch Detail Section (4 Tabs) -->
       <div id="batchContentSection" class="hidden">
-        <section class="glass-panel">
-          <div class="content-top">
-            <div class="batch-hero-card">
-              <img class="batch-hero-thumb hidden" id="activeBatchThumb" alt="Batch Thumbnail" />
-              <div>
-                <h1 class="page-title" id="activeBatchTitle">Batch</h1>
-                <p class="page-subtitle" id="activeBatchMeta"></p>
-              </div>
+        <section class="glass-panel batch-detail-top-card">
+          <div class="batch-detail-head-row">
+            <div>
+              <h1 class="page-title" id="activeBatchTitle">Batch</h1>
+              <p class="page-subtitle" id="activeBatchMeta">LERNIX WITH SK • Structured Batch</p>
             </div>
             <div class="btn-row">
               <button class="soft-btn" id="backToBatchesBtn" type="button">← All Batches</button>
             </div>
+          </div>
+
+          <div class="batch-poster-card hidden" id="batchPosterCard">
+            <img class="batch-poster-img" id="activeBatchThumb" alt="Batch Thumbnail" />
+            <div class="batch-poster-caption" id="batchPosterCaption"></div>
           </div>
         </section>
 
@@ -2105,7 +2095,6 @@
         <div class="video-wrapper" id="videoWrapper"></div>
       </div>
 
-      <!-- Fullscreen Single-Tap Wake Surface (Opens Controls Immediately on 1 Tap) -->
       <div class="tap-wake-layer" id="tapWakeLayer"></div>
 
       <div class="skip-feedback" id="skipFeedback"></div>
@@ -2200,7 +2189,7 @@
               <button class="player-icon-btn" id="rewindBtn" aria-label="Rewind 10 seconds" type="button">
                 <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none">
                   <path fill="#fff" d="M9.015 13.232a1.109 1.109 0 0 1 1.475-.125 1.001 1.001 0 0 1 .21 1.407 10.97 10.97 0 0 0-2.547 7.045c0 2.192.66 4.336 1.9 6.176a11.723 11.723 0 0 0 5.09 4.195c2.083.898 4.391 1.2 6.648.868a12.065 12.065 0 0 0 6.072-2.738 11.314 11.314 0 0 0 3.55-5.465c.609-2.112.569-4.348-.115-6.44a11.357 11.357 0 0 0-3.74-5.346 12.1 12.1 0 0 0-6.165-2.538l1.454 1.2a1.006 1.006 0 0 1 .118 1.457c-.186.208-.45.337-.735.358a1.106 1.106 0 0 1-.783-.245L17.68 9.94a1.04 1.04 0 0 1-.278-.354 1 1 0 0 1 .278-1.217l3.768-3.101a1.09 1.09 0 0 1 .784-.245c.14.01.278.048.404.11.126.06.239.145.33.249a.995.995 0 0 1 .142 1.14 1.04 1.04 0 0 1-.26.317l-1.622 1.337a14.335 14.335 0 0 1 7.422 2.818 13.46 13.46 0 0 1 4.611 6.253c.873 2.47.978 5.13.303 7.655a13.348 13.348 0 0 1-4.106 6.57 14.243 14.243 0 0 1-7.178 3.35c-2.68.423-5.432.09-7.919-.961a13.867 13.867 0 0 1-6.084-4.958A13.051 13.051 0 0 1 6 21.559c-.01-3.024 1.053-5.961 3.015-8.328Z"/>
-                  <path fill="#fff" d="M16.02 12.927a1.128 1.128 0 0 1-1.536.112l-3.812-3.101a1.032 1.032 0 0 1-.28-.352.991.991 0 0 1 0-.866c.065-.136.16-.256.28-.352l3.813-3.102a1.141 1.141 0 0 1 1.083-.21c.182.058.346.163.472.303a.991.991 0 0 1 .193 1.035 1.033 1.033 0 0 1-.333.442l-2.845 2.318 2.847 2.316c.108.087.197.195.262.316a.996.996 0 0 1-.144 1.14ZM15.158 24.985a.912.912 0 0 0-.64.238.816.816 0 0 0 0 1.214.914.914 0 0 0 .64.238h2.64a.914.914 0 0 0 .64-.238.816.816 0 0 0 0-1.214.912.912 0 0 0-.64-.238h-.444v-7.18a.82.82 0 0 0-.125-.433.866.866 0 0 0-.34-.311.91.91 0 0 0-.903.041l-1.32.846a.845.845 0 0 0-.363.523.817.817 0 0 0 .114.619.88.88 0 0 0 .528.372c.219.054.451.025.649-.08v5.603h-.436ZM22.197 16.96c-.583 0-1.143.223-1.555.619a2.069 2.069 0 0 0-.644 1.493v5.49c0 .56.231 1.097.644 1.493.412.396.972.619 1.555.619h1.32c.29 0 .576-.055.843-.161a2.21 2.21 0 0 0 .713-.458c.204-.196.367-.429.477-.685.11-.256.168-.53.168-.808v-5.49c0-.278-.057-.552-.168-.808a2.107 2.107 0 0 0-.477-.685 2.208 2.208 0 0 0-.713-.458 2.28 2.28 0 0 0-.842-.16h-1.32Zm1.76 2.112v5.49a.417.417 0 0 1-.13.301.453.453 0 0 1-.313.125h-1.317a.453.453 0 0 1-.313-.125.417.417 0 0 1-.13-.3v-5.491c0-.113.047-.221.13-.301a.453.453 0 0 1 .313-.125h1.32c.118.001.23.046.312.126.082.08.128.188.128.3Z"/>
+                  <path fill="#fff" d="M16.02 12.927a1.128 1.128 0 0 1-1.536.112l-3.812-3.101a1.032 1.032 0 0 1-.28-.352.991.991 0 0 1 0-.866c.065-.136.16-.256.28-.352l3.813-3.102a1.141 1.141 0 0 1 1.083-.21c.182.058.346.163.472.303a.991.991 0 0 1 .193 1.035 1.033 1.033 0 0 1-.333.442l-2.845 2.318 2.847 2.316c.108.087.197.195.262.316a.996.996 0 0 1-.144 1.14ZM15.158 24.985a.912.912 0 0 0-.64.238.816.816 0 0 0 0 1.214.914.914 0 0 0 .64.238h2.64a.914.914 0 0 0 .64-.238.816.816 0 0 0 0-1.214.912.912 0 0 0-.64-.238h-.444v-7.18a.82.82 0 0 0-.125-.433.866.866 0 0 0-.34-.311.91.91 0 0 0-.903.041l-1.32.846a.845.845 0 0 0-.363.523.817.817 0 0 0 .114.619c.12.184.308.317.527.372.22.054.451.025.649-.08v5.603h-.436ZM22.197 16.96c-.583 0-1.143.223-1.555.619a2.069 2.069 0 0 0-.644 1.493v5.49c0 .56.231 1.097.644 1.493.412.396.972.619 1.555.619h1.32c.29 0 .576-.055.843-.161a2.21 2.21 0 0 0 .713-.458c.204-.196.367-.429.477-.685.11-.256.168-.53.168-.808v-5.49c0-.278-.057-.552-.168-.808a2.107 2.107 0 0 0-.477-.685 2.208 2.208 0 0 0-.713-.458 2.28 2.28 0 0 0-.842-.16h-1.32Zm1.76 2.112v5.49a.417.417 0 0 1-.13.301.453.453 0 0 1-.313.125h-1.317a.453.453 0 0 1-.313-.125.417.417 0 0 1-.13-.3v-5.491c0-.113.047-.221.13-.301a.453.453 0 0 1 .313-.125h1.32c.118.001.23.046.312.126.082.08.128.188.128.3Z"/>
                 </svg>
               </button>
 
@@ -2313,7 +2302,7 @@
     (function () {
       'use strict';
 
-      /* ================= ANTI-COPY & DEVTOOLS GUARD ================= */
+      /* ================= ANTI-COPY & SHORTCUT GUARD ================= */
       document.addEventListener('contextmenu', (e) => e.preventDefault());
       document.addEventListener('copy', (e) => e.preventDefault());
       document.addEventListener('cut', (e) => e.preventDefault());
@@ -2338,7 +2327,8 @@
       const TRENDING_IDS = new Set([265, 264, 249, 248, 247, 246, 245, 244, 238, 237, 236, 229, 228, 193, 192, 191, 179]);
       const PAGE_SIZE = 12;
 
-      /* ================= CRYPTO + SIGNED GATEWAY CLIENT ================= */
+      let sessionToken = '';
+
       async function sha256Bytes(str) {
         const buf = new TextEncoder().encode(str);
         const hash = await crypto.subtle.digest('SHA-256', buf);
@@ -2385,25 +2375,42 @@
         return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
       }
 
-      async function secureCall(action, params = {}) {
+      async function ensureToken(forceRefresh = false) {
+        if (sessionToken && !forceRefresh) return sessionToken;
+        const r = await fetch(`${API_BASE}/api/challenge`, { method: 'POST' });
+        const j = await r.json();
+        if (!r.ok || !j.t) throw new Error('Error');
+        sessionToken = j.t;
+        return sessionToken;
+      }
+
+      async function secureCall(action, params = {}, retried = false) {
+        const tok = await ensureToken(false);
         const ts = String(Math.floor(Date.now() / 1000));
         const nonce = makeNonce();
-        const key = await sha256Bytes(`${_K}:${ts}:${nonce}`);
+        const key = await sha256Bytes(`${_K}:${tok}:${ts}:${nonce}`);
         const plainPayload = new TextEncoder().encode(JSON.stringify({ a: action, d: params }));
         const encB64 = bytesToB64(xorBytes(plainPayload, key));
         const rawBody = JSON.stringify({ p: encB64 });
-        const sig = await hmacHex(_K, `${ts}.${nonce}.${rawBody}`);
+        const sig = await hmacHex(_K, `${tok}.${ts}.${nonce}.${rawBody}`);
 
         const res = await fetch(`${API_BASE}/api/gateway`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'X-LX-Token': tok,
             'X-LX-Ts': ts,
             'X-LX-Nonce': nonce,
             'X-LX-Sig': sig
           },
           body: rawBody
         });
+
+        if (res.status === 403 && !retried) {
+          sessionToken = '';
+          await ensureToken(true);
+          return secureCall(action, params, true);
+        }
 
         const envelope = await res.json();
         if (!res.ok || !envelope.r) {
@@ -2413,7 +2420,6 @@
         return JSON.parse(new TextDecoder().decode(decBytes));
       }
 
-      /* ================= APP STATE & UI ================= */
       const homeView = document.getElementById('homeView');
       const batchesView = document.getElementById('batchesView');
       const batchListSection = document.getElementById('batchListSection');
@@ -2463,21 +2469,16 @@
         document.getElementById('toastContainer').classList.remove('show');
       });
 
-      /* Updates Bell Modal */
       const updatesModalBackdrop = document.getElementById('updatesModalBackdrop');
-      document.getElementById('openUpdatesBtn').addEventListener('click', () => {
-        updatesModalBackdrop.classList.remove('hidden');
-      });
-      document.getElementById('closeUpdatesBtn').addEventListener('click', () => {
-        updatesModalBackdrop.classList.add('hidden');
-      });
+      document.getElementById('openUpdatesBtn').addEventListener('click', () => updatesModalBackdrop.classList.remove('hidden'));
+      document.getElementById('closeUpdatesBtn').addEventListener('click', () => updatesModalBackdrop.classList.add('hidden'));
       updatesModalBackdrop.addEventListener('click', (e) => {
         if (e.target === updatesModalBackdrop) updatesModalBackdrop.classList.add('hidden');
       });
       let likedUpdate = false;
       document.getElementById('likeUpdateBtn').addEventListener('click', () => {
         likedUpdate = !likedUpdate;
-        document.getElementById('likeCount').textContent = likedUpdate ? '16,616' : '16,615';
+        document.getElementById('likeCount').textContent = likedUpdate ? '16,618' : '16,617';
       });
 
       function openHome() {
@@ -2521,7 +2522,6 @@
       document.getElementById('drawerCloseBtn').addEventListener('click', closeDrawer);
       document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
 
-      /* ================= BANNER SLIDER ================= */
       function initBannerSlider() {
         const wrap = document.getElementById('bannerSliderWrap');
         const track = document.getElementById('bannerTrack');
@@ -2573,7 +2573,6 @@
         if (slide) openBatchDetail(slide.dataset.bannerId, slide.dataset.bannerTitle);
       });
 
-      /* ================= BATCHES LIST & OVERVIEW META ================= */
       function switchTab(tab) {
         activeTab = tab;
         const showAll = tab === 'all';
@@ -2780,7 +2779,6 @@
         }
       });
 
-      /* ================= BATCH 4 TABS: OVERVIEW, TIME TABLE, CONTENT, LIVE ================= */
       function switchBatchSubtab(name) {
         document.querySelectorAll('.subtab-btn').forEach(b => b.classList.toggle('active', b.dataset.subtab === name));
         document.getElementById('subtabOverview').classList.toggle('hidden', name !== 'overview');
@@ -2803,16 +2801,21 @@
         batchListSection.classList.add('hidden');
         batchContentSection.classList.remove('hidden');
 
+        const finalTitle = titleText || activeBatchObj?.title || `Batch ${activeCourseId}`;
+        document.getElementById('activeBatchTitle').textContent = finalTitle;
+        document.getElementById('activeBatchMeta').textContent = 'LERNIX WITH SK • Structured Batch';
+
+        const posterCard = document.getElementById('batchPosterCard');
         const thumbEl = document.getElementById('activeBatchThumb');
+        const posterCap = document.getElementById('batchPosterCaption');
         if (activeBatchObj?.thumbnail) {
           thumbEl.src = activeBatchObj.thumbnail;
-          thumbEl.classList.remove('hidden');
+          posterCap.textContent = finalTitle;
+          posterCard.classList.remove('hidden');
         } else {
-          thumbEl.classList.add('hidden');
+          posterCard.classList.add('hidden');
         }
 
-        document.getElementById('activeBatchTitle').textContent = titleText || activeBatchObj?.title || `Batch ${activeCourseId}`;
-        document.getElementById('activeBatchMeta').textContent = 'LERNIX WITH SK • Structured Batch';
         document.getElementById('overviewBox').textContent = 'Loading overview...';
         document.getElementById('comboPackagesBox').innerHTML = '';
         document.getElementById('timetableBox').innerHTML = '<div class="page-subtitle">Loading time table...</div>';
@@ -2852,6 +2855,7 @@
               b.layout_data.forEach(entry => {
                 if (entry.title && b.layout_type === 'details') {
                   document.getElementById('activeBatchTitle').textContent = entry.title;
+                  document.getElementById('batchPosterCaption').textContent = entry.title;
                 }
                 if (entry.description) textParts.push(entry.description.replace(/<[^>]+>/g, ' ').trim());
                 if (entry.text) textParts.push(entry.text.replace(/<[^>]+>/g, ' ').trim());
@@ -2886,7 +2890,10 @@
           const ttImages = imgMatches.filter(u => /time|table|planner|schedule|routine/i.test(u));
 
           if (ttImages.length) {
-            ttBox.innerHTML = `<div class="tt-grid">${ttImages.map(u => `<img class="tt-img" src="${escapeHtml(u)}" alt="Time Table" loading="lazy">`).join('')}</div>`;
+            ttBox.innerHTML = `
+              <div class="page-subtitle" style="margin-bottom:10px;">Tap image for full screen zoom</div>
+              <div class="tt-grid">${ttImages.map(u => `<img class="tt-img" src="${escapeHtml(u)}" alt="Time Table" loading="lazy">`).join('')}</div>
+            `;
           } else {
             ttBox.innerHTML = `
               <div style="text-align:center;padding:24px 10px;">
@@ -2904,6 +2911,13 @@
       document.getElementById('comboPackagesBox').addEventListener('click', (e) => {
         const card = e.target.closest('[data-subcourse-id]');
         if (card) openBatchDetail(card.dataset.subcourseId, card.dataset.subcourseTitle);
+      });
+
+      document.getElementById('timetableBox').addEventListener('click', (e) => {
+        const img = e.target.closest('.tt-img');
+        if (img && img.src) {
+          openPdfViewer(img.src, `${document.getElementById('activeBatchTitle').textContent} - Time Table`);
+        }
       });
 
       function extractCountsSummary(item) {
@@ -3007,7 +3021,7 @@
             const countsText = escapeHtml(extractCountsSummary(item));
 
             const badgeHtml = buildTypeBadgeHtml(kind);
-            const leftVisual = thumb
+            const leftVisual = kind === 'folder' && thumb
               ? `<img class="rich-item-thumb" src="${escapeHtml(thumb)}" alt="${title}" loading="lazy" onerror="this.outerHTML=\`${badgeHtml.replace(/"/g, '&quot;')}\`">`
               : badgeHtml;
 
@@ -3015,7 +3029,7 @@
             if (kind === 'folder') {
               metaHtml = countsText || 'Folder';
             } else if (kind === 'lecture') {
-              metaHtml = `<span class="file-pill-tag lecture">Lecture</span><span>HD Video</span>`;
+              metaHtml = `<span class="file-pill-tag lecture">Lecture</span><span>Video Class</span>`;
             } else {
               metaHtml = `<span class="file-pill-tag pdf">PDF</span><span>Notes / Document</span>`;
             }
@@ -3116,19 +3130,15 @@
         batchListSection.classList.remove('hidden');
       });
 
-      /* ================= PDF VIEWER & NAMED DOWNLOAD ================= */
       function openPdfViewer(pdfUrl, titleText) {
         const safeTitle = titleText || 'LERNIX Notes';
         document.getElementById('pdfModalTitle').textContent = safeTitle;
-
         const viewerSrc = `https://docs.google.com/viewer?url=${encodeURIComponent(pdfUrl)}&embedded=true`;
         document.getElementById('pdfViewerFrame').src = viewerSrc;
-
         const proxyDlUrl = `${API_BASE}/api/download-pdf?url=${encodeURIComponent(pdfUrl)}&title=${encodeURIComponent(safeTitle)}`;
         const dlBtn = document.getElementById('pdfDownloadBtn');
         dlBtn.href = proxyDlUrl;
         dlBtn.setAttribute('download', cleanFileName(safeTitle, '.pdf'));
-
         document.getElementById('pdfDirectOpenBtn').href = pdfUrl;
         document.getElementById('pdfModalBackdrop').classList.remove('hidden');
       }
@@ -3143,26 +3153,21 @@
         try {
           const json = await secureCall('item', { content_id: contentId, course_id: activeCourseId });
           if (!json.ok) throw new Error('Error');
-
           const finalTitle = json.title || titleText || 'LERNIX Content';
           if (json.vdc_id) {
             return launchCustomPlayer({ vdcid: json.vdc_id, contentId, title: finalTitle, meta: json });
           }
-
           const fileUrl = (json.file_url || '').trim();
           if (!fileUrl) throw new Error('File URL not found');
-
           if (fileUrl.toLowerCase().includes('.m3u8') || fileUrl.toLowerCase().includes('.mp4') || extractYouTubeId(fileUrl)) {
             return launchCustomPlayer({ directUrl: fileUrl, contentId, title: finalTitle, meta: json });
           }
-
           openPdfViewer(fileUrl, finalTitle);
         } catch (err) {
           showToast(`Error: ${err.message}`);
         }
       }
 
-      /* ================= CUSTOM PLAYER ENGINE (INSTANT 1-TAP CONTROLS) ================= */
       const playerOverlay = document.getElementById('playerOverlay');
       const playerRoot = document.getElementById('playerRoot');
       const videoWrapper = document.getElementById('videoWrapper');
@@ -3711,9 +3716,25 @@
 
             function resolveRel(base, rel) { try { return new URL(rel, base).href; } catch { return rel; } }
 
+            async function fetchWithRetry(url, retries = 3) {
+              let lastErr = null;
+              for (let attempt = 0; attempt <= retries; attempt++) {
+                abortCheck();
+                try {
+                  const res = await fetch(url, { signal });
+                  if (!res.ok) throw new Error('HTTP ' + res.status);
+                  return res;
+                } catch (err) {
+                  if (aborted || err.name === 'AbortError') throw new Error('__ABORTED__');
+                  lastErr = err;
+                  await new Promise(r => setTimeout(r, 250 * (attempt + 1)));
+                }
+              }
+              throw lastErr || new Error('Network error');
+            }
+
             async function parsePlaylist(url) {
-              const res = await fetch(url, { signal });
-              if (!res.ok) throw new Error('Playlist HTTP ' + res.status);
+              const res = await fetchWithRetry(url, 3);
               const text = await res.text();
               const lines = text.split(/\\r?\\n/).map(l => l.trim()).filter(Boolean);
 
@@ -3799,13 +3820,11 @@
 
               let hasInitSegment = false, initWritten = false, totalBytes = 0;
               if (initUrl) {
-                const initRes = await fetch(initUrl, { signal });
-                if (initRes.ok) {
-                  const initBytes = new Uint8Array(await initRes.arrayBuffer());
-                  hasInitSegment = true;
-                  totalBytes += initBytes.byteLength;
-                  writeBytes(initBytes);
-                }
+                const initRes = await fetchWithRetry(initUrl, 3);
+                const initBytes = new Uint8Array(await initRes.arrayBuffer());
+                hasInitSegment = true;
+                totalBytes += initBytes.byteLength;
+                writeBytes(initBytes);
               }
 
               let transmuxer = null;
@@ -3852,15 +3871,13 @@
                   }
                   const idx = nextFetch++;
                   const seg = segments[idx];
-                  const segRes = await fetch(seg.url, { signal });
-                  if (!segRes.ok) throw new Error('Chunk ' + (idx + 1) + ' HTTP ' + segRes.status);
+                  const segRes = await fetchWithRetry(seg.url, 3);
                   let bytes = new Uint8Array(await segRes.arrayBuffer());
 
                   if (seg.keyInfo && seg.keyInfo.uri) {
                     let kBytes = keyCache.get(seg.keyInfo.uri);
                     if (!kBytes) {
-                      const kRes = await fetch(seg.keyInfo.uri, { signal });
-                      if (!kRes.ok) throw new Error('Key fetch failed');
+                      const kRes = await fetchWithRetry(seg.keyInfo.uri, 3);
                       kBytes = new Uint8Array(await kRes.arrayBuffer());
                       keyCache.set(seg.keyInfo.uri, kBytes);
                     }
@@ -4294,7 +4311,6 @@
         showControls(true);
       }
 
-      /* Instant 1-Tap Wake & Toggle */
       tapWakeLayer.addEventListener('click', (e) => {
         e.stopPropagation();
         if (controlsLayer.classList.contains('hidden-ui')) {
