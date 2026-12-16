@@ -63,14 +63,13 @@ def is_origin_allowed(req):
 
 def issue_session_token(origin):
     now = int(time.time())
-    expired = [k for k, v in issued_tokens.items() if v["exp"] < now]
-    for k in expired:
+    for k in [k for k, v in issued_tokens.items() if v["exp"] < now]:
         issued_tokens.pop(k, None)
     token = secrets.token_hex(16)
-    sig = hmac.new(APP_SECRET.encode("utf-8"), f"{token}:{origin}:{now + 600}".encode("utf-8"), hashlib.sha256).hexdigest()
-    full_token = f"{token}.{now + 600}.{sig}"
-    issued_tokens[token] = {"origin": origin, "exp": now + 600, "uses": 0}
-    return full_token
+    exp = now + 600
+    sig = hmac.new(APP_SECRET.encode("utf-8"), f"{token}:{origin}:{exp}".encode("utf-8"), hashlib.sha256).hexdigest()
+    issued_tokens[token] = {"origin": origin, "exp": exp, "uses": 0}
+    return f"{token}.{exp}.{sig}"
 
 
 def verify_session_token(full_token, origin):
@@ -90,12 +89,11 @@ def verify_session_token(full_token, origin):
     if not hmac.compare_digest(expected, sig):
         return False
     rec["uses"] += 1
-    return rec["uses"] <= 200
+    return rec["uses"] <= 250
 
 
 def derive_stream_key(token_str, ts_str, nonce_str):
-    seed = f"{APP_SECRET}:{token_str}:{ts_str}:{nonce_str}".encode("utf-8")
-    return hashlib.sha256(seed).digest()
+    return hashlib.sha256(f"{APP_SECRET}:{token_str}:{ts_str}:{nonce_str}".encode("utf-8")).digest()
 
 
 def xor_cipher(raw_bytes, key_bytes):
@@ -108,21 +106,17 @@ def xor_cipher(raw_bytes, key_bytes):
 
 def encrypt_envelope(obj, token_str, ts_str, nonce_str):
     raw = json.dumps(obj, separators=(",", ":")).encode("utf-8")
-    key = derive_stream_key(token_str, ts_str, nonce_str)
-    return base64.b64encode(xor_cipher(raw, key)).decode("ascii")
+    return base64.b64encode(xor_cipher(raw, derive_stream_key(token_str, ts_str, nonce_str))).decode("ascii")
 
 
 def decrypt_envelope(enc_b64, token_str, ts_str, nonce_str):
     raw_enc = base64.b64decode(enc_b64.encode("ascii"))
-    key = derive_stream_key(token_str, ts_str, nonce_str)
-    plain = xor_cipher(raw_enc, key)
-    return json.loads(plain.decode("utf-8"))
+    return json.loads(xor_cipher(raw_enc, derive_stream_key(token_str, ts_str, nonce_str)).decode("utf-8"))
 
 
 def verify_signed_request(req, raw_body_str):
     if not is_origin_allowed(req):
         return False
-
     origin = (req.headers.get("Origin") or "").strip().rstrip("/")
     token_str = (req.headers.get("X-LX-Token") or "").strip()
     ts_str = (req.headers.get("X-LX-Ts") or "").strip()
@@ -133,18 +127,15 @@ def verify_signed_request(req, raw_body_str):
         return False
     if not ts_str or not nonce or not sig or len(nonce) < 8:
         return False
-
     try:
         ts_val = int(ts_str)
     except ValueError:
         return False
-
     now = int(time.time())
     if abs(now - ts_val) > 300:
         return False
 
-    expired = [k for k, exp in used_nonces.items() if exp < now]
-    for k in expired:
+    for k in [k for k, exp in used_nonces.items() if exp < now]:
         used_nonces.pop(k, None)
     if nonce in used_nonces:
         return False
@@ -156,12 +147,7 @@ def verify_signed_request(req, raw_body_str):
 
 
 def post_upstream(url, payload):
-    r = requests.post(
-        url,
-        headers={**HEADERS, "Content-Type": "application/json"},
-        json=payload,
-        timeout=14,
-    )
+    r = requests.post(url, headers={**HEADERS, "Content-Type": "application/json"}, json=payload, timeout=14)
     r.raise_for_status()
     return r.json()
 
@@ -195,15 +181,22 @@ def extract_content_tab_id(details_json):
     for sec in sections:
         if not isinstance(sec, dict):
             continue
-        sec_type = str(sec.get("type") or "").lower()
-        sec_title = str(sec.get("title") or "").lower()
-        if sec_type == "content" or "content" in sec_title:
+        if str(sec.get("type") or "").lower() == "content" or "content" in str(sec.get("title") or "").lower():
             tid = sec.get("id") or sec.get("tab_id")
             if tid:
                 return str(tid)
-    raw_str = json.dumps(sections)
-    m = re.search(r'"tab_id"\s*:\s*"?(\d+)"?', raw_str)
+    m = re.search(r'"tab_id"\s*:\s*"?(\d+)"?', json.dumps(sections))
     return m.group(1) if m else None
+
+
+def extract_timetable_images(payload_obj):
+    raw_str = json.dumps(payload_obj)
+    urls = set(re.findall(r'https?://[^"\\\s]+\.(?:png|jpg|jpeg|webp)', raw_str, flags=re.IGNORECASE))
+    matched = []
+    for u in urls:
+        if re.search(r'time|table|planner|schedule|routine', u, flags=re.IGNORECASE):
+            matched.append(u)
+    return matched
 
 
 def handle_batches():
@@ -217,13 +210,7 @@ def handle_batches():
 
     merged = []
     seen_ids = set()
-    if isinstance(raw, list):
-        sources = [raw]
-    elif isinstance(raw, dict):
-        sources = [v for v in raw.values() if isinstance(v, list)]
-    else:
-        sources = []
-
+    sources = [raw] if isinstance(raw, list) else ([v for v in raw.values() if isinstance(v, list)] if isinstance(raw, dict) else [])
     for group in sources:
         for item in group:
             if not isinstance(item, dict):
@@ -244,7 +231,8 @@ def handle_course_details(body):
     course_id = str(body.get("course_id") or "").strip()
     parent_id = str(body.get("parent_id") or "0").strip()
     data = fetch_course_details_cached(course_id, parent_id)
-    return {"ok": True, "details": data, "content_tab_id": extract_content_tab_id(data)}
+    tt_imgs = extract_timetable_images(data)
+    return {"ok": True, "details": data, "content_tab_id": extract_content_tab_id(data), "timetable_images": tt_imgs}
 
 
 def handle_all_content(body):
@@ -265,7 +253,7 @@ def handle_all_content(body):
     except Exception:
         pass
 
-    for fallback_tid in ["118", "275", ""]:
+    for fallback_tid in ["269", "118", "275", ""]:
         if fallback_tid not in candidate_tabs:
             candidate_tabs.append(fallback_tid)
 
@@ -282,14 +270,13 @@ def handle_all_content(body):
             "tab_id": tid,
             "tab_type": str(body.get("tab_type") or "content"),
         }
-
         key = json.dumps(payload, sort_keys=True)
         now = time.time()
         cached = content_cache.get(key)
         if cached and (now - cached["updated_at"]) < TTL_SECONDS:
             items = (cached["data"] or {}).get("data")
             if isinstance(items, list) and len(items) > 0:
-                return {"ok": True, "tab_id_used": tid, "content": cached["data"]}
+                return {"ok": True, "tab_id_used": tid, "content": cached["data"], "timetable_images": extract_timetable_images(cached["data"])}
             last_data = cached["data"]
             continue
 
@@ -299,11 +286,12 @@ def handle_all_content(body):
             items = data.get("data") if isinstance(data, dict) else None
             if isinstance(items, list) and len(items) > 0:
                 content_cache[key] = {"data": data, "updated_at": now}
-                return {"ok": True, "tab_id_used": tid, "content": data}
+                return {"ok": True, "tab_id_used": tid, "content": data, "timetable_images": extract_timetable_images(data)}
         except Exception:
             continue
 
-    return {"ok": True, "content": last_data or {"success": True, "data": []}}
+    final_payload = last_data or {"success": True, "data": []}
+    return {"ok": True, "content": final_payload, "timetable_images": extract_timetable_images(final_payload)}
 
 
 def handle_get_url(body):
@@ -323,20 +311,14 @@ def handle_get_url(body):
 def handle_content_details(body):
     content_id = str(body.get("content_id") or "").strip()
     course_id = str(body.get("course_id") or "").strip()
-    r = requests.get(
-        CONTENT_DETAILS_ENDPOINT,
-        params={"content_id": content_id, "course_id": course_id},
-        headers=HEADERS,
-        timeout=14,
-    )
+    r = requests.get(CONTENT_DETAILS_ENDPOINT, params={"content_id": content_id, "course_id": course_id}, headers=HEADERS, timeout=14)
     r.raise_for_status()
     data = r.json()
     dec = data.get("decrypted_data") or {}
-    file_url = data.get("direct_link") or dec.get("file_url") or ""
     return {
         "ok": True,
         "title": dec.get("title") or "",
-        "file_url": file_url,
+        "file_url": data.get("direct_link") or dec.get("file_url") or "",
         "vdc_id": dec.get("vdc_id") or "",
         "doubt_pdf": dec.get("doubt_pdf") or "",
         "duration": dec.get("duration") or "0",
@@ -346,12 +328,7 @@ def handle_content_details(body):
 
 def handle_live(body):
     course_id = str(body.get("course_id") or "").strip()
-    r = requests.get(
-        LIVE_UPSTREAM_URL,
-        params={"course_id": course_id},
-        headers={"Accept": "application/json, text/plain, */*", "User-Agent": HEADERS["User-Agent"]},
-        timeout=14,
-    )
+    r = requests.get(LIVE_UPSTREAM_URL, params={"course_id": course_id}, headers={"Accept": "application/json, text/plain, */*", "User-Agent": HEADERS["User-Agent"]}, timeout=14)
     r.raise_for_status()
     data = r.json()
     items = data.get("data") if isinstance(data, dict) else []
@@ -377,7 +354,6 @@ def secure_gateway():
     raw_body = request.get_data(as_text=True) or ""
     if not verify_signed_request(request, raw_body):
         return jsonify({"error": "Error"}), 403
-
     try:
         envelope = json.loads(raw_body)
         enc_payload = envelope.get("p") or ""
@@ -403,8 +379,7 @@ def secure_gateway():
         else:
             return jsonify({"error": "Error"}), 403
 
-        enc_response = encrypt_envelope(res_obj, token_str, ts_str, nonce)
-        return jsonify({"r": enc_response})
+        return jsonify({"r": encrypt_envelope(res_obj, token_str, ts_str, nonce)})
     except Exception:
         return jsonify({"error": "Error"}), 403
 
@@ -413,12 +388,10 @@ def download_pdf_with_title():
     referer = (request.headers.get("Referer") or "").strip()
     if referer and not any(referer.startswith(p) for p in ALLOWED_REFERER_PREFIXES):
         return jsonify({"error": "Error"}), 403
-
     file_url = str(request.args.get("url") or "").strip()
     title = str(request.args.get("title") or "LERNIX_Notes").strip()
     if not file_url.startswith(("http://", "https://")):
         return jsonify({"error": "Error"}), 400
-
     filename = sanitize_filename(title, ".pdf")
     try:
         upstream = requests.get(file_url, headers=HEADERS, stream=True, timeout=20)
@@ -430,11 +403,7 @@ def download_pdf_with_title():
         }
         if upstream.headers.get("Content-Length"):
             resp_headers["Content-Length"] = upstream.headers["Content-Length"]
-        return Response(
-            stream_with_context(upstream.iter_content(chunk_size=65536)),
-            headers=resp_headers,
-            status=200,
-        )
+        return Response(stream_with_context(upstream.iter_content(chunk_size=65536)), headers=resp_headers, status=200)
     except Exception:
         return jsonify({"error": "Error"}), 502
 
