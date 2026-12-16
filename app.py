@@ -4,6 +4,7 @@ import hmac
 import json
 import os
 import re
+import secrets
 import time
 from flask import Flask, Response, jsonify, request, stream_with_context
 from flask_cors import CORS
@@ -24,7 +25,7 @@ APP_SECRET = os.environ.get("LERNIX_SECRET_KEY", "LX_SK_99482_SUHAIL_KHAN_2026_S
 CORS(
     app,
     resources={r"/api/*": {"origins": list(ALLOWED_ORIGINS)}},
-    allow_headers=["Content-Type", "X-LX-Ts", "X-LX-Nonce", "X-LX-Sig"],
+    allow_headers=["Content-Type", "X-LX-Token", "X-LX-Ts", "X-LX-Nonce", "X-LX-Sig"],
     methods=["GET", "POST", "OPTIONS"],
 )
 
@@ -47,6 +48,7 @@ batches_cache = {"data": None, "updated_at": 0}
 details_cache = {}
 content_cache = {}
 used_nonces = {}
+issued_tokens = {}
 
 
 def is_origin_allowed(req):
@@ -59,8 +61,40 @@ def is_origin_allowed(req):
     return True
 
 
-def derive_stream_key(ts_str, nonce_str):
-    seed = f"{APP_SECRET}:{ts_str}:{nonce_str}".encode("utf-8")
+def issue_session_token(origin):
+    now = int(time.time())
+    expired = [k for k, v in issued_tokens.items() if v["exp"] < now]
+    for k in expired:
+        issued_tokens.pop(k, None)
+    token = secrets.token_hex(16)
+    sig = hmac.new(APP_SECRET.encode("utf-8"), f"{token}:{origin}:{now + 600}".encode("utf-8"), hashlib.sha256).hexdigest()
+    full_token = f"{token}.{now + 600}.{sig}"
+    issued_tokens[token] = {"origin": origin, "exp": now + 600, "uses": 0}
+    return full_token
+
+
+def verify_session_token(full_token, origin):
+    if not full_token or "." not in full_token:
+        return False
+    parts = full_token.split(".")
+    if len(parts) != 3:
+        return False
+    tok, exp_str, sig = parts
+    rec = issued_tokens.get(tok)
+    if not rec:
+        return False
+    now = int(time.time())
+    if rec["exp"] < now or rec["origin"] != origin:
+        return False
+    expected = hmac.new(APP_SECRET.encode("utf-8"), f"{tok}:{origin}:{exp_str}".encode("utf-8"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, sig):
+        return False
+    rec["uses"] += 1
+    return rec["uses"] <= 200
+
+
+def derive_stream_key(token_str, ts_str, nonce_str):
+    seed = f"{APP_SECRET}:{token_str}:{ts_str}:{nonce_str}".encode("utf-8")
     return hashlib.sha256(seed).digest()
 
 
@@ -72,16 +106,15 @@ def xor_cipher(raw_bytes, key_bytes):
     return bytes(out)
 
 
-def encrypt_envelope(obj, ts_str, nonce_str):
+def encrypt_envelope(obj, token_str, ts_str, nonce_str):
     raw = json.dumps(obj, separators=(",", ":")).encode("utf-8")
-    key = derive_stream_key(ts_str, nonce_str)
-    xored = xor_cipher(raw, key)
-    return base64.b64encode(xored).decode("ascii")
+    key = derive_stream_key(token_str, ts_str, nonce_str)
+    return base64.b64encode(xor_cipher(raw, key)).decode("ascii")
 
 
-def decrypt_envelope(enc_b64, ts_str, nonce_str):
+def decrypt_envelope(enc_b64, token_str, ts_str, nonce_str):
     raw_enc = base64.b64decode(enc_b64.encode("ascii"))
-    key = derive_stream_key(ts_str, nonce_str)
+    key = derive_stream_key(token_str, ts_str, nonce_str)
     plain = xor_cipher(raw_enc, key)
     return json.loads(plain.decode("utf-8"))
 
@@ -90,10 +123,14 @@ def verify_signed_request(req, raw_body_str):
     if not is_origin_allowed(req):
         return False
 
+    origin = (req.headers.get("Origin") or "").strip().rstrip("/")
+    token_str = (req.headers.get("X-LX-Token") or "").strip()
     ts_str = (req.headers.get("X-LX-Ts") or "").strip()
     nonce = (req.headers.get("X-LX-Nonce") or "").strip()
     sig = (req.headers.get("X-LX-Sig") or "").strip()
 
+    if not verify_session_token(token_str, origin):
+        return False
     if not ts_str or not nonce or not sig or len(nonce) < 8:
         return False
 
@@ -113,7 +150,7 @@ def verify_signed_request(req, raw_body_str):
         return False
     used_nonces[nonce] = now + 320
 
-    msg = f"{ts_str}.{nonce}.{raw_body_str}".encode("utf-8")
+    msg = f"{token_str}.{ts_str}.{nonce}.{raw_body_str}".encode("utf-8")
     expected = hmac.new(APP_SECRET.encode("utf-8"), msg, hashlib.sha256).hexdigest()
     return hmac.compare_digest(expected, sig)
 
@@ -324,6 +361,11 @@ def handle_live(body):
 @app.route("/", defaults={"path": ""}, methods=["GET", "POST"])
 @app.route("/<path:path>", methods=["GET", "POST"])
 def catch_all_guard(path):
+    if path == "api/challenge" and request.method == "POST":
+        if not is_origin_allowed(request):
+            return jsonify({"error": "Error"}), 403
+        origin = (request.headers.get("Origin") or "").strip().rstrip("/")
+        return jsonify({"t": issue_session_token(origin)})
     if path == "api/gateway" and request.method == "POST":
         return secure_gateway()
     if path == "api/download-pdf" and request.method == "GET":
@@ -339,9 +381,10 @@ def secure_gateway():
     try:
         envelope = json.loads(raw_body)
         enc_payload = envelope.get("p") or ""
+        token_str = request.headers.get("X-LX-Token", "")
         ts_str = request.headers.get("X-LX-Ts", "")
         nonce = request.headers.get("X-LX-Nonce", "")
-        inner = decrypt_envelope(enc_payload, ts_str, nonce)
+        inner = decrypt_envelope(enc_payload, token_str, ts_str, nonce)
         action = inner.get("a")
         params = inner.get("d") or {}
 
@@ -360,7 +403,7 @@ def secure_gateway():
         else:
             return jsonify({"error": "Error"}), 403
 
-        enc_response = encrypt_envelope(res_obj, ts_str, nonce)
+        enc_response = encrypt_envelope(res_obj, token_str, ts_str, nonce)
         return jsonify({"r": enc_response})
     except Exception:
         return jsonify({"error": "Error"}), 403
