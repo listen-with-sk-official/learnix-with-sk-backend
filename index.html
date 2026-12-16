@@ -2325,7 +2325,7 @@
       const TRENDING_IDS = new Set([265, 264, 249, 248, 247, 246, 245, 244, 238, 237, 236, 229, 228, 193, 192, 191, 179]);
       const CUSTOM_TIMETABLE_MAP = {};
       const STRICT_TT_REGEX = /(?:time[\s_-]*table|weekly[\s_-]*planner|planner|schedule|routine)/i;
-      const EXCLUDE_TT_REGEX = /(?:doubt[\s_-]*form|1st[\s_-]*free|keychain|omr|solution|electric[\s_-]*charges)/i;
+      const EXCLUDE_TT_REGEX = /(?:doubt[\s_-]*form|1st[\s_-]*free|keychain|omr|solution|electric[\s_-]*charges|hindi|english|physics|chemistry|biology|maths|mathematics|social)/i;
       const PAGE_SIZE = 12;
 
       let sessionToken = '';
@@ -2442,6 +2442,7 @@
       let activeTabId = 'auto';
       let folderStack = ['0'];
       let discoveredTimetableUrls = new Set();
+      let scannedTtFolderIds = new Set();
       let toastTimer = null;
 
       function escapeHtml(str) {
@@ -2804,6 +2805,12 @@
         }
       }
 
+      function isStrictTimetableImage(url, titleText = '') {
+        if (!url || !/^https?:\/\/.+\.(?:png|jpg|jpeg|webp)(?:\?.*)?$/i.test(url)) return false;
+        const combined = `${titleText} ${url}`;
+        return STRICT_TT_REGEX.test(combined) && !EXCLUDE_TT_REGEX.test(combined);
+      }
+
       function harvestStrictTimetableUrls(sourceObj) {
         if (!sourceObj) return [];
         const found = new Set();
@@ -2811,11 +2818,8 @@
         function walk(node, contextTitle = '') {
           if (!node) return;
           if (typeof node === 'string') {
-            if (/^https?:\/\/.+\.(?:png|jpg|jpeg|webp)(?:\?.*)?$/i.test(node)) {
-              const combinedText = `${contextTitle} ${node}`;
-              if (STRICT_TT_REGEX.test(combinedText) && !EXCLUDE_TT_REGEX.test(combinedText)) {
-                found.add(node);
-              }
+            if (isStrictTimetableImage(node, contextTitle)) {
+              found.add(node);
             }
             return;
           }
@@ -2824,9 +2828,9 @@
             return;
           }
           if (typeof node === 'object') {
-            const nextTitle = [contextTitle, node.title, node.name, node.label, node.heading]
-              .filter(Boolean)
-              .join(' ');
+            const nextTitle = [
+              contextTitle, node.title, node.name, node.label, node.heading, node.data?.title
+            ].filter(Boolean).join(' ');
             for (const val of Object.values(node)) {
               walk(val, nextTitle);
             }
@@ -2841,7 +2845,7 @@
         const ttBox = document.getElementById('timetableBox');
         const customList = CUSTOM_TIMETABLE_MAP[String(activeCourseId)] || [];
         const imgs = [...new Set([...customList, ...discoveredTimetableUrls])].filter(
-          u => customList.includes(u) || (STRICT_TT_REGEX.test(u) && !EXCLUDE_TT_REGEX.test(u))
+          u => customList.includes(u) || isStrictTimetableImage(u)
         );
 
         if (imgs.length) {
@@ -2859,9 +2863,49 @@
         }
       }
 
-      function collectTimetableFromItems(items) {
-        if (!Array.isArray(items)) return;
+      async function scanContentForTimetable(items) {
+        if (!Array.isArray(items) || !items.length) return;
+
         harvestStrictTimetableUrls(items).forEach(u => discoveredTimetableUrls.add(u));
+
+        for (const item of items) {
+          const d = item.data || {};
+          const title = String(item.title || d.title || '');
+          const rawType = String(item.type || d.file_type || d.type || '').toLowerCase();
+          const entityId = String(item.entity_id || d.id || item.id || '').trim();
+          const thumb = String(item.thumbnail || item.image || item.icon || d.thumbnail || d.image || '').trim();
+          const fUrl = String(d.file_url || item.file_url || '').trim();
+
+          if (STRICT_TT_REGEX.test(title) && !EXCLUDE_TT_REGEX.test(title)) {
+            if (isStrictTimetableImage(thumb, title)) discoveredTimetableUrls.add(thumb);
+            if (isStrictTimetableImage(fUrl, title)) discoveredTimetableUrls.add(fUrl);
+          }
+
+          if (rawType === 'folder' && entityId && STRICT_TT_REGEX.test(title) && !EXCLUDE_TT_REGEX.test(title) && !scannedTtFolderIds.has(entityId)) {
+            scannedTtFolderIds.add(entityId);
+            try {
+              const subJson = await secureCall('content', {
+                course_id: activeCourseId,
+                folder_id: entityId,
+                page: '1',
+                limit: '100',
+                tab_id: activeTabId || 'auto',
+                tab_type: 'content'
+              });
+              const subItems = subJson.content?.data || [];
+              harvestStrictTimetableUrls(subItems).forEach(u => discoveredTimetableUrls.add(u));
+              for (const sItem of subItems) {
+                const sd = sItem.data || {};
+                const sTitle = String(sItem.title || sd.title || title);
+                const sThumb = String(sItem.thumbnail || sItem.image || sd.thumbnail || sd.image || '').trim();
+                const sUrl = String(sd.file_url || sItem.file_url || '').trim();
+                if (isStrictTimetableImage(sThumb, sTitle)) discoveredTimetableUrls.add(sThumb);
+                if (isStrictTimetableImage(sUrl, sTitle)) discoveredTimetableUrls.add(sUrl);
+              }
+            } catch {}
+          }
+        }
+
         renderTimetableBox();
       }
 
@@ -2871,6 +2915,7 @@
         activeTabId = 'auto';
         folderStack = ['0'];
         discoveredTimetableUrls = new Set();
+        scannedTtFolderIds = new Set();
 
         batchListSection.classList.add('hidden');
         batchContentSection.classList.remove('hidden');
@@ -2955,9 +3000,7 @@
           }
 
           (json.timetable_images || []).forEach(u => {
-            if (STRICT_TT_REGEX.test(u) && !EXCLUDE_TT_REGEX.test(u)) {
-              discoveredTimetableUrls.add(u);
-            }
+            if (isStrictTimetableImage(u)) discoveredTimetableUrls.add(u);
           });
           harvestStrictTimetableUrls(sections).forEach(u => discoveredTimetableUrls.add(u));
           renderTimetableBox();
@@ -3065,13 +3108,11 @@
           });
           if (json.tab_id_used) activeTabId = String(json.tab_id_used);
           (json.timetable_images || []).forEach(u => {
-            if (STRICT_TT_REGEX.test(u) && !EXCLUDE_TT_REGEX.test(u)) {
-              discoveredTimetableUrls.add(u);
-            }
+            if (isStrictTimetableImage(u)) discoveredTimetableUrls.add(u);
           });
 
           const items = json.content?.data || [];
-          collectTimetableFromItems(items);
+          scanContentForTimetable(items);
 
           if (!items.length) {
             box.innerHTML = '<div class="page-subtitle">No items found in this folder.</div>';
