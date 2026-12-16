@@ -33,7 +33,7 @@ def post_upstream(url, payload):
         url,
         headers={**HEADERS, "Content-Type": "application/json"},
         json=payload,
-        timeout=12,
+        timeout=14,
     )
     r.raise_for_status()
     return r.json()
@@ -48,6 +48,44 @@ def sanitize_filename(name, ext=".pdf"):
     return clean
 
 
+def fetch_course_details_cached(course_id, parent_id="0"):
+    key = f"{course_id}_{parent_id}"
+    now = time.time()
+    cached = details_cache.get(key)
+    if cached and (now - cached["updated_at"]) < TTL_SECONDS:
+        return cached["data"], False
+    data = post_upstream(COURSE_DETAILS_URL, {"course_id": str(course_id), "parent_id": str(parent_id)})
+    details_cache[key] = {"data": data, "updated_at": now}
+    return data, False
+
+
+def extract_content_tab_id(details_json):
+    """Find dynamic content tab_id from course-details response if present."""
+    if not isinstance(details_json, dict):
+        return None
+    sections = details_json.get("data")
+    if not isinstance(sections, list):
+        return None
+
+    # 1. Check top-level tab objects
+    for sec in sections:
+        if not isinstance(sec, dict):
+            continue
+        sec_type = str(sec.get("type") or "").lower()
+        sec_title = str(sec.get("title") or "").lower()
+        if sec_type == "content" or "content" in sec_title:
+            tid = sec.get("id") or sec.get("tab_id")
+            if tid:
+                return str(tid)
+
+    # 2. Recursive scan for tab_id / content tab in nested blocks
+    raw_str = json.dumps(sections)
+    m = re.search(r'"tab_id"\s*:\s*"?(\d+)"?', raw_str)
+    if m:
+        return m.group(1)
+    return None
+
+
 @app.get("/")
 def home():
     return jsonify({"ok": True, "service": "lernix-with-sk-backend"})
@@ -60,7 +98,7 @@ def get_batches():
         return jsonify({"ok": True, "stale": False, "batches": batches_cache["data"]})
 
     try:
-        r = requests.get(BATCHES_URL, headers=HEADERS, timeout=12)
+        r = requests.get(BATCHES_URL, headers=HEADERS, timeout=14)
         r.raise_for_status()
         raw = r.json()
 
@@ -102,17 +140,12 @@ def get_course_details():
     if not course_id:
         return jsonify({"ok": False, "error": "course_id is required"}), 400
 
-    key = f"{course_id}_{parent_id}"
-    now = time.time()
-    cached = details_cache.get(key)
-    if cached and (now - cached["updated_at"]) < TTL_SECONDS:
-        return jsonify({"ok": True, "stale": False, "details": cached["data"]})
-
     try:
-        data = post_upstream(COURSE_DETAILS_URL, {"course_id": course_id, "parent_id": parent_id})
-        details_cache[key] = {"data": data, "updated_at": now}
-        return jsonify({"ok": True, "stale": False, "details": data})
+        data, _ = fetch_course_details_cached(course_id, parent_id)
+        detected_tab = extract_content_tab_id(data)
+        return jsonify({"ok": True, "stale": False, "details": data, "content_tab_id": detected_tab})
     except Exception as exc:
+        cached = details_cache.get(f"{course_id}_{parent_id}")
         if cached:
             return jsonify({"ok": True, "stale": True, "details": cached["data"]})
         return jsonify({"ok": True, "stale": True, "details": None, "warning": str(exc)})
@@ -121,32 +154,66 @@ def get_course_details():
 @app.post("/api/all-content")
 def get_all_content():
     body = request.get_json(silent=True) or {}
-    payload = {
-        "course_id": str(body.get("course_id") or "264"),
-        "folder_id": str(body.get("folder_id") or "0"),
-        "is_free": str(body.get("is_free") or ""),
-        "keyword": str(body.get("keyword") or ""),
-        "limit": str(body.get("limit") or "100"),
-        "page": str(body.get("page") or "1"),
-        "parent_course_id": str(body.get("parent_course_id") or "0"),
-        "tab_id": str(body.get("tab_id") or "275"),
-        "tab_type": str(body.get("tab_type") or "content"),
-    }
+    course_id = str(body.get("course_id") or "").strip()
+    folder_id = str(body.get("folder_id") or "0").strip()
+    requested_tab_id = str(body.get("tab_id") or "").strip()
+    parent_course_id = str(body.get("parent_course_id") or "0").strip()
 
-    key = json.dumps(payload, sort_keys=True)
-    now = time.time()
-    cached = content_cache.get(key)
-    if cached and (now - cached["updated_at"]) < TTL_SECONDS:
-        return jsonify({"ok": True, "stale": False, "content": cached["data"]})
+    if not course_id:
+        return jsonify({"ok": False, "error": "course_id is required"}), 400
+
+    # Build candidate tab_ids dynamically so EVERY batch works (e.g. 118, 275, detected, empty)
+    candidate_tabs = []
+    if requested_tab_id and requested_tab_id != "auto":
+        candidate_tabs.append(requested_tab_id)
 
     try:
-        data = post_upstream(ALL_CONTENT_URL, payload)
-        content_cache[key] = {"data": data, "updated_at": now}
-        return jsonify({"ok": True, "stale": False, "content": data})
-    except Exception as exc:
-        if cached:
-            return jsonify({"ok": True, "stale": True, "content": cached["data"]})
-        return jsonify({"ok": True, "stale": True, "content": None, "warning": str(exc)})
+        details_data, _ = fetch_course_details_cached(course_id, "0")
+        detected = extract_content_tab_id(details_data)
+        if detected and detected not in candidate_tabs:
+            candidate_tabs.append(detected)
+    except Exception:
+        pass
+
+    for fallback_tid in ["118", "275", ""]:
+        if fallback_tid not in candidate_tabs:
+            candidate_tabs.append(fallback_tid)
+
+    last_data = None
+    for tid in candidate_tabs:
+        payload = {
+            "course_id": course_id,
+            "folder_id": folder_id,
+            "is_free": str(body.get("is_free") or ""),
+            "keyword": str(body.get("keyword") or ""),
+            "limit": str(body.get("limit") or "100"),
+            "page": str(body.get("page") or "1"),
+            "parent_course_id": parent_course_id,
+            "tab_id": tid,
+            "tab_type": str(body.get("tab_type") or "content"),
+        }
+
+        key = json.dumps(payload, sort_keys=True)
+        now = time.time()
+        cached = content_cache.get(key)
+        if cached and (now - cached["updated_at"]) < TTL_SECONDS:
+            items = (cached["data"] or {}).get("data")
+            if isinstance(items, list) and len(items) > 0:
+                return jsonify({"ok": True, "stale": False, "tab_id_used": tid, "content": cached["data"]})
+            last_data = cached["data"]
+            continue
+
+        try:
+            data = post_upstream(ALL_CONTENT_URL, payload)
+            last_data = data
+            items = data.get("data") if isinstance(data, dict) else None
+            if isinstance(items, list) and len(items) > 0:
+                content_cache[key] = {"data": data, "updated_at": now}
+                return jsonify({"ok": True, "stale": False, "tab_id_used": tid, "content": data})
+        except Exception:
+            continue
+
+    return jsonify({"ok": True, "stale": False, "content": last_data or {"success": True, "data": []}})
 
 
 @app.get("/api/get-url")
@@ -160,7 +227,7 @@ def get_stream_url():
             GET_URL_ENDPOINT,
             params={"vdcid": vdcid},
             headers=HEADERS,
-            timeout=12,
+            timeout=14,
         )
         r.raise_for_status()
         data = r.json()
@@ -192,7 +259,7 @@ def get_content_details():
             CONTENT_DETAILS_ENDPOINT,
             params={"content_id": content_id, "course_id": course_id},
             headers=HEADERS,
-            timeout=12,
+            timeout=14,
         )
         r.raise_for_status()
         data = r.json()
@@ -226,7 +293,7 @@ def get_live_classes():
                 "Accept": "application/json, text/plain, */*",
                 "User-Agent": HEADERS["User-Agent"],
             },
-            timeout=12,
+            timeout=14,
         )
         r.raise_for_status()
         data = r.json()
