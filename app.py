@@ -11,13 +11,19 @@ import requests
 
 app = Flask(__name__)
 
-ALLOWED_ORIGIN = "https://listen-with-sk-official.github.io"
-ALLOWED_REFERER_PREFIX = "https://listen-with-sk-official.github.io/learnix-with-sk-backend"
+ALLOWED_ORIGINS = {
+    "https://sk-official.github.io",
+    "https://listen-with-sk-official.github.io",
+}
+ALLOWED_REFERER_PREFIXES = (
+    "https://sk-official.github.io/",
+    "https://listen-with-sk-official.github.io/",
+)
 APP_SECRET = os.environ.get("LERNIX_SECRET_KEY", "LX_SK_99482_SUHAIL_KHAN_2026_SECURE_KEY")
 
 CORS(
     app,
-    resources={r"/api/*": {"origins": [ALLOWED_ORIGIN]}},
+    resources={r"/api/*": {"origins": list(ALLOWED_ORIGINS)}},
     allow_headers=["Content-Type", "X-LX-Ts", "X-LX-Nonce", "X-LX-Sig"],
     methods=["GET", "POST", "OPTIONS"],
 )
@@ -46,9 +52,9 @@ used_nonces = {}
 def is_origin_allowed(req):
     origin = (req.headers.get("Origin") or "").strip().rstrip("/")
     referer = (req.headers.get("Referer") or "").strip()
-    if origin != ALLOWED_ORIGIN:
+    if origin not in ALLOWED_ORIGINS:
         return False
-    if referer and not referer.startswith(ALLOWED_REFERER_PREFIX):
+    if referer and not any(referer.startswith(p) for p in ALLOWED_REFERER_PREFIXES):
         return False
     return True
 
@@ -97,16 +103,15 @@ def verify_signed_request(req, raw_body_str):
         return False
 
     now = int(time.time())
-    if abs(now - ts_val) > 90:
+    if abs(now - ts_val) > 300:
         return False
 
-    # Clean old nonces & reject replay
     expired = [k for k, exp in used_nonces.items() if exp < now]
     for k in expired:
         used_nonces.pop(k, None)
     if nonce in used_nonces:
         return False
-    used_nonces[nonce] = now + 120
+    used_nonces[nonce] = now + 320
 
     msg = f"{ts_str}.{nonce}.{raw_body_str}".encode("utf-8")
     expected = hmac.new(APP_SECRET.encode("utf-8"), msg, hashlib.sha256).hexdigest()
@@ -363,7 +368,7 @@ def secure_gateway():
 
 def download_pdf_with_title():
     referer = (request.headers.get("Referer") or "").strip()
-    if referer and not referer.startswith(ALLOWED_REFERER_PREFIX):
+    if referer and not any(referer.startswith(p) for p in ALLOWED_REFERER_PREFIXES):
         return jsonify({"error": "Error"}), 403
 
     file_url = str(request.args.get("url") or "").strip()
