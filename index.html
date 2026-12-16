@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <style>
     *, *::before, *::after {
       margin: 0;
@@ -83,9 +84,7 @@
       50% { transform: translateY(-7px); }
     }
 
-    .animate-levitate {
-      animation: levitate 4s ease-in-out infinite;
-    }
+    .animate-levitate { animation: levitate 4s ease-in-out infinite; }
 
     .brand-title-glow {
       color: var(--yellow-main);
@@ -173,10 +172,6 @@
       box-shadow: 0 16px 32px -14px rgba(250, 204, 21, 0.28);
     }
 
-    .hub-card:active {
-      transform: scale(0.97);
-    }
-
     .hub-icon-box {
       width: 78px;
       height: 78px;
@@ -216,7 +211,7 @@
       z-index: 2;
     }
 
-    /* ================= BATCHES & CONTENT VIEW (LIGHT GREEN GLASS) ================= */
+    /* ================= BATCHES & CONTENT VIEW ================= */
     #batchesView {
       min-height: 100vh;
       background-color: #f7fcf9;
@@ -306,19 +301,7 @@
       box-shadow: 0 12px 28px rgba(22, 163, 74, 0.16);
     }
 
-    .toast.unenroll-toast {
-      background: rgba(255, 251, 235, 0.97);
-      border-color: rgba(245, 158, 11, 0.32);
-      color: #92400e;
-    }
-
-    .toast-text {
-      flex: 1;
-      font-size: 13.5px;
-      font-weight: 600;
-      line-height: 1.4;
-    }
-
+    .toast-text { flex: 1; font-size: 13.5px; font-weight: 600; line-height: 1.4; }
     .toast-close {
       background: rgba(22, 163, 74, 0.12);
       border: none;
@@ -327,9 +310,6 @@
       height: 26px;
       border-radius: 50%;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
 
     .top-header {
@@ -353,11 +333,7 @@
       gap: 12px;
     }
 
-    .nav-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+    .nav-left { display: flex; align-items: center; gap: 12px; }
 
     .menu-btn {
       width: 40px;
@@ -370,19 +346,9 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: 0 2px 8px rgba(22, 163, 74, 0.06);
-      transition: transform 0.15s var(--ease-smooth), background-color 0.16s ease;
     }
 
-    .menu-btn:hover { background: var(--green-50); }
-    .menu-btn:active { transform: scale(0.94); }
-
-    .brand-link {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      cursor: pointer;
-    }
+    .brand-link { display: flex; align-items: center; gap: 10px; cursor: pointer; }
 
     .brand-logo-wrap {
       width: 40px;
@@ -390,39 +356,18 @@
       border-radius: 12px;
       background: #ffffff;
       border: 1px solid var(--glass-green-border);
-      box-shadow: 0 2px 10px rgba(22, 163, 74, 0.12);
       display: grid;
       place-items: center;
       flex-shrink: 0;
       padding: 4px;
     }
 
-    .brand-text {
-      display: flex;
-      flex-direction: column;
-      line-height: 1.15;
-    }
-
-    .brand-name {
-      font-size: 1.04rem;
-      font-weight: 800;
-      color: var(--text-primary);
-      letter-spacing: -0.025em;
-    }
-
+    .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+    .brand-name { font-size: 1.04rem; font-weight: 800; color: var(--text-primary); }
     .brand-name span { color: var(--green-600); }
+    .brand-tag { font-size: 0.7rem; font-weight: 500; color: var(--text-secondary); }
 
-    .brand-tag {
-      font-size: 0.7rem;
-      font-weight: 500;
-      color: var(--text-secondary);
-    }
-
-    .nav-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .nav-right { display: flex; align-items: center; gap: 8px; }
 
     .nav-pill-btn {
       border: 1px solid var(--glass-green-border);
@@ -436,12 +381,6 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: background-color 0.16s ease, transform 0.16s var(--ease-smooth);
-    }
-
-    .nav-pill-btn:hover {
-      background: var(--green-100);
-      transform: translateY(-1px);
     }
 
     .nav-pill-count {
@@ -463,10 +402,7 @@
       transition: opacity 0.24s ease;
     }
 
-    .drawer-backdrop.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
 
     .drawer {
       position: fixed;
@@ -496,36 +432,18 @@
       border-bottom: 1px solid var(--glass-green-border);
     }
 
-    .drawer-brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .drawer-brand-title {
-      font-size: 0.98rem;
-      font-weight: 800;
-      color: var(--text-primary);
-    }
-
+    .drawer-brand { display: flex; align-items: center; gap: 10px; }
+    .drawer-brand-title { font-size: 0.98rem; font-weight: 800; color: var(--text-primary); }
     .drawer-close {
       width: 32px;
       height: 32px;
       border-radius: 10px;
       border: 1px solid var(--glass-green-border);
       background: #ffffff;
-      color: var(--text-secondary);
       cursor: pointer;
-      display: grid;
-      place-items: center;
     }
 
-    .drawer-nav {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      flex: 1;
-    }
+    .drawer-nav { display: flex; flex-direction: column; gap: 6px; flex: 1; }
 
     .drawer-link {
       display: flex;
@@ -542,11 +460,6 @@
       width: 100%;
       text-align: left;
       font-family: inherit;
-    }
-
-    .drawer-link:hover {
-      background: rgba(240, 253, 244, 0.9);
-      color: var(--green-700);
     }
 
     .drawer-link.active {
@@ -566,14 +479,6 @@
       border-radius: 999px;
     }
 
-    .drawer-footer {
-      padding-top: 14px;
-      border-top: 1px solid var(--glass-green-border);
-      font-size: 0.76rem;
-      color: var(--text-tertiary);
-      text-align: center;
-    }
-
     .batches-main {
       position: relative;
       z-index: 2;
@@ -591,18 +496,8 @@
       margin-bottom: 22px;
     }
 
-    .page-title {
-      font-size: 1.5rem;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      color: var(--text-primary);
-    }
-
-    .page-subtitle {
-      font-size: 0.84rem;
-      color: var(--text-secondary);
-      margin-top: 2px;
-    }
+    .page-title { font-size: 1.5rem; font-weight: 800; color: var(--text-primary); }
+    .page-subtitle { font-size: 0.84rem; color: var(--text-secondary); margin-top: 2px; }
 
     .search-row {
       display: flex;
@@ -613,12 +508,6 @@
       border-radius: 16px;
       padding: 6px 6px 6px 14px;
       margin-top: 14px;
-      box-shadow: 0 4px 14px rgba(22, 163, 74, 0.05);
-    }
-
-    .search-row:focus-within {
-      border-color: var(--green-500);
-      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.14);
     }
 
     .search-row input {
@@ -653,8 +542,7 @@
       margin-bottom: 20px;
     }
 
-    .tabs-bar,
-    .filter-bar {
+    .tabs-bar, .filter-bar {
       display: inline-flex;
       align-items: center;
       background: rgba(255, 255, 255, 0.92);
@@ -664,8 +552,7 @@
       gap: 4px;
     }
 
-    .tab-btn,
-    .filter-pill {
+    .tab-btn, .filter-pill {
       border: none;
       background: transparent;
       color: var(--text-secondary);
@@ -679,8 +566,7 @@
       gap: 6px;
     }
 
-    .tab-btn.active,
-    .filter-pill.active {
+    .tab-btn.active, .filter-pill.active {
       background: #ffffff;
       color: var(--green-700);
       box-shadow: 0 2px 8px rgba(22, 163, 74, 0.12);
@@ -712,10 +598,7 @@
       transition: transform 0.2s var(--ease-smooth), box-shadow 0.2s var(--ease-smooth);
     }
 
-    .card:hover {
-      transform: translateY(-4px);
-      box-shadow: var(--shadow-glass-hover);
-    }
+    .card:hover { transform: translateY(-4px); box-shadow: var(--shadow-glass-hover); }
 
     .card-top-header {
       padding: 16px 18px 10px;
@@ -725,23 +608,10 @@
       gap: 10px;
     }
 
-    .card-title {
-      font-size: 1.03rem;
-      font-weight: 700;
-      line-height: 1.35;
-      color: var(--text-primary);
-    }
+    .card-title { font-size: 1.03rem; font-weight: 700; line-height: 1.35; color: var(--text-primary); }
+    .top-badges { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
-    .top-badges {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .new-badge,
-    .trending-badge,
-    .enrolled-badge {
+    .new-badge, .trending-badge, .enrolled-badge {
       font-size: 11px;
       font-weight: 700;
       padding: 4px 10px;
@@ -762,12 +632,7 @@
       overflow: hidden;
     }
 
-    .thumb-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+    .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
     .lang-badge {
       position: absolute;
@@ -789,13 +654,7 @@
       gap: 11px;
     }
 
-    .meta-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.82rem;
-      color: var(--text-secondary);
-    }
+    .meta-item { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--text-secondary); }
 
     .price-row {
       display: flex;
@@ -806,11 +665,7 @@
       margin-top: auto;
     }
 
-    .price-free {
-      font-size: 1.08rem;
-      font-weight: 800;
-      color: var(--green-700);
-    }
+    .price-free { font-size: 1.08rem; font-weight: 800; color: var(--green-700); }
 
     .free-pill {
       background: linear-gradient(135deg, #dcfce7, #bbf7d0);
@@ -841,11 +696,6 @@
       background: #ffffff;
       border-color: var(--glass-green-border);
       color: var(--text-primary);
-    }
-
-    .btn-study:hover {
-      background: var(--green-50);
-      color: var(--green-700);
     }
 
     .btn-enroll {
@@ -900,6 +750,19 @@
       cursor: pointer;
     }
 
+    .blue-btn {
+      border: none;
+      background: #2563eb;
+      color: #ffffff;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+
     .item-row {
       padding: 12px 10px;
       border-bottom: 1px solid rgba(34, 197, 94, 0.14);
@@ -921,6 +784,69 @@
       background: var(--green-50);
       color: var(--green-700);
       border: 1px solid var(--glass-green-border);
+    }
+
+    /* Media Modal (Video Player & PDF See/Download) */
+    .media-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      z-index: 1200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .media-modal {
+      width: 100%;
+      max-width: 720px;
+      background: #111827;
+      color: #f9fafb;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .media-modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .media-close {
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      color: #fff;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    video {
+      width: 100%;
+      border-radius: 14px;
+      background: #000;
+      max-height: 60vh;
+    }
+
+    .pdf-card {
+      text-align: center;
+      padding: 22px 12px;
+      background: #1f2937;
+      border-radius: 16px;
+    }
+
+    .pdf-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 16px;
+      flex-wrap: wrap;
     }
 
     @media (max-width: 640px) {
@@ -997,7 +923,7 @@
           </div>
           <div style="text-align:center;">
             <div class="hub-card-title font-serif-premium">Next Topper</div>
-            <div class="hub-card-sub">Open Batches & Content</div>
+            <div class="hub-card-sub">Open Batches, Videos & PDFs</div>
           </div>
         </div>
       </nav>
@@ -1017,7 +943,7 @@
 
     <!-- Toast Notification -->
     <div class="toast-container" id="toastContainer">
-      <div class="toast" id="toastBox">
+      <div class="toast">
         <div class="toast-text" id="toastText"></div>
         <button class="toast-close" id="toastClose" aria-label="Close" type="button">✕</button>
       </div>
@@ -1036,14 +962,12 @@
 
       <nav class="drawer-nav">
         <button class="drawer-link" id="drawerHomeBtn" type="button">Home</button>
-        <button class="drawer-link active" id="drawerBatchesBtn" data-nav="all" type="button">Next Topper Batches</button>
-        <button class="drawer-link" id="drawerMyBatchesBtn" data-nav="my" type="button">
+        <button class="drawer-link active" id="drawerBatchesBtn" type="button">Next Topper Batches</button>
+        <button class="drawer-link" id="drawerMyBatchesBtn" type="button">
           My Batches
           <span class="drawer-badge" id="drawerMyCount">0</span>
         </button>
       </nav>
-
-      <div class="drawer-footer">LERNIX WITH SK &bull; Next Topper</div>
     </aside>
 
     <!-- Sticky Header -->
@@ -1077,7 +1001,7 @@
       <div id="batchListSection">
         <section class="glass-panel">
           <h1 class="page-title" id="mainHeading">Next Topper Batches</h1>
-          <p class="page-subtitle">LERNIX WITH SK • Free lectures, notes & structured study batches</p>
+          <p class="page-subtitle">LERNIX WITH SK • Lectures, Notes, DPPs & Batches</p>
 
           <div class="search-row">
             <input type="text" id="searchInput" placeholder="Search Your Batch..." autocomplete="off" />
@@ -1115,7 +1039,7 @@
         </section>
       </div>
 
-      <!-- Batch Content Section (Opens on Study click) -->
+      <!-- Batch Content Section -->
       <div id="batchContentSection" class="hidden">
         <section class="glass-panel">
           <div class="content-top">
@@ -1138,6 +1062,17 @@
     </main>
   </section>
 
+  <!-- Media Modal (Video Player + PDF See/Download) -->
+  <div class="media-modal-backdrop hidden" id="mediaModalBackdrop">
+    <div class="media-modal">
+      <div class="media-modal-head">
+        <h3 id="mediaModalTitle" style="font-size:1.05rem;">Loading...</h3>
+        <button class="media-close" id="mediaModalClose" type="button">✕</button>
+      </div>
+      <div id="mediaModalBody"></div>
+    </div>
+  </div>
+
   <script>
     const API_BASE = 'https://learnix-with-sk-backend.onrender.com';
     const STORAGE_KEY = 'lernix_enrolled_batches_v1';
@@ -1156,6 +1091,7 @@
     let activeCourseId = null;
     let folderStack = ['0'];
     let toastTimer = null;
+    let hlsInstance = null;
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -1193,12 +1129,7 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    const openNextTopperBtn = document.getElementById('openNextTopperBtn');
-    openNextTopperBtn.addEventListener('click', openNextTopper);
-    openNextTopperBtn.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') openNextTopper();
-    });
-
+    document.getElementById('openNextTopperBtn').addEventListener('click', openNextTopper);
     document.getElementById('headerBrandHome').addEventListener('click', openHome);
     document.getElementById('headerHomeBtn').addEventListener('click', openHome);
     document.getElementById('drawerHomeBtn').addEventListener('click', openHome);
@@ -1432,18 +1363,31 @@
           box.innerHTML = '<div class="page-subtitle">No items found in this folder.</div>';
           return;
         }
+
         box.innerHTML = items.map(item => {
           const title = escapeHtml(item.title || item.data?.title || 'Untitled');
-          const type = escapeHtml(item.type || 'item');
-          const isFolder = item.type === 'folder';
-          const nextFolder = escapeHtml(item.entity_id || item.data?.id || item.id || '');
+          const rawType = String(item.type || item.data?.file_type || 'item');
+          const typeLower = rawType.toLowerCase();
+          const isFolder = typeLower === 'folder';
+          const entityId = escapeHtml(item.entity_id || item.data?.id || item.id || '');
+          const vdcId = escapeHtml(item.data?.vdc_id || item.vdc_id || '');
+
+          let actionBtn = '';
+          if (isFolder && entityId) {
+            actionBtn = `<button class="open-btn open-folder-btn" data-folder="${entityId}" type="button">Open</button>`;
+          } else if (vdcId) {
+            actionBtn = `<button class="open-btn open-video-btn" data-vdcid="${vdcId}" data-title="${title}" type="button">Watch</button>`;
+          } else if (entityId) {
+            actionBtn = `<button class="blue-btn open-item-btn" data-content-id="${entityId}" data-title="${title}" type="button">Open</button>`;
+          }
+
           return `
             <div class="item-row">
               <div>
                 <div><strong>${title}</strong></div>
-                <span class="badge">${type}</span>
+                <span class="badge">${escapeHtml(rawType)}</span>
               </div>
-              ${isFolder && nextFolder ? `<button class="open-btn open-folder-btn" data-folder="${nextFolder}" type="button">Open</button>` : ''}
+              ${actionBtn}
             </div>
           `;
         }).join('');
@@ -1452,9 +1396,93 @@
       }
     }
 
+    function openMediaModal(title, htmlContent) {
+      document.getElementById('mediaModalTitle').textContent = title;
+      document.getElementById('mediaModalBody').innerHTML = htmlContent;
+      document.getElementById('mediaModalBackdrop').classList.remove('hidden');
+    }
+
+    function closeMediaModal() {
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+      document.getElementById('mediaModalBody').innerHTML = '';
+      document.getElementById('mediaModalBackdrop').classList.add('hidden');
+    }
+
+    document.getElementById('mediaModalClose').addEventListener('click', closeMediaModal);
+    document.getElementById('mediaModalBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'mediaModalBackdrop') closeMediaModal();
+    });
+
+    async function playStreamByVdcid(vdcid, title) {
+      openMediaModal(title, '<p style="color:#d1d5db;">Loading video stream...</p>');
+      try {
+        const res = await fetch(`${API_BASE}/api/get-url?vdcid=${encodeURIComponent(vdcid)}`);
+        const json = await res.json();
+        const url = json.stream_url || '';
+        if (!json.ok || !url) throw new Error(json.error || 'Stream URL not found');
+
+        document.getElementById('mediaModalBody').innerHTML = `<video id="hlsPlayer" controls autoplay playsinline></video>`;
+        const video = document.getElementById('hlsPlayer');
+        if (window.Hls && Hls.isSupported() && url.includes('.m3u8')) {
+          hlsInstance = new Hls();
+          hlsInstance.loadSource(url);
+          hlsInstance.attachMedia(video);
+        } else {
+          video.src = url;
+        }
+      } catch (err) {
+        document.getElementById('mediaModalBody').innerHTML = `<p style="color:#fca5a5;">Error: ${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    async function openContentItem(contentId, title) {
+      openMediaModal(title, '<p style="color:#d1d5db;">Fetching PDF / Lecture details...</p>');
+      try {
+        const res = await fetch(`${API_BASE}/api/content-details?content_id=${encodeURIComponent(contentId)}&course_id=${encodeURIComponent(activeCourseId)}`);
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || 'Failed to fetch item');
+
+        if (json.vdc_id) {
+          return playStreamByVdcid(json.vdc_id, json.title || title);
+        }
+
+        const fileUrl = json.file_url || '';
+        if (!fileUrl) throw new Error('No file URL returned');
+
+        const safeUrl = escapeHtml(fileUrl);
+        document.getElementById('mediaModalBody').innerHTML = `
+          <div class="pdf-card">
+            <h4 style="font-size:1.1rem;margin-bottom:8px;">${escapeHtml(json.title || title)}</h4>
+            <p style="font-size:0.82rem;color:#9ca3af;word-break:break-all;">${safeUrl.split('/').pop()}</p>
+            <div class="pdf-actions">
+              <a class="blue-btn" href="${safeUrl}" target="_blank" rel="noopener noreferrer">👁 See PDF</a>
+              <a class="open-btn" href="${safeUrl}" download target="_blank" rel="noopener noreferrer">⬇ Download</a>
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        document.getElementById('mediaModalBody').innerHTML = `<p style="color:#fca5a5;">Error: ${escapeHtml(err.message)}</p>`;
+      }
+    }
+
     document.getElementById('contentBox').addEventListener('click', (e) => {
-      const btn = e.target.closest('.open-folder-btn');
-      if (btn) loadFolder(btn.dataset.folder, true);
+      const folderBtn = e.target.closest('.open-folder-btn');
+      if (folderBtn) {
+        loadFolder(folderBtn.dataset.folder, true);
+        return;
+      }
+      const videoBtn = e.target.closest('.open-video-btn');
+      if (videoBtn) {
+        playStreamByVdcid(videoBtn.dataset.vdcid, videoBtn.dataset.title);
+        return;
+      }
+      const itemBtn = e.target.closest('.open-item-btn');
+      if (itemBtn) {
+        openContentItem(itemBtn.dataset.contentId, itemBtn.dataset.title);
+      }
     });
 
     document.getElementById('folderBackBtn').addEventListener('click', () => {
