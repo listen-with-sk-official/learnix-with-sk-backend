@@ -1,322 +1,1393 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Learnix Batches</title>
+  <title>LERNIX WITH SK | Next Topper Batches</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    * { box-sizing: border-box; }
-    body {
-      font-family: system-ui, -apple-system, Arial, sans-serif;
-      background: #0b1120;
-      color: #f8fafc;
+    *, *::before, *::after {
       margin: 0;
-      padding: 16px;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
     }
-    .container { max-width: 1100px; margin: 0 auto; }
-    .top-bar {
+
+    :root {
+      --glass-white: rgba(255, 255, 255, 0.93);
+      --glass-white-strong: rgba(255, 255, 255, 0.98);
+      --glass-border: rgba(255, 255, 255, 0.96);
+      --glass-green-border: rgba(34, 197, 94, 0.22);
+
+      --text-primary: #14261c;
+      --text-secondary: #4b6355;
+      --text-tertiary: #738a7c;
+
+      --green-50: #f0fdf4;
+      --green-100: #dcfce7;
+      --green-500: #22c55e;
+      --green-600: #16a34a;
+      --green-700: #15803d;
+
+      --red-soft: rgba(254, 226, 226, 0.92);
+      --red-text: #dc2626;
+
+      --shadow-glass: 0 6px 20px rgba(22, 163, 74, 0.06), 0 1px 4px rgba(15, 23, 42, 0.04);
+      --shadow-glass-hover: 0 12px 28px rgba(22, 163, 74, 0.12), 0 3px 10px rgba(15, 23, 42, 0.05);
+      --shadow-drawer: 8px 0 32px rgba(15, 40, 24, 0.14);
+      --ease-smooth: cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+      background-color: #f7fcf9;
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding-bottom: 84px;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      position: relative;
+    }
+
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+      background: linear-gradient(145deg, #ffffff 0%, #fafdfb 55%, #f3faf5 100%);
+    }
+
+    .ambient-orb {
+      position: absolute;
+      border-radius: 50%;
+      opacity: 0.42;
+      pointer-events: none;
+    }
+
+    .orb-1 {
+      width: 520px;
+      height: 520px;
+      background: radial-gradient(circle, rgba(220, 252, 231, 0.9) 0%, rgba(220, 252, 231, 0) 70%);
+      top: -180px;
+      left: -140px;
+    }
+
+    .orb-2 {
+      width: 480px;
+      height: 480px;
+      background: radial-gradient(circle, rgba(252, 231, 243, 0.85) 0%, rgba(252, 231, 243, 0) 70%);
+      top: 28%;
+      right: -160px;
+    }
+
+    .orb-3 {
+      width: 540px;
+      height: 540px;
+      background: radial-gradient(circle, rgba(220, 252, 231, 0.8) 0%, rgba(220, 252, 231, 0) 70%);
+      bottom: -200px;
+      left: 16%;
+      opacity: 0.34;
+    }
+
+    #leavesCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .toast-container {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translate3d(-50%, -140%, 0);
+      width: calc(100% - 28px);
+      max-width: 440px;
+      z-index: 1100;
+      transition: transform 0.32s var(--ease-smooth), opacity 0.22s ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .toast-container.show {
+      transform: translate3d(-50%, 0, 0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .toast {
+      background: rgba(240, 253, 244, 0.97);
+      color: var(--green-700);
+      border: 1px solid rgba(34, 197, 94, 0.32);
+      padding: 13px 16px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 12px 28px rgba(22, 163, 74, 0.16);
+    }
+
+    .toast.unenroll-toast {
+      background: rgba(255, 251, 235, 0.97);
+      border-color: rgba(245, 158, 11, 0.32);
+      color: #92400e;
+    }
+
+    .toast-icon {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--green-600);
+    }
+
+    .toast.unenroll-toast .toast-icon { color: #d97706; }
+
+    .toast-text {
+      flex: 1;
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .toast-close {
+      background: rgba(22, 163, 74, 0.10);
+      border: none;
+      color: inherit;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px) saturate(150%);
+      -webkit-backdrop-filter: blur(12px) saturate(150%);
+      border-bottom: 1px solid var(--glass-green-border);
+      box-shadow: 0 4px 20px rgba(22, 163, 74, 0.05);
+      padding: 12px 20px;
+    }
+
+    .nav-container {
+      max-width: 1200px;
+      margin: 0 auto;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .menu-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-green-border);
+      background: var(--glass-white-strong);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(22, 163, 74, 0.06);
+      transition: transform 0.15s var(--ease-smooth), background-color 0.16s ease;
+    }
+
+    .menu-btn:hover { background: var(--green-50); }
+    .menu-btn:active { transform: scale(0.94); }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+
+    .brand-logo-wrap {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid var(--glass-green-border);
+      box-shadow: 0 2px 10px rgba(22, 163, 74, 0.12);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      padding: 4px;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .brand-name {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.025em;
+    }
+
+    .brand-name span { color: var(--green-600); }
+
+    .brand-tag {
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-pill-btn {
+      border: 1px solid var(--glass-green-border);
+      background: rgba(240, 253, 244, 0.94);
+      color: var(--green-700);
+      padding: 8px 13px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: background-color 0.16s ease, transform 0.16s var(--ease-smooth);
+    }
+
+    .nav-pill-btn:hover {
+      background: var(--green-100);
+      transform: translateY(-1px);
+    }
+
+    .nav-pill-count {
+      background: var(--green-600);
+      color: #ffffff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 36, 23, 0.35);
+      z-index: 900;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: min(300px, 84vw);
+      background: rgba(255, 255, 255, 0.97);
+      border-right: 1px solid var(--glass-green-border);
+      box-shadow: var(--shadow-drawer);
+      z-index: 950;
+      transform: translate3d(-102%, 0, 0);
+      transition: transform 0.28s var(--ease-smooth);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 16px;
+    }
+
+    .drawer.open { transform: translate3d(0, 0, 0); }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 16px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--glass-green-border);
+    }
+
+    .drawer-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .drawer-brand-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .drawer-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid var(--glass-green-border);
+      background: #ffffff;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .drawer-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .drawer-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 0.92rem;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+    }
+
+    .drawer-link:hover {
+      background: rgba(240, 253, 244, 0.9);
+      color: var(--green-700);
+    }
+
+    .drawer-link.active {
+      background: linear-gradient(135deg, #dcfce7, #f0fdf4);
+      border-color: rgba(34, 197, 94, 0.30);
+      color: var(--green-700);
+      font-weight: 600;
+    }
+
+    .drawer-badge {
+      margin-left: auto;
+      background: var(--green-600);
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .drawer-footer {
+      padding-top: 14px;
+      border-top: 1px solid var(--glass-green-border);
+      font-size: 0.76rem;
+      color: var(--text-tertiary);
+      text-align: center;
+    }
+
+    main {
+      position: relative;
+      z-index: 2;
+      max-width: 1180px;
+      margin: 22px auto 0;
+      padding: 0 18px;
+    }
+
+    .glass-panel {
+      background: var(--glass-white);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-glass);
+      border-radius: 24px;
+      padding: 22px;
+      margin-bottom: 24px;
+    }
+
+    .hero-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       flex-wrap: wrap;
       margin-bottom: 16px;
     }
-    h2 { margin: 0; font-size: 22px; }
-    .search-input {
-      width: 100%;
-      max-width: 320px;
-      padding: 9px 12px;
-      border-radius: 8px;
-      border: 1px solid #334155;
-      background: #1e293b;
-      color: #f8fafc;
-      font-size: 14px;
-      outline: none;
+
+    .page-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
     }
-    .search-input:focus { border-color: #3b82f6; }
+
+    .page-subtitle {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid var(--glass-green-border);
+      border-radius: 16px;
+      padding: 6px 6px 6px 14px;
+      box-shadow: 0 4px 14px rgba(22, 163, 74, 0.05);
+    }
+
+    .search-row:focus-within {
+      border-color: var(--green-500);
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.14);
+    }
+
+    .search-icon { color: var(--text-tertiary); flex-shrink: 0; }
+
+    .search-row input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 0.92rem;
+      font-family: inherit;
+      outline: none;
+      padding: 8px 4px;
+    }
+
+    .clear-search {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(115, 138, 124, 0.25);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .search-submit-btn {
+      border: none;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #ffffff;
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(22, 163, 74, 0.25);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .tabs-bar,
+    .filter-bar {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--glass-green-border);
+      border-radius: 14px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .tab-btn,
+    .filter-pill {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active,
+    .filter-pill.active {
+      background: #ffffff;
+      color: var(--green-700);
+      box-shadow: 0 2px 8px rgba(22, 163, 74, 0.12);
+    }
+
+    .tab-count {
+      font-size: 0.73rem;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--green-100);
+      color: var(--green-700);
+    }
+
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 20px;
     }
+
     .card {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 12px;
-      cursor: pointer;
-      transition: transform 0.15s ease, border-color 0.15s ease;
+      background: var(--glass-white);
+      border: 1px solid var(--glass-green-border);
+      border-radius: 22px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-glass);
+      transition: transform 0.2s var(--ease-smooth), box-shadow 0.2s var(--ease-smooth), border-color 0.16s ease;
     }
-    .card:hover { transform: translateY(-2px); border-color: #3b82f6; }
-    .card img {
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-glass-hover);
+      border-color: rgba(34, 197, 94, 0.36);
+    }
+
+    .card-top-header {
+      padding: 16px 18px 10px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 1.03rem;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--text-primary);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .top-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .new-badge,
+    .trending-badge,
+    .enrolled-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .new-badge { background: #fef08a; color: #854d0e; }
+    .trending-badge { background: #ffedd5; color: #c2410c; }
+    .enrolled-badge { background: var(--green-100); color: var(--green-700); }
+
+    .thumb-wrap {
+      position: relative;
+      margin: 0 16px;
+      aspect-ratio: 16 / 9;
+      border-radius: 15px;
+      background: linear-gradient(145deg, #f0fdf4, #dcfce7);
+      border: 1px solid var(--glass-green-border);
+      overflow: hidden;
+    }
+
+    .thumb-wrap img {
+      position: relative;
+      z-index: 1;
       width: 100%;
-      height: 132px;
+      height: 100%;
       object-fit: cover;
-      border-radius: 8px;
-      background: #0f172a;
       display: block;
     }
-    .card h3 { font-size: 15px; margin: 10px 0 4px; line-height: 1.35; }
-    .panel {
-      margin-top: 22px;
-      background: #1e293b;
-      border: 1px solid #334155;
+
+    .lang-badge {
+      position: absolute;
+      z-index: 2;
+      bottom: 9px;
+      left: 9px;
+      background: rgba(22, 163, 74, 0.94);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .card-body {
+      padding: 14px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 11px;
+    }
+
+    .meta-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .meta-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .meta-item svg { flex-shrink: 0; color: var(--green-600); }
+
+    .price-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px solid var(--glass-green-border);
+      margin-top: auto;
+    }
+
+    .price-free {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--green-700);
+    }
+
+    .free-pill {
+      background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+      color: var(--green-700);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 13px;
+      border: 1px solid transparent;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+
+    .btn-study {
+      background: #ffffff;
+      border-color: var(--glass-green-border);
+      color: var(--text-primary);
+    }
+
+    .btn-study:hover {
+      background: var(--green-50);
+      color: var(--green-700);
+    }
+
+    .btn-enroll {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.22);
+    }
+
+    .btn-unenroll {
+      background: var(--red-soft);
+      border-color: rgba(220, 38, 38, 0.22);
+      color: var(--red-text);
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      background: var(--glass-white);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-glass);
+      padding: 48px 22px;
+      border-radius: 22px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .explore-btn {
+      margin-top: 6px;
+      padding: 10px 20px;
       border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #ffffff;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .skeleton-card {
+      background: var(--glass-white);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
       padding: 16px;
     }
-    .panel-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+
+    .sk-shimmer {
+      background: linear-gradient(90deg, #ecfdf5 25%, #ffffff 50%, #ecfdf5 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s infinite linear;
+      border-radius: 12px;
     }
-    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
-    .item {
-      padding: 10px 12px;
-      border-bottom: 1px solid #334155;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
+
+    .sk-thumb { width: 100%; aspect-ratio: 16 / 9; }
+    .sk-line { height: 14px; margin-top: 12px; }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
     }
-    .item:last-child { border-bottom: none; }
-    button {
-      background: #2563eb;
-      color: #fff;
-      border: none;
-      padding: 7px 13px;
-      border-radius: 7px;
-      cursor: pointer;
-      font-size: 13px;
-    }
-    button:hover { background: #1d4ed8; }
-    button.secondary { background: #334155; }
-    button.secondary:hover { background: #475569; }
-    .muted { color: #94a3b8; font-size: 13px; }
-    .err { color: #fca5a5; font-size: 13px; }
-    .badge {
-      display: inline-block;
-      margin-top: 4px;
-      font-size: 11px;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: #0f172a;
-      color: #93c5fd;
-      border: 1px solid #1e3a8a;
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 640px) {
+      header { padding: 10px 14px; }
+      main { padding: 0 12px; margin-top: 14px; }
+      .glass-panel { padding: 16px; border-radius: 20px; }
+      .grid { grid-template-columns: 1fr; gap: 16px; }
+      .tabs-bar, .filter-bar { width: 100%; }
+      .tab-btn, .filter-pill { flex: 1; padding: 8px 6px; font-size: 0.78rem; }
+      .nav-pill-text { display: none; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="top-bar">
-      <h2>Batches</h2>
-      <input id="search-input" class="search-input" type="text" placeholder="Search batch by name..." />
-    </div>
 
-    <div id="batches" class="grid">Loading batches...</div>
+  <!-- Custom SVG Logo Symbol Reuse -->
+  <svg width="0" height="0" style="position:absolute;visibility:hidden;" aria-hidden="true">
+    <defs>
+      <symbol id="lernixSvgLogo" viewBox="0 0 64 64">
+        <rect x="3" y="3" width="58" height="58" rx="16" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+        <path d="M12 27L32 17L52 27L32 37L12 27Z" fill="#16a34a"/>
+        <path d="M20 31V41C20 45.5 25.4 49 32 49C38.6 49 44 45.5 44 41V31L32 37L20 31Z" fill="#15803d"/>
+        <path d="M52 27V40" stroke="#16a34a" stroke-width="2.8" stroke-linecap="round"/>
+        <circle cx="52" cy="42.5" r="3" fill="#22c55e"/>
+      </symbol>
+    </defs>
+  </svg>
 
-    <div id="details-panel" class="panel" style="display:none;">
-      <div class="panel-head">
-        <h3 id="selected-title" style="margin:0;">Course Details</h3>
-        <div class="btn-row">
-          <button id="back-folder-btn" class="secondary" style="display:none;">Back</button>
-          <button id="root-folder-btn" class="secondary" style="display:none;">Root</button>
-        </div>
-      </div>
-      <p id="selected-meta" class="muted"></p>
-      <h4 style="margin:14px 0 6px;">Content / Folders</h4>
-      <div id="content-list">Select a batch...</div>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+  </div>
+  <canvas id="leavesCanvas" aria-hidden="true"></canvas>
+
+  <!-- Toast Notification -->
+  <div class="toast-container" id="toastContainer">
+    <div class="toast" id="toastBox">
+      <div class="toast-icon" id="toastIcon"></div>
+      <div class="toast-text" id="toastText"></div>
+      <button class="toast-close" id="toastClose" aria-label="Close" type="button">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
     </div>
   </div>
 
+  <!-- Slide-over Sidebar Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="sideDrawer" aria-label="Main Menu">
+    <div class="drawer-header">
+      <div class="drawer-brand">
+        <div class="brand-logo-wrap">
+          <svg width="28" height="28"><use href="#lernixSvgLogo"></use></svg>
+        </div>
+        <div class="drawer-brand-title">LERNIX WITH SK</div>
+      </div>
+      <button class="drawer-close" id="drawerCloseBtn" aria-label="Close menu" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <nav class="drawer-nav">
+      <a class="drawer-link" href="index.html">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        Home Hub
+      </a>
+
+      <button class="drawer-link active" id="drawerBatchesBtn" data-nav="all" type="button">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="12" y1="16" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/></svg>
+        Next Topper Batches
+      </button>
+
+      <button class="drawer-link" id="drawerMyBatchesBtn" data-nav="my" type="button">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        My Batches
+        <span class="drawer-badge" id="drawerMyCount">0</span>
+      </button>
+    </nav>
+
+    <div class="drawer-footer">
+      LERNIX WITH SK &bull; Next Topper
+    </div>
+  </aside>
+
+  <!-- Top Navbar -->
+  <header>
+    <div class="nav-container">
+      <div class="nav-left">
+        <button class="menu-btn" id="menuToggleBtn" aria-label="Open menu" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
+
+        <a href="index.html" class="brand">
+          <div class="brand-logo-wrap">
+            <svg width="30" height="30" aria-label="LERNIX WITH SK Logo"><use href="#lernixSvgLogo"></use></svg>
+          </div>
+          <div class="brand-text">
+            <div class="brand-name">LERNIX <span>WITH SK</span></div>
+            <div class="brand-tag">Next Topper Batches</div>
+          </div>
+        </a>
+      </div>
+
+      <div class="nav-right">
+        <a class="nav-pill-btn" href="index.html">
+          <span class="nav-pill-text">Home</span>
+        </a>
+        <button class="nav-pill-btn" id="headerMyBatchesBtn" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+          <span class="nav-pill-text">My Batches</span>
+          <span class="nav-pill-count" id="headerMyCount">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="glass-panel">
+      <div class="hero-header">
+        <div>
+          <h1 class="page-title" id="mainHeading">Next Topper Batches</h1>
+          <p class="page-subtitle">Powered by LERNIX WITH SK • Live synced from backend</p>
+        </div>
+      </div>
+
+      <div class="search-row">
+        <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="text" id="searchInput" placeholder="Search Next Topper Batch..." autocomplete="off" />
+        <button class="clear-search hidden" id="clearSearchBtn" aria-label="Clear search" type="button">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+        <button class="search-submit-btn" id="searchBtn" type="button">Search</button>
+      </div>
+    </section>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="tabs-bar">
+        <button class="tab-btn active" id="tabAll" type="button">
+          All Batches
+          <span class="tab-count" id="allCount">0</span>
+        </button>
+        <button class="tab-btn" id="tabMy" type="button">
+          My Batches
+          <span class="tab-count" id="myCount">0</span>
+        </button>
+      </div>
+
+      <div class="filter-bar" id="sessionFilterBar" role="group" aria-label="Filter Batches">
+        <button class="filter-pill active" data-filter="all" type="button">All</button>
+        <button class="filter-pill" data-filter="latest" type="button">Latest (26–27)</button>
+        <button class="filter-pill" data-filter="old" type="button">Old (25–26)</button>
+      </div>
+    </div>
+
+    <!-- All Batches Grid -->
+    <section id="allSection">
+      <div class="grid" id="allGrid">
+        <div class="skeleton-card"><div class="sk-shimmer sk-thumb"></div><div class="sk-shimmer sk-line" style="width:72%;"></div><div class="sk-shimmer sk-line" style="width:48%;"></div></div>
+        <div class="skeleton-card"><div class="sk-shimmer sk-thumb"></div><div class="sk-shimmer sk-line" style="width:68%;"></div><div class="sk-shimmer sk-line" style="width:52%;"></div></div>
+        <div class="skeleton-card"><div class="sk-shimmer sk-thumb"></div><div class="sk-shimmer sk-line" style="width:75%;"></div><div class="sk-shimmer sk-line" style="width:45%;"></div></div>
+      </div>
+    </section>
+
+    <!-- My Batches Grid -->
+    <section id="mySection" class="hidden">
+      <div class="grid" id="myGrid"></div>
+    </section>
+  </main>
+
   <script>
-    const API_BASE = "https://learnix-with-sk-backend.onrender.com";
+    const BACKEND_BATCHES_URL = 'https://learnix-with-sk-backend.onrender.com/api/batches';
+    const STORAGE_KEY = 'lernix_enrolled_batches_v1';
+    const TRENDING_IDS = new Set([265, 264, 249, 248, 247, 246, 245, 244, 238, 237, 236, 229, 228, 193, 192, 191]);
+
+    function loadEnrolledSet() {
+      try {
+        return new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]').map(Number));
+      } catch {
+        return new Set();
+      }
+    }
+
+    function saveEnrolledSet(set) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...set])); } catch {}
+    }
+
     let allBatches = [];
-    let activeCourseId = null;
-    let folderStack = ["0"];
+    let enrolledSet = loadEnrolledSet();
+    let activeTab = 'all';
+    let sessionFilter = 'all';
+    let toastTimer = null;
+    let searchTimer = null;
+    let lastFiltered = [];
+
+    const tabAll = document.getElementById('tabAll');
+    const tabMy = document.getElementById('tabMy');
+    const allSection = document.getElementById('allSection');
+    const mySection = document.getElementById('mySection');
+    const allGrid = document.getElementById('allGrid');
+    const myGrid = document.getElementById('myGrid');
+    const allCount = document.getElementById('allCount');
+    const myCount = document.getElementById('myCount');
+    const headerMyCount = document.getElementById('headerMyCount');
+    const drawerMyCount = document.getElementById('drawerMyCount');
+    const mainHeading = document.getElementById('mainHeading');
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const sessionFilterBar = document.getElementById('sessionFilterBar');
+    const toastContainer = document.getElementById('toastContainer');
+    const toastBox = document.getElementById('toastBox');
+    const toastIcon = document.getElementById('toastIcon');
+    const toastText = document.getElementById('toastText');
+    const toastClose = document.getElementById('toastClose');
+
+    const menuToggleBtn = document.getElementById('menuToggleBtn');
+    const sideDrawer = document.getElementById('sideDrawer');
+    const drawerBackdrop = document.getElementById('drawerBackdrop');
+    const drawerCloseBtn = document.getElementById('drawerCloseBtn');
+    const drawerBatchesBtn = document.getElementById('drawerBatchesBtn');
+    const drawerMyBatchesBtn = document.getElementById('drawerMyBatchesBtn');
+    const headerMyBatchesBtn = document.getElementById('headerMyBatchesBtn');
+
+    const CHECK_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/></svg>';
+    const INFO_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+    const TRENDING_ICON = '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67z"/></svg>';
+
+    function openDrawer() {
+      sideDrawer.classList.add('open');
+      drawerBackdrop.classList.add('open');
+    }
+
+    function closeDrawer() {
+      sideDrawer.classList.remove('open');
+      drawerBackdrop.classList.remove('open');
+    }
+
+    menuToggleBtn.addEventListener('click', openDrawer);
+    drawerCloseBtn.addEventListener('click', closeDrawer);
+    drawerBackdrop.addEventListener('click', closeDrawer);
+
+    sideDrawer.addEventListener('click', (e) => {
+      const navBtn = e.target.closest('[data-nav]');
+      if (!navBtn) return;
+      switchTab(navBtn.getAttribute('data-nav') === 'my' ? 'my' : 'all');
+      closeDrawer();
+    });
 
     function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
-    function renderBatches(list) {
-      const box = document.getElementById("batches");
-      if (!list.length) {
-        box.innerHTML = `<p class="muted">No matching batches found.</p>`;
-        return;
-      }
-
-      box.innerHTML = list.map(b => {
-        const safeTitle = escapeHtml(b.title || "Untitled Batch");
-        const safeThumb = escapeHtml(b.thumbnail || "");
-        return `
-          <div class="card" data-id="${escapeHtml(b.id)}" data-title="${safeTitle}">
-            <img src="${safeThumb}" alt="${safeTitle}" loading="lazy" />
-            <h3>${safeTitle}</h3>
-            <div class="muted">Batch ID: ${escapeHtml(b.id)}</div>
-          </div>
-        `;
-      }).join("");
+    function showToast(message, isEnroll) {
+      clearTimeout(toastTimer);
+      toastText.textContent = message;
+      toastIcon.innerHTML = isEnroll ? CHECK_ICON : INFO_ICON;
+      toastBox.classList.toggle('unenroll-toast', !isEnroll);
+      toastContainer.classList.add('show');
+      toastTimer = setTimeout(() => toastContainer.classList.remove('show'), 2800);
     }
 
-    document.getElementById("batches").addEventListener("click", (e) => {
-      const card = e.target.closest(".card");
-      if (!card) return;
-      openCourse(card.dataset.id, card.dataset.title);
+    toastClose.addEventListener('click', () => {
+      clearTimeout(toastTimer);
+      toastContainer.classList.remove('show');
     });
+
+    function switchTab(tab) {
+      activeTab = tab;
+      const showAll = tab === 'all';
+      tabAll.classList.toggle('active', showAll);
+      tabMy.classList.toggle('active', !showAll);
+      drawerBatchesBtn.classList.toggle('active', showAll);
+      drawerMyBatchesBtn.classList.toggle('active', !showAll);
+      mainHeading.textContent = showAll ? 'Next Topper Batches' : 'My Batches';
+      allSection.classList.toggle('hidden', !showAll);
+      mySection.classList.toggle('hidden', showAll);
+      renderActiveGrid();
+    }
+
+    function normalizeBatch(b) {
+      const id = Number(b.id);
+      const title = b.title || '';
+      const isOldSession = /2025\s*-\s*26|25\s*-\s*26/i.test(title);
+      const isTrending = TRENDING_IDS.has(id);
+      return {
+        ...b,
+        id,
+        isNew: !isOldSession,
+        isOldSession,
+        isTrending,
+        _lc: title.toLowerCase()
+      };
+    }
 
     async function loadBatches() {
-      const box = document.getElementById("batches");
       try {
-        const res = await fetch(`${API_BASE}/api/batches`);
+        const res = await fetch(BACKEND_BATCHES_URL);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = await res.json();
-        allBatches = Array.isArray(json.batches) ? json.batches : [];
-        renderBatches(allBatches);
-      } catch (e) {
-        box.innerHTML = `<p class="err">Could not load batches: ${escapeHtml(e.message)}</p>`;
-      }
-    }
-
-    document.getElementById("search-input").addEventListener("input", (e) => {
-      const q = e.target.value.trim().toLowerCase();
-      const filtered = q
-        ? allBatches.filter(b => String(b.title || "").toLowerCase().includes(q))
-        : allBatches;
-      renderBatches(filtered);
-    });
-
-    async function openCourse(courseId, fallbackTitle) {
-      activeCourseId = String(courseId);
-      folderStack = ["0"];
-
-      const panel = document.getElementById("details-panel");
-      panel.style.display = "block";
-      panel.scrollIntoView({ behavior: "smooth", block: "start" });
-
-      document.getElementById("selected-title").textContent = fallbackTitle || `Course ${activeCourseId}`;
-      document.getElementById("selected-meta").textContent = "Loading course details...";
-      document.getElementById("content-list").innerHTML = `<div class="muted">Loading content...</div>`;
-
-      try {
-        const dRes = await fetch(`${API_BASE}/api/course-details`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ course_id: activeCourseId, parent_id: "0" })
-        });
-        if (!dRes.ok) throw new Error(`HTTP ${dRes.status}`);
-        const dJson = await dRes.json();
-
-        if (dJson.warning) {
-          document.getElementById("selected-meta").innerHTML =
-            `Course ID: ${escapeHtml(activeCourseId)} • <span class="err">${escapeHtml(dJson.warning)}</span>`;
-        } else {
-          const sections = dJson.details?.data || [];
-          const overview = sections.find(s => s.type === "overview");
-          const detailsBlock = overview?.data?.find(d => d.layout_type === "details");
-          const info = detailsBlock?.layout_data?.[0] || {};
-
-          document.getElementById("selected-title").textContent = info.title || fallbackTitle || `Course ${activeCourseId}`;
-          document.getElementById("selected-meta").textContent =
-            `Course ID: ${activeCourseId}${info.mrp ? ` • MRP: ₹${info.mrp}` : ""}`;
-        }
+        const data = await res.json();
+        const rawList = Array.isArray(data.batches)
+          ? data.batches
+          : Array.isArray(data.new)
+            ? data.new
+            : [];
+        allBatches = rawList.map(normalizeBatch);
+        render();
       } catch (err) {
-        document.getElementById("selected-meta").innerHTML =
-          `Course ID: ${escapeHtml(activeCourseId)} • <span class="err">Details error: ${escapeHtml(err.message)}</span>`;
+        allGrid.innerHTML = `
+          <div class="empty-state">
+            <h3>Unable to Load Batches</h3>
+            <p>${escapeHtml(err.message)}</p>
+            <button class="explore-btn" id="retryLoadBtn" type="button">Try Again</button>
+          </div>
+        `;
       }
-
-      await loadFolderContent(activeCourseId, "0", false);
     }
 
-    async function loadFolderContent(courseId, folderId, pushToStack = true) {
-      const targetFolder = String(folderId || "0");
-      if (pushToStack && folderStack[folderStack.length - 1] !== targetFolder) {
-        folderStack.push(targetFolder);
+    function updateCounts() {
+      const enrolledFilteredCount = lastFiltered.filter(b => enrolledSet.has(b.id)).length;
+      const totalEnrolled = allBatches.filter(b => enrolledSet.has(b.id)).length;
+      allCount.textContent = lastFiltered.length;
+      myCount.textContent = enrolledFilteredCount;
+      headerMyCount.textContent = totalEnrolled;
+      drawerMyCount.textContent = totalEnrolled;
+    }
+
+    function toggleEnroll(id, btnEl) {
+      const numId = Number(id);
+      const batch = allBatches.find(b => b.id === numId);
+      const title = batch ? batch.title : 'Batch';
+      const nowEnrolled = !enrolledSet.has(numId);
+
+      if (nowEnrolled) {
+        enrolledSet.add(numId);
+        showToast(`Enrolled in "${title}"`, true);
+      } else {
+        enrolledSet.delete(numId);
+        showToast(`Unenrolled from "${title}"`, false);
       }
 
-      const backBtn = document.getElementById("back-folder-btn");
-      const rootBtn = document.getElementById("root-folder-btn");
-      const showNav = folderStack.length > 1;
-      backBtn.style.display = showNav ? "inline-block" : "none";
-      rootBtn.style.display = showNav ? "inline-block" : "none";
+      saveEnrolledSet(enrolledSet);
+      updateCounts();
 
-      const listEl = document.getElementById("content-list");
-      listEl.innerHTML = `<div class="muted">Loading items...</div>`;
+      if (activeTab === 'all' && btnEl) {
+        btnEl.className = `btn ${nowEnrolled ? 'btn-unenroll' : 'btn-enroll'}`;
+        btnEl.textContent = nowEnrolled ? 'Unenroll' : 'Enroll Now';
+      } else {
+        renderActiveGrid();
+      }
+    }
 
-      try {
-        const cRes = await fetch(`${API_BASE}/api/all-content`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            course_id: String(courseId),
-            folder_id: targetFolder,
-            page: "1",
-            limit: "100",
-            tab_id: "275",
-            tab_type: "content"
-          })
-        });
-        if (!cRes.ok) throw new Error(`HTTP ${cRes.status}`);
-        const cJson = await cRes.json();
+    function createCard(batch, isEnrolled) {
+      const lang = escapeHtml(batch.language || 'Hinglish');
+      const title = escapeHtml(batch.title || 'Batch');
+      const subtitle = escapeHtml(batch.subtitle || 'Complete Batch Lectures & Notes');
+      const id = batch.id;
 
-        if (cJson.warning) {
-          listEl.innerHTML = `<div class="err">Upstream warning: ${escapeHtml(cJson.warning)}</div>`;
-          return;
-        }
+      let badgeHtml = '';
+      if (batch.isTrending) {
+        badgeHtml += `<span class="trending-badge">${TRENDING_ICON} Trending</span>`;
+      } else if (batch.isNew) {
+        badgeHtml += '<span class="new-badge">New</span>';
+      }
+      if (isEnrolled) {
+        badgeHtml += '<span class="enrolled-badge">Enrolled</span>';
+      }
 
-        const items = cJson.content?.data || [];
-        if (!items.length) {
-          listEl.innerHTML = `<div class="muted">No items found in this folder.</div>`;
-          return;
-        }
+      return `
+        <div class="card">
+          <div class="card-top-header">
+            <div class="card-title">${title}</div>
+            <div class="top-badges">${badgeHtml}</div>
+          </div>
 
-        listEl.innerHTML = items.map(item => {
-          const title = escapeHtml(item.title || item.data?.title || "Untitled");
-          const type = escapeHtml(item.type || "item");
-          const isFolder = item.type === "folder";
-          const nextFolderId = escapeHtml(item.entity_id || item.data?.id || item.id || "");
+          <div class="thumb-wrap">
+            ${batch.thumbnail ? `<img src="${escapeHtml(batch.thumbnail)}" alt="${title}" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
+            <span class="lang-badge">${lang}</span>
+          </div>
 
-          return `
-            <div class="item">
-              <div>
-                <div><strong>${title}</strong></div>
-                <span class="badge">${type}</span>
+          <div class="card-body">
+            <div class="meta-list">
+              <div class="meta-item">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                </svg>
+                <span>${subtitle}</span>
               </div>
-              ${isFolder && nextFolderId
-                ? `<button class="open-folder-btn" data-folder="${nextFolderId}">Open</button>`
-                : ""}
+              <div class="meta-item">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+                <span>Full Access · Watch Anytime</span>
+              </div>
+            </div>
+
+            <div class="price-row">
+              <span class="price-free">₹ FREE</span>
+              <span class="free-pill">LERNIX WITH SK</span>
+            </div>
+
+            <div class="card-actions">
+              <a class="btn btn-study" href="content.html?course_id=${id}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                Study
+              </a>
+
+              <button class="btn ${isEnrolled ? 'btn-unenroll' : 'btn-enroll'}" data-enroll-id="${id}" type="button">
+                ${isEnrolled ? 'Unenroll' : 'Enroll Now'}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderActiveGrid() {
+      const rawQuery = searchInput.value.trim();
+
+      if (activeTab === 'all') {
+        if (lastFiltered.length > 0) {
+          allGrid.innerHTML = lastFiltered.map(b => createCard(b, enrolledSet.has(b.id))).join('');
+        } else {
+          allGrid.innerHTML = `
+            <div class="empty-state">
+              <h3>No Batches Found</h3>
+              <p>${rawQuery ? `No results matching "${escapeHtml(rawQuery)}".` : 'No batches available under this filter.'}</p>
             </div>
           `;
-        }).join("");
-      } catch (e) {
-        listEl.innerHTML = `<div class="err">Could not load content: ${escapeHtml(e.message)}</div>`;
+        }
+      } else {
+        const enrolledList = lastFiltered.filter(b => enrolledSet.has(b.id));
+        if (enrolledList.length > 0) {
+          myGrid.innerHTML = enrolledList.map(b => createCard(b, true)).join('');
+        } else {
+          myGrid.innerHTML = `
+            <div class="empty-state">
+              <h3>No Enrolled Batches</h3>
+              <p>Batches you enroll in will appear here for quick access.</p>
+              <button class="explore-btn" id="exploreBatchesBtn" type="button">Explore Batches</button>
+            </div>
+          `;
+        }
       }
     }
 
-    document.getElementById("content-list").addEventListener("click", (e) => {
-      const btn = e.target.closest(".open-folder-btn");
-      if (!btn) return;
-      loadFolderContent(activeCourseId, btn.dataset.folder, true);
+    function render() {
+      const rawQuery = searchInput.value.trim();
+      const query = rawQuery.toLowerCase();
+      clearSearchBtn.classList.toggle('hidden', rawQuery.length === 0);
+
+      lastFiltered = allBatches.filter(b => {
+        if (query && !b._lc.includes(query)) return false;
+        if (sessionFilter === 'latest' && b.isOldSession) return false;
+        if (sessionFilter === 'old' && !b.isOldSession) return false;
+        return true;
+      });
+
+      updateCounts();
+      renderActiveGrid();
+    }
+
+    sessionFilterBar.addEventListener('click', (e) => {
+      const pill = e.target.closest('[data-filter]');
+      if (!pill) return;
+      const nextFilter = pill.getAttribute('data-filter');
+      if (nextFilter === sessionFilter) return;
+      sessionFilter = nextFilter;
+      sessionFilterBar.querySelectorAll('.filter-pill').forEach(btn => {
+        btn.classList.toggle('active', btn === pill);
+      });
+      render();
     });
 
-    document.getElementById("back-folder-btn").addEventListener("click", () => {
-      if (folderStack.length > 1) {
-        folderStack.pop();
-        const prevFolder = folderStack[folderStack.length - 1];
-        loadFolderContent(activeCourseId, prevFolder, false);
+    document.addEventListener('click', (e) => {
+      const enrollBtn = e.target.closest('[data-enroll-id]');
+      if (enrollBtn) {
+        toggleEnroll(enrollBtn.getAttribute('data-enroll-id'), enrollBtn);
+        return;
+      }
+      if (e.target.closest('#exploreBatchesBtn')) {
+        switchTab('all');
+        return;
+      }
+      if (e.target.closest('#retryLoadBtn')) {
+        loadBatches();
       }
     });
 
-    document.getElementById("root-folder-btn").addEventListener("click", () => {
-      folderStack = ["0"];
-      loadFolderContent(activeCourseId, "0", false);
+    tabAll.addEventListener('click', () => switchTab('all'));
+    tabMy.addEventListener('click', () => switchTab('my'));
+    headerMyBatchesBtn.addEventListener('click', () => switchTab('my'));
+
+    searchInput.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(render, 120);
     });
+
+    searchBtn.addEventListener('click', () => {
+      clearTimeout(searchTimer);
+      render();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      clearTimeout(searchTimer);
+      searchInput.value = '';
+      searchInput.focus();
+      render();
+    });
+
+    // Falling Leaves Animation
+    (function initFallingLeaves() {
+      const canvas = document.getElementById('leavesCanvas');
+      if (!canvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const ctx = canvas.getContext('2d');
+      let width = 0, height = 0, rafId = null, lastFrame = 0;
+      const colors = ['#4ade80', '#86efac', '#22c55e', '#f472b6', '#f9a8d4', '#fbcfe8'];
+      const leafCount = 12;
+      const leaves = [];
+
+      function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      }
+
+      function createLeaf(randomY) {
+        return {
+          x: Math.random() * (width || window.innerWidth),
+          y: randomY ? Math.random() * (height || window.innerHeight) : -20,
+          size: 5 + Math.random() * 4.5,
+          speedY: 0.55 + Math.random() * 0.7,
+          swayAmp: 0.35 + Math.random() * 0.45,
+          swayFreq: 0.015 + Math.random() * 0.02,
+          phase: Math.random() * Math.PI * 2,
+          angle: Math.random() * Math.PI * 2,
+          spin: (Math.random() - 0.5) * 0.03,
+          opacity: 0.28 + Math.random() * 0.3,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        };
+      }
+
+      resize();
+      window.addEventListener('resize', resize, { passive: true });
+      for (let i = 0; i < leafCount; i++) leaves.push(createLeaf(true));
+
+      function drawLeaf(leaf) {
+        ctx.save();
+        ctx.translate(leaf.x, leaf.y);
+        ctx.rotate(leaf.angle);
+        ctx.globalAlpha = leaf.opacity;
+        ctx.fillStyle = leaf.color;
+        ctx.beginPath();
+        ctx.moveTo(0, -leaf.size);
+        ctx.quadraticCurveTo(leaf.size * 0.85, -leaf.size * 0.15, 0, leaf.size);
+        ctx.quadraticCurveTo(-leaf.size * 0.85, -leaf.size * 0.15, 0, -leaf.size);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function animate(now) {
+        rafId = requestAnimationFrame(animate);
+        if (now - lastFrame < 33) return;
+        lastFrame = now;
+        ctx.clearRect(0, 0, width, height);
+        for (let i = 0; i < leafCount; i++) {
+          const leaf = leaves[i];
+          leaf.y += leaf.speedY;
+          leaf.phase += leaf.swayFreq;
+          leaf.x += Math.sin(leaf.phase) * leaf.swayAmp;
+          leaf.angle += leaf.spin;
+          if (leaf.y > height + 20) leaves[i] = createLeaf(false);
+          drawLeaf(leaf);
+        }
+      }
+
+      rafId = requestAnimationFrame(animate);
+    })();
 
     loadBatches();
   </script>
