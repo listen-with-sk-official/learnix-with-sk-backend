@@ -3,8 +3,48 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="robots" content="index, follow" />
-  <title>LERNIX WITH SK</title>
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <meta name="description" content="LERNIX WITH SK by Suhail Khan — structured batches, HD video lectures, PDF notes, DPPs, and live classes for students to study smart and score high." />
+  <meta name="keywords" content="LERNIX WITH SK, Suhail Khan, Next Topper, study batches, HD video lectures, PDF notes, DPPs, live classes" />
+  <meta name="author" content="Suhail Khan" />
+  <meta name="application-name" content="LERNIX WITH SK" />
+  <meta name="theme-color" content="#05070b" />
+  <link rel="canonical" href="https://listen-with-sk-official.github.io/learnix-with-sk-backend/" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="LERNIX WITH SK" />
+  <meta property="og:title" content="LERNIX WITH SK — Study Smart • Score High" />
+  <meta property="og:description" content="Structured batches, HD video lectures, notes, DPPs, and live classes free for students by Suhail Khan." />
+  <meta property="og:url" content="https://listen-with-sk-official.github.io/learnix-with-sk-backend/" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="LERNIX WITH SK — Study Smart • Score High" />
+  <meta name="twitter:description" content="Structured batches, HD video lectures, notes, DPPs, and live classes free for students." />
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "name": "LERNIX WITH SK",
+          "url": "https://listen-with-sk-official.github.io/learnix-with-sk-backend/",
+          "description": "Online study platform providing structured batches, HD video lectures, PDF notes, DPPs, and live classes."
+        },
+        {
+          "@type": "EducationalOrganization",
+          "name": "LERNIX WITH SK",
+          "founder": {
+            "@type": "Person",
+            "name": "Suhail Khan"
+          },
+          "url": "https://listen-with-sk-official.github.io/learnix-with-sk-backend/"
+        }
+      ]
+    }
+  </script>
+
+  <title>LERNIX WITH SK — Study Smart • Score High</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -17,12 +57,14 @@
       -webkit-user-select: none;
       -moz-user-select: none;
       user-select: none;
+      -webkit-touch-callout: none;
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
     input, select, textarea {
       -webkit-user-select: text;
       user-select: text;
+      -webkit-touch-callout: default;
     }
 
     :root {
@@ -1642,7 +1684,6 @@
       background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4);
       padding: 11px 16px; border-radius: 8px; font-size: 13.5px; font-weight: 700; cursor: pointer;
     }
-    .dl-alt-row { display: flex; gap: 8px; padding-top: 8px; border-top: 1px solid var(--panel-border); }
     .dl-btn-sec {
       flex: 1; background: var(--panel-row-bg); border: 1px solid var(--panel-border); color: var(--text-soft);
       padding: 9px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; text-align: center; text-decoration: none;
@@ -1814,7 +1855,7 @@
   <!-- ================= 1. HOME VIEW ================= -->
   <section id="homeView">
     <div class="home-top-bar">
-      <a class="chill-zone-btn" href="https://share.google/CkAtVSBxJAsL2xAdF" target="_blank" rel="noopener noreferrer">
+      <a class="chill-zone-btn" id="chillZoneHomeBtn" href="https://share.google/CkAtVSBxJAsL2xAdF" data-chill-zone="1" rel="noopener noreferrer">
         <span class="chill-zone-icon" aria-hidden="true">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 18V5l12-2v13"/>
@@ -1932,7 +1973,7 @@
           My Batches
           <span class="drawer-badge" id="drawerMyCount">0</span>
         </button>
-        <a class="drawer-link" href="https://share.google/CkAtVSBxJAsL2xAdF" target="_blank" rel="noopener noreferrer">Chill Zone (Music)</a>
+        <a class="drawer-link" href="https://share.google/CkAtVSBxJAsL2xAdF" data-chill-zone="1" rel="noopener noreferrer">Chill Zone (Music)</a>
         <div class="drawer-dev-card">DEVELOPER:- SUHAIL KHAN</div>
       </nav>
     </aside>
@@ -2266,11 +2307,6 @@
             <button class="dl-btn-primary" id="startDlBtn" type="button">Start MP4 Download</button>
             <button class="dl-btn-cancel hidden" id="cancelDlBtn" type="button">Cancel</button>
           </div>
-
-          <div class="dl-alt-row">
-            <button class="dl-btn-sec" id="copyM3u8Btn" type="button">Copy Stream URL</button>
-            <a class="dl-btn-sec" id="open1dmBtn" href="#">Open in 1DM (Android)</a>
-          </div>
         </div>
       </div>
 
@@ -2301,9 +2337,15 @@
     (function () {
       'use strict';
 
+      /* ================= SECURITY GUARDS ================= */
       document.addEventListener('contextmenu', (e) => e.preventDefault());
-      document.addEventListener('copy', (e) => e.preventDefault());
-      document.addEventListener('cut', (e) => e.preventDefault());
+      document.addEventListener('copy', (e) => {
+        if (!e.target.closest('input, textarea')) e.preventDefault();
+      });
+      document.addEventListener('cut', (e) => {
+        if (!e.target.closest('input, textarea')) e.preventDefault();
+      });
+      document.addEventListener('dragstart', (e) => e.preventDefault());
       document.addEventListener('selectstart', (e) => {
         if (!e.target.closest('input, textarea, select')) e.preventDefault();
       });
@@ -2312,12 +2354,19 @@
         if (
           e.key === 'F12' ||
           (e.ctrlKey && e.shiftKey && ['i', 'j', 'c', 'k'].includes(k)) ||
+          (e.metaKey && e.altKey && ['i', 'j', 'c'].includes(k)) ||
           (e.ctrlKey && ['u', 's', 'c', 'p'].includes(k))
         ) {
           e.preventDefault();
           e.stopPropagation();
         }
       }, true);
+
+      try {
+        if (window.top !== window.self) {
+          window.top.location = window.self.location.href;
+        }
+      } catch {}
 
       const API_BASE = 'https://learnix-with-sk-backend.onrender.com';
       const _K = 'LX_SK_99482_SUHAIL_KHAN_2026_SECURE_KEY';
@@ -2445,6 +2494,37 @@
       let scannedTtFolderIds = new Set();
       let toastTimer = null;
 
+      /* ================= CHILL ZONE BACK NAVIGATION FIX ================= */
+      function navigateToChillZone(href) {
+        if (!href) return;
+        closeDrawer();
+        try {
+          const currentView = !batchesView.classList.contains('hidden') ? 'batches' : 'home';
+          history.replaceState({ lxReturnView: currentView }, '', window.location.href);
+          history.pushState({ lxChillZone: true }, '', window.location.href);
+        } catch {}
+        window.location.assign(href);
+      }
+
+      document.addEventListener('click', (e) => {
+        const cz = e.target.closest('[data-chill-zone]');
+        if (cz) {
+          e.preventDefault();
+          navigateToChillZone(cz.getAttribute('href'));
+        }
+      });
+
+      window.addEventListener('pageshow', () => {
+        if (history.state && history.state.lxReturnView === 'batches') {
+          homeView.classList.add('hidden');
+          batchesView.classList.remove('hidden');
+          if (!allBatches.length) loadBatches();
+        } else if (playerOverlay.classList.contains('hidden')) {
+          batchesView.classList.add('hidden');
+          homeView.classList.remove('hidden');
+        }
+      });
+
       function escapeHtml(str) {
         return String(str ?? '')
           .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -2485,6 +2565,7 @@
         closeDrawer();
         batchesView.classList.add('hidden');
         homeView.classList.remove('hidden');
+        try { history.replaceState({ lxReturnView: 'home' }, '', window.location.href); } catch {}
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
@@ -2494,6 +2575,7 @@
         batchesView.classList.remove('hidden');
         batchContentSection.classList.add('hidden');
         batchListSection.classList.remove('hidden');
+        try { history.replaceState({ lxReturnView: 'batches' }, '', window.location.href); } catch {}
         if (!allBatches.length) loadBatches();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -3303,8 +3385,6 @@
       const dlSizeText = document.getElementById('dlSizeText');
       const startDlBtn = document.getElementById('startDlBtn');
       const cancelDlBtn = document.getElementById('cancelDlBtn');
-      const copyM3u8Btn = document.getElementById('copyM3u8Btn');
-      const open1dmBtn = document.getElementById('open1dmBtn');
       const centerPlayBtn = document.getElementById('centerPlayBtn');
       const centerPlayIcon = document.getElementById('centerPlayIcon');
       const bottomPlayBtn = document.getElementById('bottomPlayBtn');
@@ -3744,14 +3824,6 @@
         });
       }
 
-      function update1dmLink() {
-        const targetUrl = (dlQualityWrap.classList.contains('hidden') ? activeMediaUrl : (dlQualitySelect.value || activeMediaUrl)) || activeMediaUrl;
-        if (!targetUrl) return;
-        const stripped = targetUrl.replace(/^https?:\/\//i, '');
-        const scheme = targetUrl.startsWith('http://') ? 'http' : 'https';
-        open1dmBtn.href = `intent://${stripped}#Intent;scheme=${scheme};package=idm.internet.download.manager;end`;
-      }
-
       async function openDownloadModal() {
         if (!activeMediaUrl) return;
         dlProgressBox.classList.add('hidden');
@@ -3761,7 +3833,7 @@
         dlQualitySelect.innerHTML = '';
 
         const hasOpfs = await checkOpfsSyncSupport();
-        dlModeBadge.textContent = hasOpfs ? 'Worker Disk Stream' : 'Browser Stream';
+        dlModeBadge.textContent = hasOpfs ? 'Protected Stream' : 'Browser Stream';
         dlVideoName.textContent = `File Name: ${cleanFileName(activeTitle, '.mp4')}`;
 
         if (isHlsUrl(activeMediaUrl) && hlsInstance && hlsInstance.levels && hlsInstance.levels.length > 0) {
@@ -3792,7 +3864,6 @@
           dlQualityWrap.classList.add('hidden');
         }
 
-        update1dmLink();
         downloadModal.classList.remove('hidden');
       }
 
@@ -4206,6 +4277,8 @@
         videoEl.setAttribute('playsinline', '');
         videoEl.setAttribute('preload', 'auto');
         videoEl.setAttribute('crossorigin', 'anonymous');
+        videoEl.setAttribute('controlsList', 'nodownload noplaybackrate');
+        videoEl.disablePictureInPicture = true;
         if (data?.thumbnail) videoEl.poster = data.thumbnail;
         videoWrapper.appendChild(videoEl);
 
@@ -4453,19 +4526,6 @@
       retryBtn.addEventListener('click', () => { if (lastPlayerLaunchArgs) launchCustomPlayer(lastPlayerLaunchArgs); });
 
       downloadOpenBtn.addEventListener('click', (e) => { e.stopPropagation(); openDownloadModal(); });
-      dlQualitySelect.addEventListener('change', update1dmLink);
-
-      copyM3u8Btn.addEventListener('click', async () => {
-        const targetUrl = (dlQualityWrap.classList.contains('hidden') ? activeMediaUrl : (dlQualitySelect.value || activeMediaUrl)) || activeMediaUrl;
-        if (!targetUrl) return;
-        try {
-          await navigator.clipboard.writeText(targetUrl);
-          copyM3u8Btn.textContent = 'Copied ✓';
-          setTimeout(() => { copyM3u8Btn.textContent = 'Copy Stream URL'; }, 1600);
-        } catch {
-          showToast('Copy unavailable');
-        }
-      });
 
       closeDlModalBtn.addEventListener('click', () => {
         if (activeDlWorker) activeDlWorker.postMessage({ type: 'abort' });
