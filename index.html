@@ -943,7 +943,7 @@
       const PW_ENROLL_KEY = 'learnix_pw_enrolled_v1';
       const PW_TODAY_HISTORY_KEY = 'lx_pw_today_history_v1';
       const PW_24H_MS = 24 * 60 * 60 * 1000;
-      const TRENDING_IDS = new Set([265, 264, 249, 248, 247, 246, 245, 244, 238, 237, 236, 229, 228, 193, 192, 191, 179]);
+      const TRENDING_IDS = new Set([265,264,249,248,247,246,245,244,238,237,236,229,228,193,192,191,179]);
       const CUSTOM_TIMETABLE_MAP = {};
       const STRICT_TT_REGEX = /(?:time[\s_-]*table|weekly[\s_-]*planner|planner|schedule|routine)/i;
       const EXCLUDE_TT_REGEX = /(?:doubt[\s_-]*form|1st[\s_-]*free|keychain|omr|solution|electric[\s_-]*charges|hindi|english|physics|chemistry|biology|maths|mathematics|social)/i;
@@ -1196,21 +1196,50 @@
 
       window.__playPwItem = async (item) => {
         lastPwItem = item;
-        if (item && item.type === 'QUIZ') { showToast(`${item.topic||'DPP Quiz'} • ${item.total_questions||0} Qs • ${item.duration_min||0} Min • ${item.total_marks||0} Marks`); return; }
-        if (item && item.type === 'NOTES' && item.pdfs && item.pdfs.length) return openPdfViewer(item.pdfs[0].url, item.topic || 'PW Notes');
+        if (item && item.type === 'QUIZ') {
+          showToast(`${item.topic || 'DPP Quiz'} • ${item.total_questions || 0} Qs • ${item.duration_min || 0} Min • ${item.total_marks || 0} Marks`);
+          return;
+        }
+        if (item && item.type === 'NOTES' && item.pdfs && item.pdfs.length) {
+          return openPdfViewer(item.pdfs[0].url, item.topic || 'PW Notes');
+        }
         recordPwTodayHistory(pwActiveBatchId, item || {});
-        const itemFallbacks = [item && item.fallback_url, item && item.player_url].filter(Boolean);
-        const rawUrl = (item && (item.video_url||item.stream_url)) || (item && item.url && !/\/watch\//i.test(item.url) ? item.url : '');
-        if (!rawUrl) return mountPwFallbackFrame((item && item.topic)||'PW Lecture', itemFallbacks, 'Stream temporarily unavailable.');
+
+        const directPlayable = [item && item.video_url, item && item.stream_url]
+          .filter((u) => u && !/\/watch\//i.test(u) && /(\.m3u8|\.mpd|\.mp4|play\.php)/i.test(u));
+        const itemFallbacks = [item && item.fallback_url, item && item.player_url, ...directPlayable].filter(Boolean);
+        const rawUrl =
+          (item && (item.video_url || item.stream_url)) ||
+          (item && item.url && !/\/watch\//i.test(item.url) ? item.url : '');
+
+        if (!rawUrl) {
+          return mountPwFallbackFrame((item && item.topic) || 'PW Lecture', itemFallbacks, 'Stream temporarily unavailable.');
+        }
+
         showToast('Resolving stream...');
         try {
           const resolved = await secureCall('pw_resolve_stream', { url: rawUrl });
           const fb = (resolved && resolved.fallback_players) || {};
           const samUrl = fb.samfygros && !/video_url=&/i.test(fb.samfygros) ? fb.samfygros : '';
-          window.__pwFallbackQueue = [...new Set([fb.rolex, fb.studyParcham, samUrl, fb.samfygros, resolved && resolved.fallback_url, ...itemFallbacks].filter(Boolean))];
-          if (resolved && resolved.ok && resolved.proxy_url) return launchCustomPlayer({ directUrl:`${API_BASE}${resolved.proxy_url}`, title:item.topic||'PW Lecture' });
-          mountPwFallbackFrame(item.topic||'PW Lecture', window.__pwFallbackQueue, (resolved && resolved.error)||'Stream temporarily unavailable.');
-        } catch (err) { mountPwFallbackFrame((item && item.topic)||'PW Lecture', itemFallbacks, (err && err.message)||'Stream temporarily unavailable.'); }
+          window.__pwFallbackQueue = [...new Set([
+            fb.rolex,
+            fb.studyParcham,
+            samUrl,
+            fb.samfygros,
+            resolved && resolved.fallback_url,
+            ...itemFallbacks
+          ].filter(Boolean))];
+
+          if (resolved && resolved.ok && resolved.proxy_url) {
+            return launchCustomPlayer({
+              directUrl: `${API_BASE}${resolved.proxy_url}`,
+              title: item.topic || 'PW Lecture'
+            });
+          }
+          mountPwFallbackFrame(item.topic || 'PW Lecture', window.__pwFallbackQueue, (resolved && resolved.error) || 'Stream temporarily unavailable.');
+        } catch (err) {
+          mountPwFallbackFrame((item && item.topic) || 'PW Lecture', itemFallbacks, (err && err.message) || 'Stream temporarily unavailable.');
+        }
       };
 
       const openNextTopperBtn = document.getElementById('openNextTopperBtn');
@@ -1288,13 +1317,6 @@
         updateCounts();
         if (activeTab === 'all' && btnEl) { btnEl.className = `btn ${nowEnrolled?'btn-unenroll':'btn-enroll'}`; btnEl.textContent = nowEnrolled?'Unenroll':'Enroll Now'; }
         else renderActiveGrid();
-      }
-
-      function formatBatchDate(rawVal) {
-        if (!rawVal) return '';
-        const str = String(rawVal).trim();
-        if (/^\d{10,13}$/.test(str)) { const ms = str.length===10?Number(str)*1000:Number(str); const d = new Date(ms); if (!isNaN(d.getTime())) return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}); }
-        return str;
       }
 
       function createCard(batch, isEnrolled) {
