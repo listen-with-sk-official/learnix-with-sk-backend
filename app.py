@@ -6,7 +6,7 @@ import os
 import re
 import secrets
 import time
-from urllib.parse import urljoin, urlparse
+from urllib.parse import quote, urljoin, urlparse
 from flask import Flask, Response, jsonify, request, stream_with_context
 from flask_cors import CORS
 import requests
@@ -240,11 +240,28 @@ def is_proxy_host_allowed(target_url):
 
 
 def build_proxy_url(target_url, referer=""):
-    from urllib.parse import quote
     q = f"url={quote(target_url, safe='')}"
     if referer:
         q += f"&referer={quote(referer, safe='')}"
     return f"/api/hls-segment?{q}"
+
+
+def handle_pw_batches(body):
+    page = str(body.get("page") or "1").strip()
+    limit = str(body.get("limit") or "24").strip()
+    exam = str(body.get("exam") or "").strip()
+    params = {"page": page, "limit": limit}
+    if exam:
+        params["exam"] = exam
+    data = pw_get_cached("/batches", params)
+    rows = data.get("data") if isinstance(data, dict) else []
+    return {
+        "ok": True,
+        "data": rows or [],
+        "exams": (data or {}).get("exams") or [],
+        "hasMore": bool((data or {}).get("hasMore", False)),
+        "page": int(page) if page.isdigit() else 1,
+    }
 
 
 def handle_pw_batch(body):
@@ -293,7 +310,10 @@ def handle_pw_contents(body):
     for row in rows or []:
         if not isinstance(row, dict):
             continue
-        item_type = str(row.get("type") or ("NOTES" if row.get("homeworkIds") and not row.get("isVideoLecture") else "VIDEO")).upper()
+        is_notes = str(row.get("type") or "").upper() == "NOTES" or bool(row.get("isDPPNotes")) or (
+            bool(row.get("homeworkIds")) and not bool(row.get("isVideoLecture"))
+        )
+        item_type = "NOTES" if is_notes else "VIDEO"
         pdfs = []
         for hw in row.get("homeworkIds") or []:
             for att in (hw or {}).get("attachmentIds") or []:
@@ -324,6 +344,7 @@ def handle_pw_resolve_stream(body):
     r = requests.get(f"{STUDYACE_BASE}/resolve-stream", params={"url": target_url}, headers=PW_HEADERS, timeout=16)
     r.raise_for_status()
     payload = r.json()
+
     manifest_url = payload.get("manifestUrl") or ""
     fallback_url = payload.get("fallbackManifestUrl") or ""
     extra_query = payload.get("extraQuery") or ""
@@ -332,14 +353,21 @@ def handle_pw_resolve_stream(body):
     chosen = manifest_url or fallback_url
     final_upstream = f"{chosen}{extra_query}" if chosen and extra_query and "?" not in chosen else chosen
     proxy_url = build_proxy_url(final_upstream, referer_hint) if final_upstream else ""
+
+    fallbacks = {
+        "studyParcham": payload.get("studyParchamPlayerUrl") or "",
+        "rolex": payload.get("rolexPlayerUrl") or "",
+        "samfygros": payload.get("samfygrosPlayerUrl") or "",
+    }
+    first_fallback = next((u for u in fallbacks.values() if u), "")
+
     return {
-        "ok": bool(payload.get("ok", True) and final_upstream),
+        "ok": bool(payload.get("ok") and proxy_url),
+        "error": payload.get("error") or "",
         "kind": payload.get("kind") or "hls",
-        "manifest_url": manifest_url,
-        "fallback_manifest_url": fallback_url,
-        "extra_query": extra_query,
-        "referer_hint": referer_hint,
         "proxy_url": proxy_url,
+        "fallback_players": fallbacks,
+        "fallback_url": first_fallback,
     }
 
 
@@ -522,6 +550,8 @@ def secure_gateway():
             res_obj = handle_content_details(params)
         elif action == "live":
             res_obj = handle_live(params)
+        elif action == "pw_batches":
+            res_obj = handle_pw_batches(params)
         elif action == "pw_batch":
             res_obj = handle_pw_batch(params)
         elif action == "pw_schedule":
@@ -568,10 +598,9 @@ def proxy_hls_segment():
                     lines.append(raw_line)
                     continue
                 if stripped.startswith("#"):
-                    if "URI=\"" in stripped:
+                    if 'URI="' in stripped:
                         def _rewrite_uri(match):
-                            uri_val = match.group(1)
-                            abs_uri = urljoin(target_url, uri_val)
+                            abs_uri = urljoin(target_url, match.group(1))
                             return f'URI="{build_proxy_url(abs_uri, referer)}"'
                         stripped = re.sub(r'URI="([^"]+)"', _rewrite_uri, stripped)
                     lines.append(stripped)
