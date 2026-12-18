@@ -108,7 +108,7 @@ def verify_session_token(full_token, origin):
     if not hmac.compare_digest(expected, sig):
         return False
     rec["uses"] += 1
-    return rec["uses"] <= 250
+    return rec["uses"] <= 400
 
 
 def verify_download_token(full_token):
@@ -311,27 +311,48 @@ def handle_pw_topics(body):
 def handle_pw_contents(body):
     batch_id = str(body.get("batch_id") or DEFAULT_PW_BATCH_ID).strip()
     subject_slug = str(body.get("subject_slug") or "").strip()
-    content_type = str(body.get("content_type") or "videos").strip()
+    req_type = str(body.get("content_type") or "videos").strip()
     tag = str(body.get("tag") or "").strip()
+
+    upstream_type = "videos" if req_type == "solutions" else req_type
     data = pw_get_cached(
         "/contents",
         {
             "batchId": batch_id,
             "subjectSlug": subject_slug,
             "all": "1",
-            "contentType": content_type,
+            "contentType": upstream_type,
             "tag": tag,
         },
     )
     rows = data.get("data") if isinstance(data, dict) else []
     normalized = []
+
     for row in rows or []:
         if not isinstance(row, dict):
             continue
+
+        if req_type == "exercises":
+            ex = row.get("exerciseDetails") or {}
+            normalized.append({
+                "id": row.get("_id") or "",
+                "type": "QUIZ",
+                "topic": ex.get("slug") or row.get("topic") or "DPP Quiz",
+                "teacher": row.get("teacherName") or "",
+                "thumbnail": row.get("teacherImage") or "",
+                "total_questions": ex.get("totalQuestions") or 0,
+                "duration_min": ex.get("maxDuration") or 0,
+                "total_marks": ex.get("totalMarks") or 0,
+                "video_url": "",
+                "pdfs": [],
+            })
+            continue
+
         is_notes = str(row.get("type") or "").upper() == "NOTES" or bool(row.get("isDPPNotes")) or (
             bool(row.get("homeworkIds")) and not bool(row.get("isVideoLecture"))
         )
         item_type = "NOTES" if is_notes else "VIDEO"
+
         pdfs = []
         for hw in row.get("homeworkIds") or []:
             for att in (hw or {}).get("attachmentIds") or []:
@@ -339,7 +360,14 @@ def handle_pw_contents(body):
                 key = str(att.get("key") or "").lstrip("/")
                 if base and key:
                     pdfs.append({"name": att.get("name") or hw.get("topic") or "Notes.pdf", "url": f"{base}/{key}"})
+
         vdetails = row.get("videoDetails") or {}
+        raw_url = vdetails.get("videoUrl") or row.get("url") or ""
+        safe_url = "" if "/watch/" in str(raw_url) else str(raw_url)
+
+        if req_type == "solutions" and not safe_url and not pdfs:
+            continue
+
         normalized.append({
             "id": row.get("_id") or "",
             "type": item_type,
@@ -348,20 +376,21 @@ def handle_pw_contents(body):
             "teacher": row.get("teacherName") or "",
             "thumbnail": vdetails.get("image") or row.get("teacherImage") or "",
             "duration": vdetails.get("duration") or "",
-            "video_url": vdetails.get("videoUrl") or row.get("url") or "",
+            "video_url": safe_url,
             "drm_protected": bool(vdetails.get("drmProtected", False)),
             "pdfs": pdfs,
         })
+
     return {"ok": True, "data": normalized, "raw_count": len(rows or [])}
 
 
 def handle_pw_resolve_stream(body):
     target_url = str(body.get("url") or "").strip()
-    if not target_url:
-        return {"ok": False, "error": "Missing url"}
+    if not target_url or "/watch/" in target_url:
+        return {"ok": False, "error": "Invalid stream url", "fallback_players": {}, "fallback_url": ""}
     r = requests.get(f"{STUDYACE_BASE}/resolve-stream", params={"url": target_url}, headers=PW_HEADERS, timeout=16)
     r.raise_for_status()
-    payload = r.json()
+    payload = r.json() or {}
 
     manifest_url = payload.get("manifestUrl") or ""
     fallback_url = payload.get("fallbackManifestUrl") or ""
@@ -370,11 +399,11 @@ def handle_pw_resolve_stream(body):
 
     chosen = manifest_url or fallback_url
     final_upstream = f"{chosen}{extra_query}" if chosen and extra_query and "?" not in chosen else chosen
-    proxy_url = build_proxy_url(final_upstream, referer_hint) if final_upstream else ""
+    proxy_url = build_proxy_url(final_upstream, referer_hint) if (final_upstream and is_proxy_host_allowed(final_upstream)) else ""
 
     fallbacks = {
-        "studyParcham": payload.get("studyParchamPlayerUrl") or "",
         "rolex": payload.get("rolexPlayerUrl") or "",
+        "studyParcham": payload.get("studyParchamPlayerUrl") or "",
         "samfygros": payload.get("samfygrosPlayerUrl") or "",
     }
     first_fallback = next((u for u in fallbacks.values() if u), "")
