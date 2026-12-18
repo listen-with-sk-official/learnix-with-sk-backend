@@ -6,6 +6,7 @@ import os
 import re
 import secrets
 import time
+from urllib.parse import urljoin, urlparse
 from flask import Flask, Response, jsonify, request, stream_with_context
 from flask_cors import CORS
 import requests
@@ -36,6 +37,16 @@ GET_URL_ENDPOINT = "https://nt.learn-topper.workers.dev/get-url"
 CONTENT_DETAILS_ENDPOINT = "https://nt.learn-topper.workers.dev/content-details"
 LIVE_UPSTREAM_URL = "https://nt.studybeepro.site/live.php"
 
+STUDYACE_BASE = "https://studyace.ai.studio/api/vidcloud"
+DEFAULT_PW_BATCH_ID = "69919d4755afdfb898bb08d8"
+DEFAULT_PW_REFERER = "https://pw.studyparcham.in/player.html"
+ALLOWED_PROXY_HOSTS = {
+    "d1d34p8vz63oiq.cloudfront.net",
+    "d2bps9p1kiy4ka.cloudfront.net",
+    "static.pw.live",
+    "studyace.ai.studio",
+}
+
 HEADERS = {
     "Accept": "application/json, text/plain, */*",
     "Origin": "https://nt.lrnt.ccwu.cc",
@@ -43,10 +54,18 @@ HEADERS = {
     "User-Agent": "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36",
 }
 
+PW_HEADERS = {
+    "Accept": "application/json, text/plain, */*",
+    "X-Requested-With": "XMLHttpRequest",
+    "Referer": DEFAULT_PW_REFERER,
+    "User-Agent": HEADERS["User-Agent"],
+}
+
 TTL_SECONDS = 300
 batches_cache = {"data": None, "updated_at": 0}
 details_cache = {}
 content_cache = {}
+pw_cache = {}
 used_nonces = {}
 issued_tokens = {}
 
@@ -199,6 +218,131 @@ def extract_timetable_images(payload_obj):
     return matched
 
 
+def pw_get_cached(path, params=None):
+    cache_key = f"{path}:{json.dumps(params or {}, sort_keys=True)}"
+    now = time.time()
+    cached = pw_cache.get(cache_key)
+    if cached and (now - cached["updated_at"]) < TTL_SECONDS:
+        return cached["data"]
+    r = requests.get(f"{STUDYACE_BASE}{path}", params=params, headers=PW_HEADERS, timeout=16)
+    r.raise_for_status()
+    data = r.json()
+    pw_cache[cache_key] = {"data": data, "updated_at": now}
+    return data
+
+
+def is_proxy_host_allowed(target_url):
+    try:
+        host = (urlparse(target_url).hostname or "").lower()
+        return host in ALLOWED_PROXY_HOSTS
+    except Exception:
+        return False
+
+
+def build_proxy_url(target_url, referer=""):
+    from urllib.parse import quote
+    q = f"url={quote(target_url, safe='')}"
+    if referer:
+        q += f"&referer={quote(referer, safe='')}"
+    return f"/api/hls-segment?{q}"
+
+
+def handle_pw_batch(body):
+    batch_id = str(body.get("batch_id") or DEFAULT_PW_BATCH_ID).strip()
+    data = pw_get_cached(f"/batch/{batch_id}")
+    return {"ok": True, "data": data.get("data") if isinstance(data, dict) else data}
+
+
+def handle_pw_schedule(body):
+    batch_id = str(body.get("batch_id") or DEFAULT_PW_BATCH_ID).strip()
+    data = pw_get_cached(f"/batch/{batch_id}/todays-schedule")
+    items = data.get("data") if isinstance(data, dict) else []
+    return {"ok": True, "data": items or []}
+
+
+def handle_pw_tests(body):
+    batch_id = str(body.get("batch_id") or DEFAULT_PW_BATCH_ID).strip()
+    data = pw_get_cached(f"/batch/{batch_id}/tests")
+    return {"ok": True, "data": (data.get("data") if isinstance(data, dict) else {}) or {}}
+
+
+def handle_pw_topics(body):
+    batch_id = str(body.get("batch_id") or DEFAULT_PW_BATCH_ID).strip()
+    subject_slug = str(body.get("subject_slug") or "").strip()
+    data = pw_get_cached("/topics", {"batchId": batch_id, "subjectSlug": subject_slug, "all": "1", "v": "2"})
+    return {"ok": True, "data": data.get("data") if isinstance(data, dict) else []}
+
+
+def handle_pw_contents(body):
+    batch_id = str(body.get("batch_id") or DEFAULT_PW_BATCH_ID).strip()
+    subject_slug = str(body.get("subject_slug") or "").strip()
+    content_type = str(body.get("content_type") or "videos").strip()
+    tag = str(body.get("tag") or "").strip()
+    data = pw_get_cached(
+        "/contents",
+        {
+            "batchId": batch_id,
+            "subjectSlug": subject_slug,
+            "all": "1",
+            "contentType": content_type,
+            "tag": tag,
+        },
+    )
+    rows = data.get("data") if isinstance(data, dict) else []
+    normalized = []
+    for row in rows or []:
+        if not isinstance(row, dict):
+            continue
+        item_type = str(row.get("type") or ("NOTES" if row.get("homeworkIds") and not row.get("isVideoLecture") else "VIDEO")).upper()
+        pdfs = []
+        for hw in row.get("homeworkIds") or []:
+            for att in (hw or {}).get("attachmentIds") or []:
+                base = str(att.get("baseUrl") or "").rstrip("/")
+                key = str(att.get("key") or "").lstrip("/")
+                if base and key:
+                    pdfs.append({"name": att.get("name") or hw.get("topic") or "Notes.pdf", "url": f"{base}/{key}"})
+        vdetails = row.get("videoDetails") or {}
+        normalized.append({
+            "id": row.get("_id") or "",
+            "type": item_type,
+            "topic": row.get("topic") or vdetails.get("name") or "",
+            "date": row.get("date") or "",
+            "teacher": row.get("teacherName") or "",
+            "thumbnail": vdetails.get("image") or row.get("teacherImage") or "",
+            "duration": vdetails.get("duration") or "",
+            "video_url": vdetails.get("videoUrl") or row.get("url") or "",
+            "drm_protected": bool(vdetails.get("drmProtected", False)),
+            "pdfs": pdfs,
+        })
+    return {"ok": True, "data": normalized, "raw_count": len(rows or [])}
+
+
+def handle_pw_resolve_stream(body):
+    target_url = str(body.get("url") or "").strip()
+    if not target_url:
+        return {"ok": False, "error": "Missing url"}
+    r = requests.get(f"{STUDYACE_BASE}/resolve-stream", params={"url": target_url}, headers=PW_HEADERS, timeout=16)
+    r.raise_for_status()
+    payload = r.json()
+    manifest_url = payload.get("manifestUrl") or ""
+    fallback_url = payload.get("fallbackManifestUrl") or ""
+    extra_query = payload.get("extraQuery") or ""
+    referer_hint = payload.get("refererHint") or DEFAULT_PW_REFERER
+
+    chosen = manifest_url or fallback_url
+    final_upstream = f"{chosen}{extra_query}" if chosen and extra_query and "?" not in chosen else chosen
+    proxy_url = build_proxy_url(final_upstream, referer_hint) if final_upstream else ""
+    return {
+        "ok": bool(payload.get("ok", True) and final_upstream),
+        "kind": payload.get("kind") or "hls",
+        "manifest_url": manifest_url,
+        "fallback_manifest_url": fallback_url,
+        "extra_query": extra_query,
+        "referer_hint": referer_hint,
+        "proxy_url": proxy_url,
+    }
+
+
 def handle_batches():
     now = time.time()
     if batches_cache["data"] is not None and (now - batches_cache["updated_at"]) < TTL_SECONDS:
@@ -347,6 +491,8 @@ def catch_all_guard(path):
         return secure_gateway()
     if path == "api/download-pdf" and request.method == "GET":
         return download_pdf_with_title()
+    if path == "api/hls-segment" and request.method == "GET":
+        return proxy_hls_segment()
     return jsonify({"error": "Error"}), 403
 
 
@@ -376,12 +522,83 @@ def secure_gateway():
             res_obj = handle_content_details(params)
         elif action == "live":
             res_obj = handle_live(params)
+        elif action == "pw_batch":
+            res_obj = handle_pw_batch(params)
+        elif action == "pw_schedule":
+            res_obj = handle_pw_schedule(params)
+        elif action == "pw_tests":
+            res_obj = handle_pw_tests(params)
+        elif action == "pw_topics":
+            res_obj = handle_pw_topics(params)
+        elif action == "pw_contents":
+            res_obj = handle_pw_contents(params)
+        elif action == "pw_resolve_stream":
+            res_obj = handle_pw_resolve_stream(params)
         else:
             return jsonify({"error": "Error"}), 403
 
         return jsonify({"r": encrypt_envelope(res_obj, token_str, ts_str, nonce)})
     except Exception:
         return jsonify({"error": "Error"}), 403
+
+
+def proxy_hls_segment():
+    target_url = str(request.args.get("url") or "").strip()
+    referer = str(request.args.get("referer") or DEFAULT_PW_REFERER).strip()
+    if not target_url.startswith(("http://", "https://")) or not is_proxy_host_allowed(target_url):
+        return jsonify({"error": "Error"}), 403
+
+    origin = (request.headers.get("Origin") or "").strip().rstrip("/")
+    cors_origin = origin if origin in ALLOWED_ORIGINS else "https://listen-with-sk-official.github.io"
+    upstream_headers = {
+        "User-Agent": HEADERS["User-Agent"],
+        "Referer": referer,
+    }
+
+    try:
+        upstream = requests.get(target_url, headers=upstream_headers, stream=True, timeout=20)
+        upstream.raise_for_status()
+        content_type = upstream.headers.get("Content-Type", "application/octet-stream")
+
+        if ".m3u8" in target_url.lower() or "mpegurl" in content_type.lower():
+            lines = []
+            for raw_line in upstream.text.splitlines():
+                stripped = raw_line.strip()
+                if not stripped:
+                    lines.append(raw_line)
+                    continue
+                if stripped.startswith("#"):
+                    if "URI=\"" in stripped:
+                        def _rewrite_uri(match):
+                            uri_val = match.group(1)
+                            abs_uri = urljoin(target_url, uri_val)
+                            return f'URI="{build_proxy_url(abs_uri, referer)}"'
+                        stripped = re.sub(r'URI="([^"]+)"', _rewrite_uri, stripped)
+                    lines.append(stripped)
+                else:
+                    abs_seg = urljoin(target_url, stripped)
+                    lines.append(build_proxy_url(abs_seg, referer))
+            rewritten = "\n".join(lines) + "\n"
+            return Response(
+                rewritten,
+                status=200,
+                headers={
+                    "Content-Type": "application/vnd.apple.mpegurl",
+                    "Access-Control-Allow-Origin": cors_origin,
+                    "Cache-Control": "no-store",
+                },
+            )
+
+        resp_headers = {
+            "Content-Type": content_type,
+            "Access-Control-Allow-Origin": cors_origin,
+            "Cache-Control": "no-cache",
+        }
+        if upstream.headers.get("Content-Length"):
+            resp_headers["Content-Length"] = upstream.headers["Content-Length"]
+        return Response(stream_with_context(upstream.iter_content(chunk_size=65536)), headers=resp_headers, status=200)
+    except Exception:
+        return jsonify({"error": "Error"}), 502
 
 
 def download_pdf_with_title():
