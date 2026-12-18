@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <meta name="description" content="LEARNIX WITH SK by Suhail Khan — structured batches, HD video lectures, PDF notes, DPPs, and live classes for students to study smart and score high." />
-  <meta name="keywords" content="LEARNIX, LEARNIX WITH SK, Suhail Khan, Next Topper, study batches, HD video lectures, PDF notes, DPPs, live classes" />
+  <meta name="keywords" content="LEARNIX, LEARNIX WITH SK, Suhail Khan, Next Topper, PHYSICS WALLAH, study batches, HD video lectures, PDF notes, DPPs, live classes" />
   <meta name="author" content="Suhail Khan" />
   <meta name="application-name" content="LEARNIX WITH SK" />
   <meta name="theme-color" content="#05070b" />
@@ -279,10 +279,11 @@
 
     .hub-grid {
       width: 100%;
-      max-width: 196px;
+      max-width: 390px;
       margin-top: 26px;
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
     }
 
     .hub-card {
@@ -317,14 +318,16 @@
       align-items: center;
       justify-content: center;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+      background: #05070b;
     }
 
     .hub-card-title {
       color: #ffffff;
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       font-weight: 800;
-      letter-spacing: 0.07em;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
+      text-align: center;
     }
 
     .home-footer {
@@ -1901,6 +1904,13 @@
           </div>
           <div class="hub-card-title">NEXT TOPPER</div>
         </div>
+
+        <div class="hub-card" id="openPwHubBtn" role="button" tabindex="0">
+          <div class="nt-icon-box">
+            <img src="assets/pw-logo.png" alt="PHYSICS WALLAH" style="width:100%;height:100%;object-fit:cover;display:block;" />
+          </div>
+          <div class="hub-card-title">PHYSICS WALLAH</div>
+        </div>
       </nav>
     </main>
 
@@ -1969,6 +1979,7 @@
       <nav class="drawer-nav">
         <button class="drawer-link" id="drawerHomeBtn" type="button">Home</button>
         <button class="drawer-link active" id="drawerBatchesBtn" type="button">Next Topper Batches</button>
+        <button class="drawer-link" id="drawerPwBtn" type="button">PHYSICS WALLAH</button>
         <button class="drawer-link" id="drawerMyBatchesBtn" type="button">
           My Batches
           <span class="drawer-badge" id="drawerMyCount">0</span>
@@ -1986,7 +1997,7 @@
             <div class="brand-logo-wrap"><svg width="42" height="42"><use href="#nextTopperSymbol"></use></svg></div>
             <div class="brand-text">
               <div class="brand-name">LEARNIX <span>WITH SK</span></div>
-              <div class="brand-tag">NEXT TOPPER</div>
+              <div class="brand-tag" id="headerPlatformTag">NEXT TOPPER</div>
             </div>
           </div>
         </div>
@@ -2377,6 +2388,17 @@
       const EXCLUDE_TT_REGEX = /(?:doubt[\s_-]*form|1st[\s_-]*free|keychain|omr|solution|electric[\s_-]*charges|hindi|english|physics|chemistry|biology|maths|mathematics|social)/i;
       const PAGE_SIZE = 12;
 
+      const PW_BATCH_ID = '69919d4755afdfb898bb08d8';
+      const PW_SUBJECTS = [
+        { slug: 'physics-304079', name: 'Physics' },
+        { slug: 'inorganic-chemistry-853740', name: 'Inorganic Chemistry' },
+        { slug: 'maths-743852', name: 'Maths' }
+      ];
+      let currentPlatform = 'nt';
+      let pwSubjectSlug = 'physics-304079';
+      let pwKind = 'lectures';
+      let pwChapterSlug = '';
+
       let sessionToken = '';
 
       async function sha256Bytes(str) {
@@ -2518,7 +2540,7 @@
         if (history.state && history.state.lxReturnView === 'batches') {
           homeView.classList.add('hidden');
           batchesView.classList.remove('hidden');
-          if (!allBatches.length) loadBatches();
+          if (currentPlatform === 'nt' && !allBatches.length) loadBatches();
         } else if (playerOverlay.classList.contains('hidden')) {
           batchesView.classList.add('hidden');
           homeView.classList.remove('hidden');
@@ -2571,6 +2593,10 @@
 
       function openNextTopper() {
         closeDrawer();
+        currentPlatform = 'nt';
+        document.getElementById('headerPlatformTag').textContent = 'NEXT TOPPER';
+        document.getElementById('drawerBatchesBtn').classList.add('active');
+        document.getElementById('drawerPwBtn').classList.remove('active');
         homeView.classList.add('hidden');
         batchesView.classList.remove('hidden');
         batchContentSection.classList.add('hidden');
@@ -2580,15 +2606,140 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
+      async function openPwHub() {
+        closeDrawer();
+        currentPlatform = 'pw';
+        document.getElementById('headerPlatformTag').textContent = 'PHYSICS WALLAH';
+        document.getElementById('drawerBatchesBtn').classList.remove('active');
+        document.getElementById('drawerPwBtn').classList.add('active');
+        homeView.classList.add('hidden');
+        batchesView.classList.remove('hidden');
+        batchListSection.classList.add('hidden');
+        batchContentSection.classList.remove('hidden');
+        activeCourseId = PW_BATCH_ID;
+        document.getElementById('activeBatchTitle').textContent = 'Arjuna JEE 2.0 2027';
+        document.getElementById('activeBatchMeta').textContent = `PHYSICS WALLAH • Batch ID: ${PW_BATCH_ID}`;
+        document.getElementById('folderNavBar').style.display = 'none';
+        try { history.replaceState({ lxReturnView: 'batches' }, '', window.location.href); } catch {}
+        switchBatchSubtab('overview');
+        await loadPwOverview();
+        await loadPwTopics(pwSubjectSlug);
+        loadPwSchedule();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      async function loadPwOverview() {
+        const ovBox = document.getElementById('overviewBox');
+        try {
+          const res = await secureCall('pw_batch', { batch_id: PW_BATCH_ID });
+          const d = res.data || {};
+          const thumb = d.previewImage ? `${d.previewImage.baseUrl || ''}${d.previewImage.key || ''}` : '';
+          setBatchPoster(thumb, d.batchName || 'Arjuna JEE 2.0 2027');
+          ovBox.textContent = String(d.description || 'Arjuna JEE 2.0 2027 — Physics, Chemistry & Maths').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        } catch {
+          ovBox.textContent = 'Arjuna JEE 2.0 2027 — Physics, Chemistry & Maths';
+        }
+      }
+
+      async function loadPwTopics(subjectSlug) {
+        pwSubjectSlug = subjectSlug;
+        pwChapterSlug = '';
+        const box = document.getElementById('contentBox');
+        box.innerHTML = '<div class="page-subtitle">Loading PW chapters...</div>';
+        try {
+          const res = await secureCall('pw_topics', { batch_id: PW_BATCH_ID, subject_slug: subjectSlug });
+          const topics = res.data || [];
+          const subjBar = PW_SUBJECTS.map(s =>
+            `<button class="soft-btn" style="${s.slug === subjectSlug ? 'background:#16a34a;color:#fff;' : ''}" onclick="window.__pwLoadSubj('${s.slug}')" type="button">${s.name}</button>`
+          ).join('');
+          const kindBar = ['lectures', 'pdfs', 'dpps'].map(k =>
+            `<button class="soft-btn" style="${k === pwKind ? 'background:#0ea5e9;color:#fff;' : ''}" onclick="window.__pwSetKind('${k}')" type="button">${k.toUpperCase()}</button>`
+          ).join('');
+          const listHtml = topics.map(t => `
+            <div class="rich-item-card" onclick="window.__pwOpenChapter('${escapeHtml(t.slug)}', '${escapeHtml(t.name)}')">
+              ${buildTypeBadgeHtml('folder')}
+              <div class="rich-item-info">
+                <div class="rich-item-title">${escapeHtml(t.name)}</div>
+                <div class="rich-item-meta">Videos: ${t.videos || 0} • Notes: ${t.notes || 0} • Exercises: ${t.exercises || 0}</div>
+              </div>
+              <div class="rich-item-arrow">›</div>
+            </div>
+          `).join('');
+          box.innerHTML = `<div class="btn-row" style="margin-bottom:10px;">${subjBar}</div><div class="btn-row" style="margin-bottom:12px;">${kindBar}</div><div class="content-list">${listHtml}</div>`;
+        } catch (err) {
+          box.innerHTML = `<div class="page-subtitle">Error: ${escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      async function loadPwChapterItems(tagSlug, tagName) {
+        pwChapterSlug = tagSlug;
+        const box = document.getElementById('contentBox');
+        box.innerHTML = '<div class="page-subtitle">Loading items...</div>';
+        const contentType = pwKind === 'lectures' ? 'videos' : 'notes';
+        try {
+          const res = await secureCall('pw_contents', {
+            batch_id: PW_BATCH_ID,
+            subject_slug: pwSubjectSlug,
+            tag: tagSlug,
+            content_type: contentType
+          });
+          let items = res.data || [];
+          if (pwKind === 'dpps') items = items.filter(x => /dpp|sheet|pyq|practice|hw|homework/i.test(x.topic || ''));
+          const html = items.map(it => `
+            <div class="rich-item-card" data-pw-item='${JSON.stringify(it).replace(/'/g, '&#39;')}'>
+              ${buildTypeBadgeHtml(it.type === 'NOTES' ? 'pdf' : 'lecture')}
+              <div class="rich-item-info">
+                <div class="rich-item-title">${escapeHtml(it.topic || 'Untitled')}</div>
+                <div class="rich-item-meta">${escapeHtml(it.teacher || '')} ${it.duration ? '• ' + escapeHtml(it.duration) : ''}</div>
+              </div>
+              <div class="rich-item-arrow">›</div>
+            </div>
+          `).join('');
+          box.innerHTML = `<div class="content-top"><strong>${escapeHtml(tagName || tagSlug)}</strong><button class="soft-btn" onclick="window.__pwLoadSubj('${pwSubjectSlug}')" type="button">← Chapters</button></div><div class="content-list">${html || '<div class="page-subtitle">No items found.</div>'}</div>`;
+        } catch (err) {
+          box.innerHTML = `<div class="page-subtitle">Error: ${escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      async function loadPwSchedule() {
+        const liveBox = document.getElementById('liveBox');
+        try {
+          const res = await secureCall('pw_schedule', { batch_id: PW_BATCH_ID });
+          const rows = res.data || [];
+          liveBox.innerHTML = rows.length ? `<div class="content-list">${rows.map(r => `
+            <div class="rich-item-card">
+              ${buildTypeBadgeHtml('lecture')}
+              <div class="rich-item-info">
+                <div class="rich-item-title">${escapeHtml(r.topic || 'Class')}</div>
+                <div class="rich-item-meta">${escapeHtml(r.teacherName || '')} • ${escapeHtml(r.status || 'PENDING')}</div>
+              </div>
+            </div>
+          `).join('')}</div>` : '<div class="page-subtitle">No live classes scheduled right now.</div>';
+        } catch {
+          liveBox.innerHTML = '<div class="page-subtitle">Could not load schedule.</div>';
+        }
+      }
+
+      window.__pwLoadSubj = (slug) => loadPwTopics(slug);
+      window.__pwSetKind = (k) => { pwKind = k; if (pwChapterSlug) loadPwChapterItems(pwChapterSlug, pwChapterSlug); else loadPwTopics(pwSubjectSlug); };
+      window.__pwOpenChapter = (slug, name) => loadPwChapterItems(slug, name);
+
       const openNextTopperBtn = document.getElementById('openNextTopperBtn');
       openNextTopperBtn.addEventListener('click', openNextTopper);
       openNextTopperBtn.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') openNextTopper();
       });
 
+      const openPwHubBtn = document.getElementById('openPwHubBtn');
+      openPwHubBtn.addEventListener('click', openPwHub);
+      openPwHubBtn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') openPwHub();
+      });
+
       document.getElementById('headerBrandHome').addEventListener('click', openHome);
       document.getElementById('headerHomeBtn').addEventListener('click', openHome);
       document.getElementById('drawerHomeBtn').addEventListener('click', openHome);
+      document.getElementById('drawerPwBtn').addEventListener('click', openPwHub);
 
       function openDrawer() {
         document.getElementById('sideDrawer').classList.add('open');
@@ -2656,6 +2807,7 @@
       });
 
       function switchTab(tab) {
+        currentPlatform = 'nt';
         activeTab = tab;
         const showAll = tab === 'all';
         batchContentSection.classList.add('hidden');
@@ -2664,6 +2816,7 @@
         document.getElementById('tabMy').classList.toggle('active', !showAll);
         document.getElementById('drawerBatchesBtn').classList.toggle('active', showAll);
         document.getElementById('drawerMyBatchesBtn').classList.toggle('active', !showAll);
+        document.getElementById('drawerPwBtn').classList.remove('active');
         document.getElementById('mainHeading').textContent = showAll ? 'Next Topper Batches' : 'My Batches';
         document.getElementById('allSection').classList.toggle('hidden', !showAll);
         document.getElementById('mySection').classList.toggle('hidden', showAll);
@@ -2672,9 +2825,9 @@
 
       document.getElementById('tabAll').addEventListener('click', () => switchTab('all'));
       document.getElementById('tabMy').addEventListener('click', () => switchTab('my'));
-      document.getElementById('headerMyBatchesBtn').addEventListener('click', () => switchTab('my'));
-      document.getElementById('drawerBatchesBtn').addEventListener('click', () => { switchTab('all'); closeDrawer(); });
-      document.getElementById('drawerMyBatchesBtn').addEventListener('click', () => { switchTab('my'); closeDrawer(); });
+      document.getElementById('headerMyBatchesBtn').addEventListener('click', () => { openNextTopper(); switchTab('my'); });
+      document.getElementById('drawerBatchesBtn').addEventListener('click', () => { openNextTopper(); switchTab('all'); closeDrawer(); });
+      document.getElementById('drawerMyBatchesBtn').addEventListener('click', () => { openNextTopper(); switchTab('my'); closeDrawer(); });
 
       function updateCounts() {
         const totalEnrolled = allBatches.filter(b => enrolledSet.has(b.id)).length;
@@ -2992,6 +3145,7 @@
       }
 
       async function openBatchDetail(courseId, titleText) {
+        currentPlatform = 'nt';
         activeCourseId = String(courseId);
         activeBatchObj = allBatches.find(b => String(b.id) === activeCourseId) || null;
         activeTabId = 'auto';
@@ -3283,7 +3437,25 @@
         }
       }
 
-      document.getElementById('contentBox').addEventListener('click', (e) => {
+      document.getElementById('contentBox').addEventListener('click', async (e) => {
+        const pwCard = e.target.closest('[data-pw-item]');
+        if (pwCard) {
+          const item = JSON.parse(pwCard.dataset.pwItem);
+          if (item.type === 'NOTES' && item.pdfs?.length) {
+            return openPdfViewer(item.pdfs[0].url, item.topic || 'PW Notes');
+          }
+          if (!item.video_url) return showToast('Video URL missing');
+          showToast('Resolving stream via Render proxy...');
+          try {
+            const resolved = await secureCall('pw_resolve_stream', { url: item.video_url });
+            if (!resolved?.ok || !resolved.proxy_url) throw new Error('Stream resolve failed');
+            launchCustomPlayer({ directUrl: `${API_BASE}${resolved.proxy_url}`, title: item.topic || 'PW Lecture' });
+          } catch (err) {
+            showToast(`Stream Error: ${err.message}`);
+          }
+          return;
+        }
+
         const card = e.target.closest('.rich-item-card');
         if (!card) return;
         const act = card.dataset.action;
@@ -3294,7 +3466,7 @@
 
       document.getElementById('liveBox').addEventListener('click', (e) => {
         const card = e.target.closest('.rich-item-card');
-        if (!card) return;
+        if (!card || !card.dataset.action) return;
         launchCustomPlayer({
           directUrl: card.dataset.streamUrl,
           contentId: card.dataset.contentId,
@@ -3315,8 +3487,12 @@
       });
 
       document.getElementById('backToBatchesBtn').addEventListener('click', () => {
-        batchContentSection.classList.add('hidden');
-        batchListSection.classList.remove('hidden');
+        if (currentPlatform === 'pw') {
+          openHome();
+        } else {
+          batchContentSection.classList.add('hidden');
+          batchListSection.classList.remove('hidden');
+        }
       });
 
       function openPdfViewer(pdfUrl, titleText) {
