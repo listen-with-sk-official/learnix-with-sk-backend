@@ -678,12 +678,8 @@
           </div>
 
           <div class="filter-bar" id="sessionFilterBar" role="group" aria-label="Filter Batches">
-            <button class="filter-pill active" data-filter="all" type="button">All</button>
-            <button class="filter-pill" data-filter="latest" type="button">Latest (26–27)</button>
-            <button class="filter-pill" data-filter="2025" type="button">2025</button>
-            <button class="filter-pill" data-filter="2024" type="button">2024</button>
-            <button class="filter-pill" data-filter="2023" type="button">2023</button>
-            <button class="filter-pill" data-filter="old" type="button">Old (25–26)</button>
+            <button class="filter-pill active" data-filter="latest" type="button">Latest</button>
+            <button class="filter-pill" data-filter="2025_2024" type="button">2025, 2024</button>
           </div>
         </div>
 
@@ -987,7 +983,7 @@
       let sessionToken = '';
       let allBatches = [];
       let enrolledSet = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]').map(Number));
-      let activeTab = 'all', sessionFilter = 'all', lastFiltered = [], visibleLimit = PAGE_SIZE;
+      let activeTab = 'all', sessionFilter = 'latest', lastFiltered = [], visibleLimit = PAGE_SIZE;
       let bannerSlides = [], bannerIdx = 0, bannerTimer = null;
       let activeCourseId = null, activeBatchObj = null, activeTabId = 'auto', folderStack = ['0'];
       let toastTimer = null;
@@ -1058,7 +1054,6 @@
 
       function openHome() { closeDrawer(); clearInterval(bannerTimer); batchesView.classList.add('hidden'); homeView.classList.remove('hidden'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 
-      /* 24h TODAY HISTORY */
       function readPwTodayHistory() {
         try {
           const raw = JSON.parse(localStorage.getItem(PW_TODAY_HISTORY_KEY) || 'null');
@@ -1107,11 +1102,7 @@
         const filtered = pwBatchesList.filter((b) => {
           const text = `${b.name || ''} ${b.exam || ''} ${b.startDate || ''}`.toLowerCase();
           if (q && !text.includes(q)) return false;
-          if (sessionFilter === 'latest') return /2026|2027|2\.0|3\.0/i.test(text);
-          if (sessionFilter === '2025') return /2025/i.test(text);
-          if (sessionFilter === '2024') return /2024/i.test(text);
-          if (sessionFilter === '2023') return /2023/i.test(text);
-          if (sessionFilter === 'old') return /2023|2024|2025/i.test(text);
+          if (sessionFilter === '2025_2024') return /2025|2024/i.test(text);
           return true;
         });
         const list = activeTab === 'my' ? filtered.filter((b) => pwEnrolledSet.has(String(b.batch_id || ''))) : filtered;
@@ -1136,8 +1127,8 @@
           const fresh = (res.data||[]).filter(b=>{const k=String(b.batch_id||b.name||''); if(!k||pwSeenBatchIds.has(k))return false; pwSeenBatchIds.add(k); return true;});
           pwBatchesList = reset ? fresh : [...pwBatchesList, ...fresh];
           pwHasMore = !!res.hasMore && fresh.length>0;
-          if (reset) { renderPwGrid(); initPwBannerSlider(pwBatchesList); }
-          else if (fresh.length) { renderPwGrid(); }
+          renderPwGrid();
+          if (reset) initPwBannerSlider(pwBatchesList);
           if (pwHasMore) { lmWrap.classList.remove('hidden'); lmBtn.disabled=false; lmBtn.textContent='+ Load More PW Batches'; lmBtn.onclick=()=>{pwPage+=1;openPwBatchesHub(false);}; }
           else lmWrap.classList.add('hidden');
         } catch (err) {
@@ -1386,11 +1377,7 @@
         lastFiltered = allBatches.filter(b => {
           const t = String(b.title||'');
           if (q && !t.toLowerCase().includes(q)) return false;
-          if (sessionFilter === 'latest') return /2026|2027/i.test(t) && !/2025\s*-\s*26|25\s*-\s*26/i.test(t);
-          if (sessionFilter === '2025') return /2025/i.test(t);
-          if (sessionFilter === '2024') return /2024/i.test(t);
-          if (sessionFilter === '2023') return /2023/i.test(t);
-          if (sessionFilter === 'old') return /2025\s*-\s*26|25\s*-\s*26/i.test(t);
+          if (sessionFilter === '2025_2024') return /2025|2024/i.test(t);
           return true;
         });
         updateCounts(); renderActiveGrid();
