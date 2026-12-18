@@ -225,7 +225,7 @@
     .banner-dot.active { width: 20px; background: var(--green-600); }
 
     .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
-    .tabs-bar, .filter-bar { display: inline-flex; align-items: center; background: rgba(255, 255, 255, 0.94); border: 1px solid var(--glass-green-border); border-radius: 14px; padding: 4px; gap: 4px; }
+    .tabs-bar, .filter-bar { display: inline-flex; align-items: center; flex-wrap: wrap; background: rgba(255, 255, 255, 0.94); border: 1px solid var(--glass-green-border); border-radius: 14px; padding: 4px; gap: 4px; }
     .tab-btn, .filter-pill { border: none; background: transparent; color: var(--text-secondary); font-size: 0.84rem; font-weight: 600; padding: 8px 14px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
     .tab-btn.active, .filter-pill.active { background: #ffffff; color: var(--green-700); box-shadow: 0 2px 8px rgba(22, 163, 74, 0.12); }
     .tab-count { font-size: 0.73rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--green-100); color: var(--green-700); }
@@ -348,7 +348,7 @@
     .seek-tooltip-box { padding: 4px 8px; font-size: 12px; font-weight: 600; color: #ffffff; background: rgba(0, 0, 0, 0.86); border-radius: 6px; }
     .seek-bar-input { position: relative; z-index: 2; width: 100%; height: 20px; opacity: 0; cursor: pointer; }
     .footer-actions { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 0; gap: 8px; }
-    .footer-left, .footer-right { display: flex; align-items: center; gap: 10px; }
+    .footer-left, .footer-right { display: flex; align-items: center; gap: 12px; }
     .volume-group { display: flex; align-items: center; gap: 4px; }
     .volume-slider { width: 0; opacity: 0; height: 4px; background: rgba(255, 255, 255, 0.4); border-radius: 999px; outline: none; cursor: pointer; transition: width 0.25s ease, opacity 0.25s ease; }
     .volume-group:hover .volume-slider { width: 78px; opacity: 1; }
@@ -357,10 +357,6 @@
     .more-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border-radius: 6px; background: transparent; border: none; color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; text-align: left; }
     .settings-popup-wrap { position: absolute; right: 14px; bottom: 68px; z-index: 45; width: min(350px, calc(100vw - 28px)); }
     .settings-card { background: var(--panel-bg); border-radius: 10px; padding: 14px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85); color: var(--text-soft); }
-    .settings-main-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 4px; }
-    .settings-row-trigger { display: flex; align-items: center; gap: 4px; padding: 9px 10px; border-radius: 6px; background: var(--panel-row-bg); cursor: pointer; }
-    .settings-sub-header { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; margin-bottom: 6px; border-bottom: 1px solid var(--panel-border); cursor: pointer; }
-    .settings-list { max-height: 210px; overflow-y: auto; }
     .settings-radio-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; margin-bottom: 4px; border-radius: 6px; cursor: pointer; }
     .settings-radio-row.active { background: var(--fill); }
 
@@ -400,7 +396,7 @@
       .glass-panel { padding: 16px; border-radius: 20px; }
       .grid { grid-template-columns: 1fr; }
       .tabs-bar, .filter-bar { width: 100%; }
-      .tab-btn, .filter-pill { flex: 1; padding: 8px 6px; font-size: 0.78rem; }
+      .tab-btn, .filter-pill { flex: 1 1 auto; padding: 8px 8px; font-size: 0.78rem; }
       .nav-pill-text { display: none; }
       .download-top-btn span { display: none; }
       .download-top-btn { width: 34px; height: 34px; padding: 0; justify-content: center; }
@@ -684,6 +680,9 @@
           <div class="filter-bar" id="sessionFilterBar" role="group" aria-label="Filter Batches">
             <button class="filter-pill active" data-filter="all" type="button">All</button>
             <button class="filter-pill" data-filter="latest" type="button">Latest (26–27)</button>
+            <button class="filter-pill" data-filter="2025" type="button">2025</button>
+            <button class="filter-pill" data-filter="2024" type="button">2024</button>
+            <button class="filter-pill" data-filter="2023" type="button">2023</button>
             <button class="filter-pill" data-filter="old" type="button">Old (25–26)</button>
           </div>
         </div>
@@ -863,16 +862,44 @@
                   <path fill-rule="evenodd" d="M4.5 5.653c0-1.427 1.529-2.33 2.779-1.643l11.54 6.347c1.295.712 1.295 2.573 0 3.286L7.28 19.99c-1.25.687-2.779-.217-2.779-1.643V5.653Z" clip-rule="evenodd" />
                 </svg>
               </button>
-              <button class="player-icon-btn" id="rewindBtn" type="button">-10s</button>
-              <button class="player-icon-btn" id="forwardBtn" type="button">+10s</button>
+              <button class="player-icon-btn" id="rewindBtn" aria-label="Rewind 10 seconds" type="button">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                  <path d="M3 3v5h5"/>
+                </svg>
+              </button>
+              <button class="player-icon-btn" id="forwardBtn" aria-label="Forward 10 seconds" type="button">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+                  <path d="M21 3v5h-5"/>
+                </svg>
+              </button>
               <div class="volume-group">
-                <button class="player-icon-btn" id="muteBtn" type="button">🔊</button>
+                <button class="player-icon-btn" id="muteBtn" aria-label="Mute or Unmute" type="button">
+                  <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                  </svg>
+                </button>
                 <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.01" value="1" aria-label="Volume" />
               </div>
             </div>
             <div class="footer-right">
-              <button class="player-icon-btn" id="settingsBtn" type="button">⚙</button>
-              <button class="player-icon-btn" id="fullscreenBtn" type="button">⛶</button>
+              <button class="player-icon-btn" id="settingsBtn" aria-label="Playback Settings" type="button">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="3"/>
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+              </button>
+              <button class="player-icon-btn" id="fullscreenBtn" aria-label="Fullscreen" type="button">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
+                  <path d="M21 8V5a2 2 0 0 0-2-2h-3"/>
+                  <path d="M3 16v3a2 2 0 0 0 2 2h3"/>
+                  <path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+                </svg>
+              </button>
             </div>
           </div>
         </div>
@@ -944,7 +971,6 @@
       const PW_TODAY_HISTORY_KEY = 'lx_pw_today_history_v1';
       const PW_24H_MS = 24 * 60 * 60 * 1000;
       const TRENDING_IDS = new Set([265,264,249,248,247,246,245,244,238,237,236,229,228,193,192,191,179]);
-      const CUSTOM_TIMETABLE_MAP = {};
       const STRICT_TT_REGEX = /(?:time[\s_-]*table|weekly[\s_-]*planner|planner|schedule|routine)/i;
       const EXCLUDE_TT_REGEX = /(?:doubt[\s_-]*form|1st[\s_-]*free|keychain|omr|solution|electric[\s_-]*charges|hindi|english|physics|chemistry|biology|maths|mathematics|social)/i;
       const PAGE_SIZE = 12;
@@ -956,6 +982,7 @@
       let pwActiveBatchId = PW_DEFAULT_BATCH_ID, pwNavStack = [], lastPwItem = null;
       let pwEnrolledSet = new Set(JSON.parse(localStorage.getItem(PW_ENROLL_KEY) || '[]').map(String));
       window.__pwFallbackQueue = [];
+      window.__pwStuckTimer = null;
 
       let sessionToken = '';
       let allBatches = [];
@@ -963,7 +990,7 @@
       let activeTab = 'all', sessionFilter = 'all', lastFiltered = [], visibleLimit = PAGE_SIZE;
       let bannerSlides = [], bannerIdx = 0, bannerTimer = null;
       let activeCourseId = null, activeBatchObj = null, activeTabId = 'auto', folderStack = ['0'];
-      let discoveredTimetableUrls = new Set(), toastTimer = null;
+      let toastTimer = null;
 
       const homeView = document.getElementById('homeView');
       const batchesView = document.getElementById('batchesView');
@@ -977,7 +1004,7 @@
         document.getElementById('drawerLogoUse').setAttribute('href', ref);
         document.getElementById('drawerBatchesBtn').classList.toggle('hidden', isPw);
         document.getElementById('drawerPwBtn').classList.toggle('hidden', !isPw);
-        document.getElementById('sessionFilterBar').classList.toggle('hidden', isPw);
+        document.getElementById('sessionFilterBar').classList.remove('hidden');
         document.getElementById('pwTestsTabBtn').classList.toggle('hidden', !isPw);
         document.getElementById('timetableTabBtn').textContent = isPw ? 'TODAY HISTORY' : 'Time Table';
         const cnt = isPw ? pwEnrolledSet.size : enrolledSet.size;
@@ -1001,7 +1028,7 @@
       }
 
       async function secureCall(action, params = {}, retried = false) {
-        const tok = await ensureToken(false), ts = String(Math.floor(Date.now() / 1000)), nonce = makeNonce();
+        const tok = await ensureToken(retried), ts = String(Math.floor(Date.now() / 1000)), nonce = makeNonce();
         const key = await sha256Bytes(`${_K}:${tok}:${ts}:${nonce}`);
         const rawBody = JSON.stringify({ p: bytesToB64(xorBytes(new TextEncoder().encode(JSON.stringify({ a: action, d: params })), key)) });
         const sig = await hmacHex(_K, `${tok}.${ts}.${nonce}.${rawBody}`);
@@ -1074,12 +1101,22 @@
         return `<div class="card"><div class="card-top-header"><div class="card-title">${escapeHtml(b.name||'PW Batch')}</div><div class="top-badges"><span class="new-badge">New</span>${enr?'<span class="enrolled-badge">Enrolled</span>':''}</div></div><div class="thumb-wrap">${b.photo?`<img src="${escapeHtml(b.photo)}" loading="lazy">`:''}<span class="lang-badge">${escapeHtml(b.language||'Hinglish')}</span></div><div class="card-body"><div class="meta-item">${escapeHtml(b.byName||b.exam||'Complete Batch Lectures, Notes & DPPs')}</div><div class="meta-item">${escapeHtml(b.startDate?`Starts ${b.startDate}`:'Live + Recorded Access')}</div><div class="price-row"><div class="price-left"><span class="price-free">₹ FREE</span>${origPrice?`<span class="price-strike">₹${escapeHtml(origPrice)}</span>`:''}</div><span class="free-pill">100% Free</span></div><div class="card-actions"><button class="btn btn-study" onclick="window.__openPwBatch('${escapeHtml(id)}','${escapeHtml(b.name||'')}')" type="button">Study</button><button class="btn ${enr?'btn-unenroll':'btn-enroll'}" onclick="window.__togglePwEnroll('${escapeHtml(id)}')" type="button">${enr?'Unenroll':'Enroll Now'}</button></div></div></div>`;
       }
       window.__togglePwEnroll = (id) => { if (pwEnrolledSet.has(id)) pwEnrolledSet.delete(id); else pwEnrolledSet.add(id); localStorage.setItem(PW_ENROLL_KEY,JSON.stringify([...pwEnrolledSet])); syncPlatformLogos(); renderPwGrid(); };
+
       function renderPwGrid() {
         const q = document.getElementById('searchInput').value.trim().toLowerCase();
-        let list = pwBatchesList.filter(b => !q || String(b.name||'').toLowerCase().includes(q));
-        if (activeTab === 'my') list = list.filter(b => pwEnrolledSet.has(String(b.batch_id||'')));
-        document.getElementById('allCount').textContent = String(pwBatchesList.length);
-        document.getElementById('myCount').textContent = String(pwEnrolledSet.size);
+        const filtered = pwBatchesList.filter((b) => {
+          const text = `${b.name || ''} ${b.exam || ''} ${b.startDate || ''}`.toLowerCase();
+          if (q && !text.includes(q)) return false;
+          if (sessionFilter === 'latest') return /2026|2027|2\.0|3\.0/i.test(text);
+          if (sessionFilter === '2025') return /2025/i.test(text);
+          if (sessionFilter === '2024') return /2024/i.test(text);
+          if (sessionFilter === '2023') return /2023/i.test(text);
+          if (sessionFilter === 'old') return /2023|2024|2025/i.test(text);
+          return true;
+        });
+        const list = activeTab === 'my' ? filtered.filter((b) => pwEnrolledSet.has(String(b.batch_id || ''))) : filtered;
+        document.getElementById('allCount').textContent = String(filtered.length);
+        document.getElementById('myCount').textContent = String(filtered.filter((b) => pwEnrolledSet.has(String(b.batch_id || ''))).length);
         const targetGrid = activeTab === 'my' ? document.getElementById('myGrid') : document.getElementById('allGrid');
         targetGrid.innerHTML = list.length ? list.map(renderPwCardHtml).join('') : '<div class="empty-state">No data found</div>';
       }
@@ -1100,7 +1137,7 @@
           pwBatchesList = reset ? fresh : [...pwBatchesList, ...fresh];
           pwHasMore = !!res.hasMore && fresh.length>0;
           if (reset) { renderPwGrid(); initPwBannerSlider(pwBatchesList); }
-          else if (fresh.length) grid.insertAdjacentHTML('beforeend', fresh.map(renderPwCardHtml).join(''));
+          else if (fresh.length) { renderPwGrid(); }
           if (pwHasMore) { lmWrap.classList.remove('hidden'); lmBtn.disabled=false; lmBtn.textContent='+ Load More PW Batches'; lmBtn.onclick=()=>{pwPage+=1;openPwBatchesHub(false);}; }
           else lmWrap.classList.add('hidden');
         } catch (err) {
@@ -1176,6 +1213,7 @@
       window.__pwPushItems = (subjectSlug,tagSlug,kind,name)=>{pwNavStack.push({level:'items',subjectSlug,tagSlug,kind,name});renderPwContentLevel();};
 
       function mountPwFallbackFrame(title, urls, errText) {
+        clearTimeout(window.__pwStuckTimer);
         const list = [...new Set((urls||[]).filter(Boolean))];
         cleanupPlayer();
         playerOverlay.classList.remove('hidden'); errorScreen.classList.add('hidden'); loaderScreen.classList.remove('hidden');
@@ -1348,9 +1386,11 @@
         lastFiltered = allBatches.filter(b => {
           const t = String(b.title||'');
           if (q && !t.toLowerCase().includes(q)) return false;
-          const isOld = /2025\s*-\s*26|25\s*-\s*26/i.test(t);
-          if (sessionFilter === 'latest' && isOld) return false;
-          if (sessionFilter === 'old' && !isOld) return false;
+          if (sessionFilter === 'latest') return /2026|2027/i.test(t) && !/2025\s*-\s*26|25\s*-\s*26/i.test(t);
+          if (sessionFilter === '2025') return /2025/i.test(t);
+          if (sessionFilter === '2024') return /2024/i.test(t);
+          if (sessionFilter === '2023') return /2023/i.test(t);
+          if (sessionFilter === 'old') return /2025\s*-\s*26|25\s*-\s*26/i.test(t);
           return true;
         });
         updateCounts(); renderActiveGrid();
@@ -1367,7 +1407,7 @@
         } catch (err) { document.getElementById('allGrid').innerHTML = `<div class="empty-state">Unable to load batches (${escapeHtml(err.message)})</div>`; }
       }
 
-      document.getElementById('sessionFilterBar').addEventListener('click', (e)=>{const p=e.target.closest('[data-filter]');if(!p)return;sessionFilter=p.dataset.filter;document.querySelectorAll('.filter-pill').forEach(x=>x.classList.toggle('active',x===p));render(true);});
+      document.getElementById('sessionFilterBar').addEventListener('click', (e)=>{const p=e.target.closest('[data-filter]');if(!p)return;sessionFilter=p.dataset.filter;document.querySelectorAll('.filter-pill').forEach(x=>x.classList.toggle('active',x===p));if(currentPlatform==='pw')renderPwGrid();else render(true);});
       document.getElementById('searchInput').addEventListener('input', ()=>{if(currentPlatform==='pw')renderPwGrid();else render(true);});
       document.getElementById('searchBtn').addEventListener('click', ()=>{if(currentPlatform==='pw')renderPwGrid();else render(true);});
       document.addEventListener('click', (e)=>{const eb=e.target.closest('[data-enroll-id]');if(eb){toggleEnroll(eb.dataset.enrollId,eb);return;}const sb=e.target.closest('.study-batch-btn');if(sb)openBatchDetail(sb.dataset.id,sb.dataset.title);});
@@ -1401,7 +1441,7 @@
 
       async function openBatchDetail(courseId, titleText) {
         currentPlatform = 'nt'; syncPlatformLogos(); activeCourseId = String(courseId); activeBatchObj = allBatches.find(b=>String(b.id)===activeCourseId)||null;
-        activeTabId = 'auto'; folderStack = ['0']; discoveredTimetableUrls = new Set();
+        activeTabId = 'auto'; folderStack = ['0'];
         batchListSection.classList.add('hidden'); batchContentSection.classList.remove('hidden');
         const finalTitle = titleText || activeBatchObj?.title || `Batch ${activeCourseId}`;
         document.getElementById('activeBatchTitle').textContent = finalTitle;
@@ -1483,12 +1523,22 @@
       let currentSpeed = 1, hlsInstance = null, videoEl = null, activeMediaUrl = '', activeTitle = '', lastPlayerLaunchArgs = null;
       let isSeeking = false, lastTimeRenderedSec = -1, lastPlayedPct = -1, hideUiTimer = null, lastTapTime = 0;
 
-      function showPlayerError(t, m) { loaderScreen.classList.add('hidden'); document.getElementById('bufferIndicator').classList.add('hidden'); document.getElementById('errorTitle').textContent = t; document.getElementById('errorMsg').textContent = m; errorScreen.classList.remove('hidden'); }
+      function showPlayerError(t, m) { clearTimeout(window.__pwStuckTimer); loaderScreen.classList.add('hidden'); document.getElementById('bufferIndicator').classList.add('hidden'); document.getElementById('errorTitle').textContent = t; document.getElementById('errorMsg').textContent = m; errorScreen.classList.remove('hidden'); }
       function formatTime(sec) { if (!sec || isNaN(sec) || sec < 0) return '00:00'; const t=Math.floor(sec),h=Math.floor(t/3600),m=Math.floor((t%3600)/60),s=t%60; return h>0?`${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`:`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`; }
       function updateSeekVisuals(p) { const pp=Math.max(0,Math.min(100,p||0)); if(Math.abs(pp-lastPlayedPct)>=0.05||pp===0){lastPlayedPct=pp;document.getElementById('sliderPlayed').style.transform=`scaleX(${pp/100})`;document.getElementById('sliderThumb').style.left=`${pp}%`;} }
       function showControls(autoHide=true){ controlsLayer.classList.remove('hidden-ui'); clearTimeout(hideUiTimer); if(autoHide&&videoEl&&!videoEl.paused) hideUiTimer=setTimeout(()=>controlsLayer.classList.add('hidden-ui'),3400); }
       function flashSkip(txt){ const sf=document.getElementById('skipFeedback'); sf.textContent=txt; sf.classList.add('show'); setTimeout(()=>sf.classList.remove('show'),650); }
-      function cleanupPlayer(){ clearTimeout(hideUiTimer); if(hlsInstance){hlsInstance.destroy();hlsInstance=null;} videoEl=null; activeMediaUrl=''; videoWrapper.innerHTML=''; document.getElementById('downloadOpenBtn').classList.add('hidden'); document.getElementById('settingsMenu').classList.add('hidden'); document.getElementById('moreMenu').classList.add('hidden'); updateSeekVisuals(0); document.getElementById('seekBar').value=0; document.getElementById('currentTimeText').textContent='00:00'; document.getElementById('durationText').textContent='00:00'; }
+      function cleanupPlayer(){ clearTimeout(hideUiTimer); clearTimeout(window.__pwStuckTimer); if(hlsInstance){hlsInstance.destroy();hlsInstance=null;} videoEl=null; activeMediaUrl=''; videoWrapper.innerHTML=''; document.getElementById('downloadOpenBtn').classList.add('hidden'); document.getElementById('settingsMenu').classList.add('hidden'); document.getElementById('moreMenu').classList.add('hidden'); updateSeekVisuals(0); document.getElementById('seekBar').value=0; document.getElementById('currentTimeText').textContent='00:00'; document.getElementById('durationText').textContent='00:00'; }
+
+      function armPwStuckGuard(title) {
+        clearTimeout(window.__pwStuckTimer);
+        window.__pwStuckTimer = setTimeout(() => {
+          if (currentPlatform !== 'pw') return;
+          if (!videoEl || (videoEl.readyState < 2 && videoEl.currentTime === 0)) {
+            mountPwFallbackFrame(title, window.__pwFallbackQueue || [], 'Stream temporarily unavailable.');
+          }
+        }, 6500);
+      }
 
       async function launchCustomPlayer(opts) {
         lastPlayerLaunchArgs = opts; cleanupPlayer();
@@ -1506,7 +1556,7 @@
           videoEl.addEventListener('loadeddata', hideLoader, { once:true });
           videoEl.addEventListener('loadedmetadata', () => { document.getElementById('durationText').textContent = formatTime(videoEl.duration); });
           videoEl.addEventListener('waiting', () => document.getElementById('bufferIndicator').classList.remove('hidden'));
-          videoEl.addEventListener('playing', () => { hideLoader(); document.getElementById('bufferIndicator').classList.add('hidden'); showControls(true); });
+          videoEl.addEventListener('playing', () => { clearTimeout(window.__pwStuckTimer); hideLoader(); document.getElementById('bufferIndicator').classList.add('hidden'); showControls(true); });
           videoEl.addEventListener('timeupdate', () => {
             if (isSeeking) return;
             const cur = videoEl.currentTime||0, dur = videoEl.duration||0, sec = Math.floor(cur);
@@ -1518,13 +1568,17 @@
             if (window.Hls?.isSupported()) {
               qualityBadge.textContent = 'AUTO'; hlsInstance = new window.Hls({enableWorker:true});
               hlsInstance.loadSource(streamUrl); hlsInstance.attachMedia(videoEl);
+              if (currentPlatform === 'pw') armPwStuckGuard(activeTitle);
               hlsInstance.on(window.Hls.Events.MANIFEST_PARSED, ()=>{videoEl.play().catch(hideLoader);});
               hlsInstance.on(window.Hls.Events.ERROR, (_,err)=>{ if(err.fatal){ if(currentPlatform==='pw'&&window.__pwFallbackQueue?.length) mountPwFallbackFrame(activeTitle,window.__pwFallbackQueue,'Stream busy.'); else showPlayerError('Stream Error','HLS stream load nahi ho pa raha.'); } });
               return;
             }
           }
           qualityBadge.textContent = 'MP4'; videoEl.src = streamUrl; videoEl.play().catch(hideLoader);
-        } catch (err) { showPlayerError('Stream Failed', err.message || 'Error'); }
+        } catch (err) {
+          if (currentPlatform === 'pw' && window.__pwFallbackQueue?.length) return mountPwFallbackFrame(activeTitle, window.__pwFallbackQueue, err.message || 'Stream busy.');
+          showPlayerError('Stream Failed', err.message || 'Error');
+        }
       }
 
       document.getElementById('backBtn').addEventListener('click', ()=>{cleanupPlayer();playerOverlay.classList.add('hidden');});
