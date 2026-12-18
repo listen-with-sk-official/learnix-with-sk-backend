@@ -111,6 +111,24 @@ def verify_session_token(full_token, origin):
     return rec["uses"] <= 250
 
 
+def verify_download_token(full_token):
+    if not full_token or "." not in full_token:
+        return False
+    parts = full_token.split(".")
+    if len(parts) != 3:
+        return False
+    tok, exp_str, sig = parts
+    rec = issued_tokens.get(tok)
+    if not rec:
+        return False
+    now = int(time.time())
+    if rec["exp"] < now:
+        return False
+    origin = rec["origin"]
+    expected = hmac.new(APP_SECRET.encode("utf-8"), f"{tok}:{origin}:{exp_str}".encode("utf-8"), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, sig)
+
+
 def derive_stream_key(token_str, ts_str, nonce_str):
     return hashlib.sha256(f"{APP_SECRET}:{token_str}:{ts_str}:{nonce_str}".encode("utf-8")).digest()
 
@@ -614,6 +632,7 @@ def proxy_hls_segment():
                 headers={
                     "Content-Type": "application/vnd.apple.mpegurl",
                     "Access-Control-Allow-Origin": cors_origin,
+                    "X-Content-Type-Options": "nosniff",
                     "Cache-Control": "no-store",
                 },
             )
@@ -621,6 +640,7 @@ def proxy_hls_segment():
         resp_headers = {
             "Content-Type": content_type,
             "Access-Control-Allow-Origin": cors_origin,
+            "X-Content-Type-Options": "nosniff",
             "Cache-Control": "no-cache",
         }
         if upstream.headers.get("Content-Length"):
@@ -634,6 +654,9 @@ def download_pdf_with_title():
     referer = (request.headers.get("Referer") or "").strip()
     if referer and not any(referer.startswith(p) for p in ALLOWED_REFERER_PREFIXES):
         return jsonify({"error": "Error"}), 403
+    tok = str(request.args.get("t") or "").strip()
+    if not verify_download_token(tok):
+        return jsonify({"error": "Error"}), 403
     file_url = str(request.args.get("url") or "").strip()
     title = str(request.args.get("title") or "LERNIX_Notes").strip()
     if not file_url.startswith(("http://", "https://")):
@@ -645,6 +668,7 @@ def download_pdf_with_title():
         resp_headers = {
             "Content-Type": upstream.headers.get("Content-Type", "application/pdf"),
             "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Content-Type-Options": "nosniff",
             "Cache-Control": "no-cache",
         }
         if upstream.headers.get("Content-Length"):
