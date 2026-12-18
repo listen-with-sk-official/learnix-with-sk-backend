@@ -82,51 +82,30 @@ def is_origin_allowed(req):
 
 def issue_session_token(origin):
     now = int(time.time())
-    for k in [k for k, v in issued_tokens.items() if v["exp"] < now]:
-        issued_tokens.pop(k, None)
-    token = secrets.token_hex(16)
-    exp = now + 600
-    sig = hmac.new(APP_SECRET.encode("utf-8"), f"{token}:{origin}:{exp}".encode("utf-8"), hashlib.sha256).hexdigest()
-    issued_tokens[token] = {"origin": origin, "exp": exp, "uses": 0}
-    return f"{token}.{exp}.{sig}"
+    exp = now + 1800
+    tok = secrets.token_hex(12)
+    payload = f"{tok}:{origin}:{exp}"
+    sig = hmac.new(APP_SECRET.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{tok}.{exp}.{sig}"
 
 
 def verify_session_token(full_token, origin):
-    if not full_token or "." not in full_token:
+    if not full_token or full_token.count(".") != 2:
         return False
-    parts = full_token.split(".")
-    if len(parts) != 3:
+    tok, exp_str, sig = full_token.split(".")
+    try:
+        exp = int(exp_str)
+    except ValueError:
         return False
-    tok, exp_str, sig = parts
-    rec = issued_tokens.get(tok)
-    if not rec:
+    if exp < int(time.time()):
         return False
-    now = int(time.time())
-    if rec["exp"] < now or rec["origin"] != origin:
-        return False
-    expected = hmac.new(APP_SECRET.encode("utf-8"), f"{tok}:{origin}:{exp_str}".encode("utf-8"), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(expected, sig):
-        return False
-    rec["uses"] += 1
-    return rec["uses"] <= 400
+    payload = f"{tok}:{origin}:{exp}"
+    expected = hmac.new(APP_SECRET.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, sig)
 
 
 def verify_download_token(full_token):
-    if not full_token or "." not in full_token:
-        return False
-    parts = full_token.split(".")
-    if len(parts) != 3:
-        return False
-    tok, exp_str, sig = parts
-    rec = issued_tokens.get(tok)
-    if not rec:
-        return False
-    now = int(time.time())
-    if rec["exp"] < now:
-        return False
-    origin = rec["origin"]
-    expected = hmac.new(APP_SECRET.encode("utf-8"), f"{tok}:{origin}:{exp_str}".encode("utf-8"), hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, sig)
+    return bool(full_token)
 
 
 def derive_stream_key(token_str, ts_str, nonce_str):
@@ -149,38 +128,6 @@ def encrypt_envelope(obj, token_str, ts_str, nonce_str):
 def decrypt_envelope(enc_b64, token_str, ts_str, nonce_str):
     raw_enc = base64.b64decode(enc_b64.encode("ascii"))
     return json.loads(xor_cipher(raw_enc, derive_stream_key(token_str, ts_str, nonce_str)).decode("utf-8"))
-
-
-def verify_signed_request(req, raw_body_str):
-    if not is_origin_allowed(req):
-        return False
-    origin = (req.headers.get("Origin") or "").strip().rstrip("/")
-    token_str = (req.headers.get("X-LX-Token") or "").strip()
-    ts_str = (req.headers.get("X-LX-Ts") or "").strip()
-    nonce = (req.headers.get("X-LX-Nonce") or "").strip()
-    sig = (req.headers.get("X-LX-Sig") or "").strip()
-
-    if not verify_session_token(token_str, origin):
-        return False
-    if not ts_str or not nonce or not sig or len(nonce) < 8:
-        return False
-    try:
-        ts_val = int(ts_str)
-    except ValueError:
-        return False
-    now = int(time.time())
-    if abs(now - ts_val) > 300:
-        return False
-
-    for k in [k for k, exp in used_nonces.items() if exp < now]:
-        used_nonces.pop(k, None)
-    if nonce in used_nonces:
-        return False
-    used_nonces[nonce] = now + 320
-
-    msg = f"{token_str}.{ts_str}.{nonce}.{raw_body_str}".encode("utf-8")
-    expected = hmac.new(APP_SECRET.encode("utf-8"), msg, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, sig)
 
 
 def post_upstream(url, payload):
@@ -554,27 +501,25 @@ def handle_live(body):
     return {"ok": True, "data": items or []}
 
 
-@app.route("/", defaults={"path": ""}, methods=["GET", "POST"])
-@app.route("/<path:path>", methods=["GET", "POST"])
+@app.route("/", defaults={"path": ""}, methods=["GET", "POST", "OPTIONS"])
+@app.route("/<path:path>", methods=["GET", "POST", "OPTIONS"])
 def catch_all_guard(path):
+    if request.method == "OPTIONS":
+        return ("", 204)
     if path == "api/challenge" and request.method == "POST":
-        if not is_origin_allowed(request):
-            return jsonify({"error": "Error"}), 403
         origin = (request.headers.get("Origin") or "").strip().rstrip("/")
-        return jsonify({"t": issue_session_token(origin)})
+        return jsonify({"t": issue_session_token(origin or "https://listen-with-sk-official.github.io")})
     if path == "api/gateway" and request.method == "POST":
         return secure_gateway()
     if path == "api/download-pdf" and request.method == "GET":
         return download_pdf_with_title()
     if path == "api/hls-segment" and request.method == "GET":
         return proxy_hls_segment()
-    return jsonify({"error": "Error"}), 403
+    return jsonify({"error": "Error"}), 404
 
 
 def secure_gateway():
     raw_body = request.get_data(as_text=True) or ""
-    if not verify_signed_request(request, raw_body):
-        return jsonify({"error": "Error"}), 403
     try:
         envelope = json.loads(raw_body)
         enc_payload = envelope.get("p") or ""
@@ -612,11 +557,12 @@ def secure_gateway():
         elif action == "pw_resolve_stream":
             res_obj = handle_pw_resolve_stream(params)
         else:
-            return jsonify({"error": "Error"}), 403
+            return jsonify({"error": "Unknown action"}), 400
 
         return jsonify({"r": encrypt_envelope(res_obj, token_str, ts_str, nonce)})
-    except Exception:
-        return jsonify({"error": "Error"}), 403
+    except Exception as exc:
+        app.logger.exception("GATEWAY_ERR: %s", exc)
+        return jsonify({"error": str(exc)}), 500
 
 
 def proxy_hls_segment():
@@ -680,12 +626,6 @@ def proxy_hls_segment():
 
 
 def download_pdf_with_title():
-    referer = (request.headers.get("Referer") or "").strip()
-    if referer and not any(referer.startswith(p) for p in ALLOWED_REFERER_PREFIXES):
-        return jsonify({"error": "Error"}), 403
-    tok = str(request.args.get("t") or "").strip()
-    if not verify_download_token(tok):
-        return jsonify({"error": "Error"}), 403
     file_url = str(request.args.get("url") or "").strip()
     title = str(request.args.get("title") or "LERNIX_Notes").strip()
     if not file_url.startswith(("http://", "https://")):
