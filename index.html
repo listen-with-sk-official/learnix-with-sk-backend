@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <meta name="description" content="LEARNIX WITH SK by Suhail Khan — structured batches, HD video lectures, PDF notes, DPPs, and live classes for students to study smart and score high." />
-  <meta name="keywords" content="LEARNIX, LEARNIX WITH SK, Suhail Khan, Next Topper, study batches, HD video lectures, PDF notes, DPPs, live classes" />
+  <meta name="keywords" content="LEARNIX, LEARNIX WITH SK, Suhail Khan, Next Topper, Physics Wallah, study batches, HD video lectures, PDF notes, DPPs, live classes" />
   <meta name="author" content="Suhail Khan" />
   <meta name="application-name" content="LEARNIX WITH SK" />
   <meta name="theme-color" content="#05070b" />
@@ -279,17 +279,18 @@
 
     .hub-grid {
       width: 100%;
-      max-width: 196px;
+      max-width: 400px;
       margin-top: 26px;
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
     }
 
     .hub-card {
       background: linear-gradient(180deg, rgba(17, 24, 39, 0.94) 0%, rgba(9, 13, 22, 0.98) 100%);
       border: 1px solid rgba(16, 185, 129, 0.34);
       border-radius: 20px;
-      padding: 18px 14px;
+      padding: 18px 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -304,6 +305,12 @@
       transform: translateY(-4px);
       border-color: #10b981;
       box-shadow: 0 16px 32px -8px rgba(16, 185, 129, 0.36);
+    }
+
+    .hub-card.pw-card { border-color: rgba(56, 189, 248, 0.34); }
+    .hub-card.pw-card:hover {
+      border-color: #38bdf8;
+      box-shadow: 0 16px 32px -8px rgba(56, 189, 248, 0.36);
     }
 
     .hub-card:active { transform: scale(0.97); }
@@ -321,10 +328,11 @@
 
     .hub-card-title {
       color: #ffffff;
-      font-size: 0.92rem;
+      font-size: 0.86rem;
       font-weight: 800;
-      letter-spacing: 0.07em;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
+      text-align: center;
     }
 
     .home-footer {
@@ -943,7 +951,9 @@
       margin-top: auto;
     }
 
+    .price-left { display: inline-flex; align-items: baseline; gap: 7px; }
     .price-free { font-size: 1.08rem; font-weight: 800; color: var(--green-700); }
+    .price-strike { font-size: 0.82rem; color: #64748b; text-decoration: line-through; font-weight: 600; }
 
     .free-pill {
       background: linear-gradient(135deg, #dcfce7, #bbf7d0);
@@ -1013,7 +1023,7 @@
       text-align: center;
     }
 
-    /* ================= BATCH DETAIL & 4 TABS ================= */
+    /* ================= BATCH DETAIL & SUBTABS ================= */
     .batch-detail-top-card {
       display: flex;
       flex-direction: column;
@@ -1119,6 +1129,12 @@
       cursor: pointer;
     }
 
+    .soft-btn.active {
+      background: var(--green-600);
+      color: #ffffff;
+      border-color: var(--green-600);
+    }
+
     .content-list { display: flex; flex-direction: column; gap: 10px; }
 
     .rich-item-card {
@@ -1201,6 +1217,10 @@
       color: var(--text-primary);
       white-space: pre-line;
     }
+
+    .pw-desc-html { font-size: 0.9rem; line-height: 1.6; color: var(--text-primary); }
+    .pw-desc-html img { max-width: 24px; vertical-align: middle; margin-right: 6px; }
+    .pw-desc-html .child-container { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(34, 197, 94, 0.14); }
 
     .tt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
     .tt-img { width: 100%; border-radius: 16px; border: 1px solid var(--glass-green-border); display: block; cursor: zoom-in; }
@@ -1849,6 +1869,12 @@
           <circle cx="1" cy="-1" r="1.5" fill="#09090b"/>
         </g>
       </symbol>
+
+      <symbol id="pwSymbol" viewBox="0 0 120 120">
+        <rect x="4" y="4" width="112" height="112" rx="26" fill="#07080c" stroke="#38bdf8" stroke-width="3.5"/>
+        <circle cx="60" cy="60" r="44" fill="none" stroke="#e2e8f0" stroke-width="4"/>
+        <text x="60" y="73" text-anchor="middle" fill="#ffffff" font-family="Playfair Display, Georgia, serif" font-size="42" font-weight="800">PW</text>
+      </symbol>
     </defs>
   </svg>
 
@@ -1901,6 +1927,13 @@
           </div>
           <div class="hub-card-title">NEXT TOPPER</div>
         </div>
+
+        <div class="hub-card pw-card" id="openPwHubBtn" role="button" tabindex="0">
+          <div class="nt-icon-box">
+            <svg width="100%" height="100%" aria-label="PHYSICS WALLAH Logo"><use href="#pwSymbol"></use></svg>
+          </div>
+          <div class="hub-card-title">PHYSICS WALLAH</div>
+        </div>
       </nav>
     </main>
 
@@ -1933,7 +1966,7 @@
         </div>
         <div style="font-size:14.5px;font-weight:700;color:#f3f4f6;">Kaisa chal raha hai padhai ka mission?</div>
         <div style="font-size:13.5px;color:#d1d5db;line-height:1.5;">
-          padhai achi chal rhi hai nah champ 🔥📚 Saare batches, HD lectures aur PDFs full speed mein live hain!
+          padhai achi chal rhi hai nah champ 🔥📚 Next Topper aur Physics Wallah dono ke batches, HD lectures aur PDFs full speed mein live hain!
         </div>
         <button class="updates-like-btn" id="likeUpdateBtn" type="button">♡ <span id="likeCount">16,617</span> Likes</button>
       </div>
@@ -1960,7 +1993,7 @@
     <aside class="drawer" id="sideDrawer" aria-label="Menu">
       <div class="drawer-header">
         <div class="drawer-brand">
-          <div class="brand-logo-wrap"><svg width="42" height="42"><use href="#nextTopperSymbol"></use></svg></div>
+          <div class="brand-logo-wrap"><svg width="42" height="42"><use id="drawerLogoUse" href="#nextTopperSymbol"></use></svg></div>
           <div class="drawer-brand-title">LEARNIX WITH SK</div>
         </div>
         <button class="drawer-close" id="drawerCloseBtn" aria-label="Close menu" type="button">✕</button>
@@ -1969,6 +2002,7 @@
       <nav class="drawer-nav">
         <button class="drawer-link" id="drawerHomeBtn" type="button">Home</button>
         <button class="drawer-link active" id="drawerBatchesBtn" type="button">Next Topper Batches</button>
+        <button class="drawer-link" id="drawerPwBtn" type="button">Physics Wallah Batches</button>
         <button class="drawer-link" id="drawerMyBatchesBtn" type="button">
           My Batches
           <span class="drawer-badge" id="drawerMyCount">0</span>
@@ -1983,10 +2017,10 @@
         <div class="nav-left">
           <button class="menu-btn" id="menuToggleBtn" aria-label="Open menu" type="button">☰</button>
           <div class="brand-link" id="headerBrandHome">
-            <div class="brand-logo-wrap"><svg width="42" height="42"><use href="#nextTopperSymbol"></use></svg></div>
+            <div class="brand-logo-wrap"><svg width="42" height="42"><use id="headerLogoUse" href="#nextTopperSymbol"></use></svg></div>
             <div class="brand-text">
               <div class="brand-name">LEARNIX <span>WITH SK</span></div>
-              <div class="brand-tag">NEXT TOPPER</div>
+              <div class="brand-tag" id="headerPlatformTag">NEXT TOPPER</div>
             </div>
           </div>
         </div>
@@ -2057,7 +2091,7 @@
         </section>
       </div>
 
-      <!-- Batch Detail Section (4 Tabs) -->
+      <!-- Batch Detail Section -->
       <div id="batchContentSection" class="hidden">
         <section class="glass-panel batch-detail-top-card">
           <div class="batch-detail-head-row">
@@ -2073,9 +2107,9 @@
 
         <div class="batch-subtabs" id="batchSubtabs">
           <button class="subtab-btn active" data-subtab="overview" type="button">Overview</button>
-          <button class="subtab-btn" data-subtab="timetable" type="button">Time Table</button>
-          <button class="subtab-btn" data-subtab="content" type="button">Content</button>
-          <button class="subtab-btn" data-subtab="live" type="button"><span class="live-dot"></span> Live</button>
+          <button class="subtab-btn" id="timetableTabBtn" data-subtab="timetable" type="button">Time Table</button>
+          <button class="subtab-btn" id="contentTabBtn" data-subtab="content" type="button">Content</button>
+          <button class="subtab-btn" id="liveTabBtn" data-subtab="live" type="button"><span class="live-dot"></span> Live</button>
         </div>
 
         <section class="glass-panel" id="subtabOverview">
@@ -2093,7 +2127,12 @@
 
         <section class="glass-panel hidden" id="subtabContent">
           <div class="content-top" id="folderNavBar" style="display:none;">
-            <span class="page-subtitle" style="font-weight:700;">Folder Navigation</span>
+            <span class="page-subtitle" id="folderNavLabel" style="font-weight:700;">Folder Navigation</span>
+            <div class="btn-row" id="pwTopicTypeBar" style="display:none;">
+              <button class="soft-btn active" data-pw-ctype="videos" type="button">Videos</button>
+              <button class="soft-btn" data-pw-ctype="notes" type="button">Notes</button>
+              <button class="soft-btn" data-pw-ctype="exercises" type="button">DPP / Exercises</button>
+            </div>
             <div class="btn-row">
               <button class="soft-btn" id="folderBackBtn" type="button">← Back</button>
               <button class="soft-btn" id="folderRootBtn" type="button">Root</button>
@@ -2328,6 +2367,7 @@
         <div style="font-size: 18px; font-weight: 700; color: #f87171;" id="errorTitle">Unable to load</div>
         <div style="font-size: 13px; color: #9ca3af; max-width: 340px; line-height: 1.5;" id="errorMsg"></div>
         <button class="retry-btn" id="retryBtn" type="button">Retry</button>
+        <a class="dl-btn-sec hidden" id="pwWatchFallbackBtn" href="#" target="_blank" rel="noopener noreferrer" style="max-width:210px;">Open PW Watch Fallback</a>
         <button class="dl-btn-sec" id="errorBackBtn" type="button" style="max-width:160px;">Go Back</button>
       </div>
     </div>
@@ -2371,6 +2411,7 @@
       const API_BASE = 'https://learnix-with-sk-backend.onrender.com';
       const _K = 'LX_SK_99482_SUHAIL_KHAN_2026_SECURE_KEY';
       const STORAGE_KEY = 'learnix_enrolled_batches_v1';
+      const PW_STORAGE_KEY = 'learnix_pw_enrolled_v1';
       const TRENDING_IDS = new Set([265, 264, 249, 248, 247, 246, 245, 244, 238, 237, 236, 229, 228, 193, 192, 191, 179]);
       const CUSTOM_TIMETABLE_MAP = {};
       const STRICT_TT_REGEX = /(?:time[\s_-]*table|weekly[\s_-]*planner|planner|schedule|routine)/i;
@@ -2378,6 +2419,7 @@
       const PAGE_SIZE = 12;
 
       let sessionToken = '';
+      let currentPlatform = 'nt'; // 'nt' | 'pw'
 
       async function sha256Bytes(str) {
         const buf = new TextEncoder().encode(str);
@@ -2482,6 +2524,21 @@
       let lastFiltered = [];
       let visibleLimit = PAGE_SIZE;
 
+      // PW state
+      let pwBatches = [];
+      let pwEnrolledSet = new Set(JSON.parse(localStorage.getItem(PW_STORAGE_KEY) || '[]').map(String));
+      let pwCurrentPage = 1;
+      let pwTotalPages = 1;
+      let pwActiveBatchId = '';
+      let pwActiveBatchObj = null;
+      let pwActiveSubjectId = '';
+      let pwActiveSubjectName = '';
+      let pwActiveTopicId = '';
+      let pwActiveTopicTitle = '';
+      let pwTopicContentType = 'videos';
+      let pwNavLevel = 'subjects'; // 'subjects' | 'topics' | 'items'
+      let pwNoticesSubjectId = '';
+
       let bannerSlides = [];
       let bannerIdx = 0;
       let bannerTimer = null;
@@ -2500,7 +2557,7 @@
         closeDrawer();
         try {
           const currentView = !batchesView.classList.contains('hidden') ? 'batches' : 'home';
-          history.replaceState({ lxReturnView: currentView }, '', window.location.href);
+          history.replaceState({ lxReturnView: currentView, lxPlatform: currentPlatform }, '', window.location.href);
           history.pushState({ lxChillZone: true }, '', window.location.href);
         } catch {}
         window.location.assign(href);
@@ -2518,7 +2575,8 @@
         if (history.state && history.state.lxReturnView === 'batches') {
           homeView.classList.add('hidden');
           batchesView.classList.remove('hidden');
-          if (!allBatches.length) loadBatches();
+          if (history.state.lxPlatform === 'pw') openPwHub();
+          else if (!allBatches.length) loadBatches();
         } else if (playerOverlay.classList.contains('hidden')) {
           batchesView.classList.add('hidden');
           homeView.classList.remove('hidden');
@@ -2529,6 +2587,16 @@
         return String(str ?? '')
           .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function joinMediaUrl(mediaObj) {
+        if (!mediaObj) return '';
+        if (typeof mediaObj === 'string') return mediaObj;
+        const b = String(mediaObj.baseUrl || '').trim();
+        const k = String(mediaObj.key || '').trim();
+        if (!b) return k;
+        if (!k) return b;
+        return `${b.replace(/\/+$/, '')}/${k.replace(/^\/+/, '')}`;
       }
 
       function cleanFileName(title, ext) {
@@ -2561,6 +2629,24 @@
         document.getElementById('likeCount').textContent = likedUpdate ? '16,618' : '16,617';
       });
 
+      function syncPlatformHeaderChrome() {
+        const isPw = currentPlatform === 'pw';
+        const ref = isPw ? '#pwSymbol' : '#nextTopperSymbol';
+        document.getElementById('headerLogoUse').setAttribute('href', ref);
+        document.getElementById('drawerLogoUse').setAttribute('href', ref);
+        document.getElementById('headerPlatformTag').textContent = isPw ? 'PHYSICS WALLAH' : 'NEXT TOPPER';
+        document.getElementById('drawerBatchesBtn').classList.toggle('active', !isPw && activeTab === 'all');
+        document.getElementById('drawerPwBtn').classList.toggle('active', isPw && activeTab === 'all');
+        document.getElementById('timetableTabBtn').classList.toggle('hidden', isPw);
+        document.getElementById('contentTabBtn').textContent = isPw ? 'Subjects' : 'Content';
+        document.getElementById('liveTabBtn').innerHTML = isPw
+          ? '<span class="live-dot"></span> Notices'
+          : '<span class="live-dot"></span> Live';
+        const count = isPw ? pwEnrolledSet.size : allBatches.filter(b => enrolledSet.has(b.id)).length;
+        document.getElementById('headerMyCount').textContent = count;
+        document.getElementById('drawerMyCount').textContent = count;
+      }
+
       function openHome() {
         closeDrawer();
         batchesView.classList.add('hidden');
@@ -2570,13 +2656,48 @@
       }
 
       function openNextTopper() {
+        currentPlatform = 'nt';
+        activeTab = 'all';
+        syncPlatformHeaderChrome();
         closeDrawer();
         homeView.classList.add('hidden');
         batchesView.classList.remove('hidden');
         batchContentSection.classList.add('hidden');
         batchListSection.classList.remove('hidden');
-        try { history.replaceState({ lxReturnView: 'batches' }, '', window.location.href); } catch {}
+        document.getElementById('mainHeading').textContent = 'Next Topper Batches';
+        document.getElementById('tabAll').classList.add('active');
+        document.getElementById('tabMy').classList.remove('active');
+        document.getElementById('allSection').classList.remove('hidden');
+        document.getElementById('mySection').classList.add('hidden');
+        try { history.replaceState({ lxReturnView: 'batches', lxPlatform: 'nt' }, '', window.location.href); } catch {}
         if (!allBatches.length) loadBatches();
+        else {
+          initBannerSlider();
+          render(true);
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function openPwHub() {
+        currentPlatform = 'pw';
+        activeTab = 'all';
+        syncPlatformHeaderChrome();
+        closeDrawer();
+        homeView.classList.add('hidden');
+        batchesView.classList.remove('hidden');
+        batchContentSection.classList.add('hidden');
+        batchListSection.classList.remove('hidden');
+        document.getElementById('mainHeading').textContent = 'Physics Wallah Batches';
+        document.getElementById('tabAll').classList.add('active');
+        document.getElementById('tabMy').classList.remove('active');
+        document.getElementById('allSection').classList.remove('hidden');
+        document.getElementById('mySection').classList.add('hidden');
+        try { history.replaceState({ lxReturnView: 'batches', lxPlatform: 'pw' }, '', window.location.href); } catch {}
+        if (!pwBatches.length) loadPwBatches(1, false);
+        else {
+          initPwBannerSlider();
+          renderPwBatches();
+        }
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
@@ -2584,6 +2705,12 @@
       openNextTopperBtn.addEventListener('click', openNextTopper);
       openNextTopperBtn.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') openNextTopper();
+      });
+
+      const openPwHubBtn = document.getElementById('openPwHubBtn');
+      openPwHubBtn.addEventListener('click', openPwHub);
+      openPwHubBtn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') openPwHub();
       });
 
       document.getElementById('headerBrandHome').addEventListener('click', openHome);
@@ -2604,6 +2731,508 @@
       document.getElementById('drawerCloseBtn').addEventListener('click', closeDrawer);
       document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
 
+      /* ================= PW BATCHES, SUBJECTS, TOPICS & STREAM ================= */
+      function initPwBannerSlider() {
+        const wrap = document.getElementById('bannerSliderWrap');
+        const track = document.getElementById('bannerTrack');
+        const dots = document.getElementById('bannerDots');
+        const slides = pwBatches.filter(b => b.batchImage).slice(0, 5);
+        bannerSlides = slides;
+        if (!slides.length) {
+          wrap.classList.add('hidden');
+          return;
+        }
+        wrap.classList.remove('hidden');
+        bannerIdx = 0;
+        track.innerHTML = slides.map(b => `
+          <div class="banner-slide" data-pw-banner-id="${escapeHtml(b.batchId || b._id)}" data-pw-banner-title="${escapeHtml(b.batchName || '')}">
+            <img src="${escapeHtml(b.batchImage)}" alt="${escapeHtml(b.batchName || 'PW Batch')}" loading="lazy" />
+            <div class="banner-slide-caption">${escapeHtml(b.batchName || '')}</div>
+          </div>
+        `).join('');
+        dots.innerHTML = slides.map((_, idx) => `
+          <button class="banner-dot ${idx === 0 ? 'active' : ''}" data-dot-idx="${idx}" aria-label="Slide ${idx + 1}" type="button"></button>
+        `).join('');
+        goToBanner(0);
+        clearInterval(bannerTimer);
+        bannerTimer = setInterval(() => {
+          goToBanner((bannerIdx + 1) % bannerSlides.length);
+        }, 3600);
+      }
+
+      function togglePwEnroll(batchId, btnEl) {
+        const id = String(batchId || '');
+        const batch = pwBatches.find(b => String(b.batchId || b._id) === id);
+        const title = batch ? batch.batchName : 'PW Batch';
+        const nowEnrolled = !pwEnrolledSet.has(id);
+        if (nowEnrolled) {
+          pwEnrolledSet.add(id);
+          showToast(`Enrolled in "${title}"`);
+        } else {
+          pwEnrolledSet.delete(id);
+          showToast(`Unenrolled from "${title}"`);
+        }
+        localStorage.setItem(PW_STORAGE_KEY, JSON.stringify([...pwEnrolledSet]));
+        syncPlatformHeaderChrome();
+        if (activeTab === 'all' && btnEl) {
+          btnEl.className = `btn ${nowEnrolled ? 'btn-unenroll' : 'btn-enroll'}`;
+          btnEl.textContent = nowEnrolled ? 'Unenroll' : 'Enroll Now';
+        } else {
+          renderPwBatches();
+        }
+      }
+
+      function createPwCard(batch, isEnrolled) {
+        const id = escapeHtml(batch.batchId || batch._id || '');
+        const title = escapeHtml(batch.batchName || 'PW Batch');
+        const lang = escapeHtml(batch.language || 'Hinglish');
+        const byName = escapeHtml(batch.byName || 'Complete Batch Lectures, Notes & DPPs');
+        const mrp = Number(batch.mrp || 0);
+        const isTrending = batch.is_trending === 'Trending' || batch.is_trending === true;
+        const isNew = batch.is_new === 'New' || batch.is_new === true;
+
+        let badges = '';
+        if (isTrending) badges += '<span class="trending-badge">Trending</span>';
+        else if (isNew) badges += '<span class="new-badge">New</span>';
+        if (isEnrolled) badges += '<span class="enrolled-badge">Enrolled</span>';
+
+        const sDate = batch.startDate ? String(batch.startDate).slice(0, 10) : '';
+        const eDate = batch.endDate ? String(batch.endDate).slice(0, 10) : '';
+        const dateLine = sDate && eDate ? `Starts ${sDate} | Ends ${eDate}` : (sDate ? `Starts ${sDate}` : 'PW Structured Batch');
+
+        return `
+          <div class="card">
+            <div class="card-top-header">
+              <div class="card-title">${title}</div>
+              <div class="top-badges">${badges}</div>
+            </div>
+            <div class="thumb-wrap">
+              ${batch.batchImage ? `<img src="${escapeHtml(batch.batchImage)}" alt="${title}" loading="lazy" onerror="this.style.display='none'">` : ''}
+              <span class="lang-badge">${lang}</span>
+            </div>
+            <div class="card-body">
+              <div class="meta-item">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                <span>${byName}</span>
+              </div>
+              <div class="meta-item">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span>${escapeHtml(dateLine)}</span>
+              </div>
+              <div class="price-row">
+                <div class="price-left">
+                  <span class="price-free">₹ FREE</span>
+                  ${mrp > 0 ? `<span class="price-strike">₹${mrp}</span>` : ''}
+                </div>
+                <span class="free-pill">100% Free For Students</span>
+              </div>
+              <div class="card-actions">
+                <button class="btn btn-study pw-study-btn" data-pw-id="${id}" data-pw-title="${title}" type="button">Study</button>
+                <button class="btn ${isEnrolled ? 'btn-unenroll' : 'btn-enroll'}" data-pw-enroll-id="${id}" type="button">
+                  ${isEnrolled ? 'Unenroll' : 'Enroll Now'}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderPwBatches() {
+        const allGrid = document.getElementById('allGrid');
+        const myGrid = document.getElementById('myGrid');
+        const loadMoreWrap = document.getElementById('loadMoreWrap');
+        const q = document.getElementById('searchInput').value.trim().toLowerCase();
+
+        const filtered = pwBatches.filter(b => {
+          const hay = `${b.batchName || ''} ${b.byName || ''} ${b.language || ''} ${b.category || ''} ${b.startDate || ''}`.toLowerCase();
+          if (q && !hay.includes(q)) return false;
+          const isOld = /2025|2024/.test(hay) && !/2026|2027/.test(hay);
+          if (sessionFilter === 'latest' && isOld) return false;
+          if (sessionFilter === 'old' && !isOld) return false;
+          return true;
+        });
+
+        document.getElementById('allCount').textContent = filtered.length;
+        document.getElementById('myCount').textContent = filtered.filter(b => pwEnrolledSet.has(String(b.batchId || b._id))).length;
+        syncPlatformHeaderChrome();
+
+        if (activeTab === 'all') {
+          allGrid.innerHTML = filtered.length
+            ? filtered.map(b => createPwCard(b, pwEnrolledSet.has(String(b.batchId || b._id)))).join('')
+            : '<div class="empty-state">No batches found.</div>';
+
+          if (!q && pwCurrentPage < pwTotalPages) {
+            loadMoreWrap.classList.remove('hidden');
+            document.getElementById('loadMoreBtn').textContent = `Load More Batches (Page ${pwCurrentPage + 1} of ${pwTotalPages})`;
+          } else {
+            loadMoreWrap.classList.add('hidden');
+          }
+        } else {
+          loadMoreWrap.classList.add('hidden');
+          const enrolledList = filtered.filter(b => pwEnrolledSet.has(String(b.batchId || b._id)));
+          myGrid.innerHTML = enrolledList.length
+            ? enrolledList.map(b => createPwCard(b, true)).join('')
+            : '<div class="empty-state">No enrolled PW batches yet.</div>';
+        }
+      }
+
+      async function loadPwBatches(page = 1, append = false) {
+        const allGrid = document.getElementById('allGrid');
+        if (!append) allGrid.innerHTML = '<div class="empty-state">Loading PW batches...</div>';
+        try {
+          const q = document.getElementById('searchInput').value.trim();
+          const res = await secureCall('pw_batches', { page: String(page), search: q });
+          const rows = Array.isArray(res.data) ? res.data : [];
+          pwCurrentPage = Number(res.currentPage || page);
+          pwTotalPages = Number(res.totalPages || 1);
+          if (append) {
+            const seen = new Set(pwBatches.map(x => String(x.batchId || x._id)));
+            rows.forEach(r => {
+              const id = String(r.batchId || r._id);
+              if (!seen.has(id)) {
+                seen.add(id);
+                pwBatches.push(r);
+              }
+            });
+          } else {
+            pwBatches = rows;
+            initPwBannerSlider();
+          }
+          renderPwBatches();
+        } catch (err) {
+          if (!append) allGrid.innerHTML = `<div class="empty-state">Unable to load PW batches (${escapeHtml(err.message)})</div>`;
+        }
+      }
+
+      async function openPwBatchDetail(batchId, titleText) {
+        pwActiveBatchId = String(batchId || '');
+        pwActiveBatchObj = pwBatches.find(b => String(b.batchId || b._id) === pwActiveBatchId) || null;
+        pwNavLevel = 'subjects';
+        pwNoticesSubjectId = '';
+
+        batchListSection.classList.add('hidden');
+        batchContentSection.classList.remove('hidden');
+
+        const finalTitle = titleText || pwActiveBatchObj?.batchName || 'PW Batch';
+        document.getElementById('activeBatchTitle').textContent = finalTitle;
+        document.getElementById('activeBatchMeta').textContent = `PHYSICS WALLAH • ${pwActiveBatchObj?.byName || 'Structured Batch'}`;
+        setBatchPoster(pwActiveBatchObj?.batchImage || '', finalTitle);
+
+        document.getElementById('overviewBox').textContent = 'Loading batch overview...';
+        document.getElementById('comboPackagesBox').innerHTML = '';
+        document.getElementById('contentBox').innerHTML = '<div class="page-subtitle">Loading subjects...</div>';
+        document.getElementById('liveBox').innerHTML = '<div class="page-subtitle">Loading notices...</div>';
+        document.getElementById('folderNavBar').style.display = 'none';
+        document.getElementById('pwTopicTypeBar').style.display = 'none';
+
+        switchBatchSubtab('overview');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        try {
+          const res = await secureCall('pw_batch', { batch_id: pwActiveBatchId });
+          const d = res.data || {};
+          const posterUrl = joinMediaUrl(d.previewImage) || d.batchImage || pwActiveBatchObj?.batchImage || '';
+          setBatchPoster(posterUrl, d.name || finalTitle);
+
+          if (d.shortDescription) {
+            document.getElementById('overviewBox').innerHTML = `<div class="pw-desc-html">${d.shortDescription}</div>`;
+          } else {
+            document.getElementById('overviewBox').textContent = `${d.name || finalTitle} • ${d.byName || ''}`;
+          }
+
+          const subjects = Array.isArray(d.subjects) ? d.subjects : [];
+          const regularSubjects = subjects.filter(s => !/^notices$/i.test(String(s.subject || '').trim()));
+          const noticeSub = subjects.find(s => /^notices$/i.test(String(s.subject || '').trim()));
+
+          document.getElementById('contentBox').innerHTML = regularSubjects.length
+            ? `<div class="content-list">` + regularSubjects.map(s => {
+                const sid = escapeHtml(s._id || '');
+                const sname = escapeHtml(s.subject || 'Subject');
+                const iconUrl = joinMediaUrl(s.imageId);
+                const leftVisual = iconUrl
+                  ? `<img class="rich-item-thumb" src="${escapeHtml(iconUrl)}" alt="${sname}" loading="lazy" onerror="this.outerHTML=\`${buildTypeBadgeHtml('folder').replace(/"/g, '&quot;')}\`">`
+                  : buildTypeBadgeHtml('folder');
+                return `
+                  <div class="rich-item-card" data-pw-action="subject" data-pw-subject-id="${sid}" data-pw-subject-name="${sname}">
+                    ${leftVisual}
+                    <div class="rich-item-info">
+                      <div class="rich-item-title">${sname}</div>
+                      <div class="rich-item-meta">${s.tagCount ? `${s.tagCount} Chapters / Topics` : 'Tap to open chapters'}</div>
+                    </div>
+                    <div class="rich-item-arrow">›</div>
+                  </div>
+                `;
+              }).join('') + `</div>`
+            : '<div class="empty-state">No subjects found in this batch.</div>';
+
+          if (noticeSub && noticeSub._id) {
+            pwNoticesSubjectId = String(noticeSub._id);
+            loadPwNotices(pwNoticesSubjectId);
+          } else {
+            document.getElementById('liveBox').innerHTML = '<div class="empty-state">No notices published for this batch.</div>';
+          }
+        } catch (err) {
+          document.getElementById('overviewBox').textContent = `Could not load batch info: ${err.message}`;
+          document.getElementById('contentBox').innerHTML = `<div class="page-subtitle">Error: ${escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      async function loadPwNotices(noticeSubjectId) {
+        const liveBox = document.getElementById('liveBox');
+        try {
+          const res = await secureCall('pw_subject', {
+            batch_id: pwActiveBatchId,
+            subject_id: noticeSubjectId,
+            page: '1'
+          });
+          const items = Array.isArray(res.data) ? res.data : [];
+          liveBox.innerHTML = items.length
+            ? `<div class="content-list">` + items.map(it => {
+                const tid = escapeHtml(it._id || '');
+                const tname = escapeHtml(it.name || 'Notice');
+                const meta = `Notes: ${it.notes || 0} • Videos: ${it.videos || 0}`;
+                return `
+                  <div class="rich-item-card" data-pw-notice-topic="${tid}" data-pw-notice-title="${tname}" data-pw-notice-sub="${escapeHtml(noticeSubjectId)}">
+                    ${buildTypeBadgeHtml('pdf')}
+                    <div class="rich-item-info">
+                      <div class="rich-item-title">${tname}</div>
+                      <div class="rich-item-meta">${meta}</div>
+                    </div>
+                    <div class="rich-item-arrow">›</div>
+                  </div>
+                `;
+              }).join('') + `</div>`
+            : '<div class="empty-state">No notices available.</div>';
+        } catch {
+          liveBox.innerHTML = '<div class="empty-state">Could not load notices.</div>';
+        }
+      }
+
+      async function openPwSubject(subjectId, subjectName) {
+        pwActiveSubjectId = String(subjectId || '');
+        pwActiveSubjectName = subjectName || 'Subject';
+        pwNavLevel = 'topics';
+
+        document.getElementById('folderNavBar').style.display = 'flex';
+        document.getElementById('folderNavLabel').textContent = pwActiveSubjectName;
+        document.getElementById('pwTopicTypeBar').style.display = 'none';
+
+        const box = document.getElementById('contentBox');
+        box.innerHTML = '<div class="page-subtitle">Loading chapters & folders...</div>';
+
+        try {
+          const res = await secureCall('pw_subject', {
+            batch_id: pwActiveBatchId,
+            subject_id: pwActiveSubjectId,
+            page: '1'
+          });
+          const items = Array.isArray(res.data) ? res.data : [];
+          if (!items.length) {
+            box.innerHTML = '<div class="empty-state">No chapters found.</div>';
+            return;
+          }
+
+          box.innerHTML = `<div class="content-list">` + items.map(it => {
+            const tid = escapeHtml(it._id || '');
+            const tname = escapeHtml(it.name || 'Chapter');
+            const isPdfOnly = String(it.type || '').toUpperCase() === 'PDF' && Number(it.videos || 0) === 0;
+            const kind = isPdfOnly ? 'pdf' : 'folder';
+            const parts = [];
+            if (it.videos) parts.push(`Videos: ${it.videos}`);
+            if (it.notes) parts.push(`Notes: ${it.notes}`);
+            if (it.exercises) parts.push(`DPP: ${it.exercises}`);
+            const metaText = parts.length ? parts.join(' • ') : 'Open';
+            const defaultType = Number(it.videos || 0) > 0 ? 'videos' : 'notes';
+
+            return `
+              <div class="rich-item-card" data-pw-action="topic" data-pw-topic-id="${tid}" data-pw-topic-title="${tname}" data-pw-default-ctype="${defaultType}">
+                ${buildTypeBadgeHtml(kind)}
+                <div class="rich-item-info">
+                  <div class="rich-item-title">${tname}</div>
+                  <div class="rich-item-meta">${metaText}</div>
+                </div>
+                <div class="rich-item-arrow">›</div>
+              </div>
+            `;
+          }).join('') + `</div>`;
+        } catch (err) {
+          box.innerHTML = `<div class="page-subtitle">Error: ${escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      async function openPwTopic(topicId, topicTitle, contentType = 'videos') {
+        pwActiveTopicId = String(topicId || '');
+        pwActiveTopicTitle = topicTitle || 'Topic';
+        pwTopicContentType = contentType;
+        pwNavLevel = 'items';
+
+        document.getElementById('folderNavBar').style.display = 'flex';
+        document.getElementById('folderNavLabel').textContent = `${pwActiveSubjectName} › ${pwActiveTopicTitle}`;
+        const typeBar = document.getElementById('pwTopicTypeBar');
+        typeBar.style.display = 'flex';
+        typeBar.querySelectorAll('[data-pw-ctype]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.pwCtype === contentType);
+        });
+
+        const box = document.getElementById('contentBox');
+        box.innerHTML = '<div class="page-subtitle">Loading lectures & materials...</div>';
+
+        try {
+          const res = await secureCall('pw_topic', {
+            batch_id: pwActiveBatchId,
+            subject_id: pwActiveSubjectId,
+            topic_id: pwActiveTopicId,
+            content_type: contentType,
+            page: '1'
+          });
+          const items = Array.isArray(res.data) ? res.data : [];
+          if (!items.length) {
+            box.innerHTML = `<div class="empty-state">No ${escapeHtml(contentType)} found in this topic.</div>`;
+            return;
+          }
+
+          box.innerHTML = `<div class="content-list">` + items.map(it => {
+            const vd = it.videoDetails || {};
+            const cid = escapeHtml(it._id || vd._id || '');
+            const title = escapeHtml(it.topic || vd.name || 'Lecture');
+            const thumb = vd.image || '';
+            const dur = it.duration ? ` • ${escapeHtml(it.duration)}` : '';
+            const parentId = escapeHtml(it.parentId || pwActiveSubjectId);
+            const folderId = escapeHtml(it.folderId || pwActiveTopicId);
+
+            // Check direct attachment (notes / exercises)
+            let directPdfUrl = '';
+            if (Array.isArray(it.homeworkIds)) {
+              for (const hw of it.homeworkIds) {
+                const att = (hw && hw.attachmentIds && hw.attachmentIds[0]) || null;
+                if (att) {
+                  directPdfUrl = joinMediaUrl(att);
+                  break;
+                }
+              }
+            }
+            if (!directPdfUrl && Array.isArray(it.attachmentIds) && it.attachmentIds[0]) {
+              directPdfUrl = joinMediaUrl(it.attachmentIds[0]);
+            }
+
+            if (contentType === 'videos') {
+              const badgeHtml = buildTypeBadgeHtml('lecture');
+              const leftVisual = thumb
+                ? `<img class="rich-item-thumb" src="${escapeHtml(thumb)}" alt="${title}" loading="lazy" onerror="this.outerHTML=\`${badgeHtml.replace(/"/g, '&quot;')}\`">`
+                : badgeHtml;
+              return `
+                <div class="rich-item-card"
+                  data-pw-action="play"
+                  data-pw-content-id="${cid}"
+                  data-pw-parent-id="${parentId}"
+                  data-pw-folder-id="${folderId}"
+                  data-pw-title="${title}"
+                  data-pw-thumb="${escapeHtml(thumb)}">
+                  ${leftVisual}
+                  <div class="rich-item-info">
+                    <div class="rich-item-title">${title}</div>
+                    <div class="rich-item-meta"><span class="file-pill-tag lecture">Lecture</span><span>${escapeHtml(it.lectureType || 'PW Class')}${dur}</span></div>
+                  </div>
+                  <div class="rich-item-arrow">›</div>
+                </div>
+              `;
+            }
+
+            return `
+              <div class="rich-item-card"
+                data-pw-action="pdf"
+                data-pw-pdf-url="${escapeHtml(directPdfUrl)}"
+                data-pw-content-id="${cid}"
+                data-pw-parent-id="${parentId}"
+                data-pw-folder-id="${folderId}"
+                data-pw-title="${title}">
+                ${buildTypeBadgeHtml('pdf')}
+                <div class="rich-item-info">
+                  <div class="rich-item-title">${title}</div>
+                  <div class="rich-item-meta"><span class="file-pill-tag pdf">PDF</span><span>${contentType === 'exercises' ? 'DPP / Exercise' : 'Class Notes'}</span></div>
+                </div>
+                <div class="rich-item-arrow">›</div>
+              </div>
+            `;
+          }).join('') + `</div>`;
+        } catch (err) {
+          box.innerHTML = `<div class="page-subtitle">Error: ${escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      async function playPwLecture(opts) {
+        const title = opts.title || 'PW Lecture';
+        const fallbackWatch = `https://studyhulkxpw.ai.studio/watch?batchId=${encodeURIComponent(pwActiveBatchId)}&SubjectId=${encodeURIComponent(pwActiveSubjectId)}&ChildId=${encodeURIComponent(opts.contentId)}&ContentId=${encodeURIComponent(opts.contentId)}&parentId=${encodeURIComponent(opts.parentId || pwActiveSubjectId)}&folderId=${encodeURIComponent(opts.folderId || pwActiveTopicId)}&Type=hls`;
+
+        lastPlayerLaunchArgs = { __pw: true, ...opts };
+        cleanupPlayer();
+        playerOverlay.classList.remove('hidden');
+        errorScreen.classList.add('hidden');
+        loaderScreen.classList.remove('hidden');
+        showControls(false);
+
+        activeTitle = title;
+        videoTitle.textContent = title;
+        storageKey = `lx_pw_${pwActiveBatchId}_${opts.contentId}`;
+
+        try {
+          const sched = await secureCall('pw_schedule', {
+            batch_id: pwActiveBatchId,
+            subject_id: pwActiveSubjectId,
+            content_id: opts.contentId,
+            parent_id: opts.parentId || pwActiveSubjectId,
+            folder_id: opts.folderId || pwActiveTopicId
+          });
+
+          const watchUrl = sched.watch_url || fallbackWatch;
+          document.getElementById('pwWatchFallbackBtn').href = watchUrl;
+
+          if (!sched.raw_url) {
+            throw new Error('Playlist URL not returned');
+          }
+
+          const proxiedM3u8 = `${API_BASE}/api/pw-hls?url=${encodeURIComponent(sched.raw_url)}`;
+          const firstAttachment = Array.isArray(sched.attachments) && sched.attachments[0] ? sched.attachments[0].url : '';
+          activeMediaUrl = proxiedM3u8;
+
+          loadVideo(proxiedM3u8, {
+            thumbnail: opts.thumbnail || '',
+            doubt_pdf: firstAttachment,
+            pw_watch_url: watchUrl
+          });
+        } catch (err) {
+          document.getElementById('pwWatchFallbackBtn').href = fallbackWatch;
+          document.getElementById('pwWatchFallbackBtn').classList.remove('hidden');
+          showPlayerError('Stream Failed', err.message || 'Could not resolve PW stream');
+        }
+      }
+
+      document.getElementById('pwTopicTypeBar').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-pw-ctype]');
+        if (btn && pwActiveTopicId) {
+          openPwTopic(pwActiveTopicId, pwActiveTopicTitle, btn.dataset.pwCtype);
+        }
+      });
+
+      document.getElementById('liveBox').addEventListener('click', (e) => {
+        const nCard = e.target.closest('[data-pw-notice-topic]');
+        if (nCard && currentPlatform === 'pw') {
+          pwActiveSubjectId = nCard.dataset.pwNoticeSub;
+          pwActiveSubjectName = 'Notices';
+          switchBatchSubtab('content');
+          openPwTopic(nCard.dataset.pwNoticeTopic, nCard.dataset.pwNoticeTitle, 'notes');
+          return;
+        }
+        const card = e.target.closest('.rich-item-card');
+        if (!card) return;
+        launchCustomPlayer({
+          directUrl: card.dataset.streamUrl,
+          contentId: card.dataset.contentId,
+          title: card.dataset.title
+        });
+      });
+
+      /* ================= NEXT TOPPER EXISTING LOGIC (UNTOUCHED) ================= */
       function initBannerSlider() {
         const wrap = document.getElementById('bannerSliderWrap');
         const track = document.getElementById('bannerTrack');
@@ -2651,6 +3280,11 @@
       });
 
       document.getElementById('bannerTrack').addEventListener('click', (e) => {
+        const pwSlide = e.target.closest('[data-pw-banner-id]');
+        if (pwSlide) {
+          openPwBatchDetail(pwSlide.dataset.pwBannerId, pwSlide.dataset.pwBannerTitle);
+          return;
+        }
         const slide = e.target.closest('[data-banner-id]');
         if (slide) openBatchDetail(slide.dataset.bannerId, slide.dataset.bannerTitle);
       });
@@ -2662,18 +3296,23 @@
         batchListSection.classList.remove('hidden');
         document.getElementById('tabAll').classList.toggle('active', showAll);
         document.getElementById('tabMy').classList.toggle('active', !showAll);
-        document.getElementById('drawerBatchesBtn').classList.toggle('active', showAll);
+        document.getElementById('drawerBatchesBtn').classList.toggle('active', showAll && currentPlatform === 'nt');
+        document.getElementById('drawerPwBtn').classList.toggle('active', showAll && currentPlatform === 'pw');
         document.getElementById('drawerMyBatchesBtn').classList.toggle('active', !showAll);
-        document.getElementById('mainHeading').textContent = showAll ? 'Next Topper Batches' : 'My Batches';
+        document.getElementById('mainHeading').textContent = showAll
+          ? (currentPlatform === 'pw' ? 'Physics Wallah Batches' : 'Next Topper Batches')
+          : 'My Batches';
         document.getElementById('allSection').classList.toggle('hidden', !showAll);
         document.getElementById('mySection').classList.toggle('hidden', showAll);
-        renderActiveGrid();
+        if (currentPlatform === 'pw') renderPwBatches();
+        else renderActiveGrid();
       }
 
       document.getElementById('tabAll').addEventListener('click', () => switchTab('all'));
       document.getElementById('tabMy').addEventListener('click', () => switchTab('my'));
       document.getElementById('headerMyBatchesBtn').addEventListener('click', () => switchTab('my'));
-      document.getElementById('drawerBatchesBtn').addEventListener('click', () => { switchTab('all'); closeDrawer(); });
+      document.getElementById('drawerBatchesBtn').addEventListener('click', () => { openNextTopper(); switchTab('all'); closeDrawer(); });
+      document.getElementById('drawerPwBtn').addEventListener('click', () => { openPwHub(); switchTab('all'); closeDrawer(); });
       document.getElementById('drawerMyBatchesBtn').addEventListener('click', () => { switchTab('my'); closeDrawer(); });
 
       function updateCounts() {
@@ -2821,6 +3460,10 @@
       }
 
       document.getElementById('loadMoreBtn').addEventListener('click', () => {
+        if (currentPlatform === 'pw') {
+          loadPwBatches(pwCurrentPage + 1, true);
+          return;
+        }
         visibleLimit += PAGE_SIZE;
         renderActiveGrid();
       });
@@ -2843,13 +3486,30 @@
         if (!pill) return;
         sessionFilter = pill.dataset.filter;
         document.querySelectorAll('.filter-pill').forEach(p => p.classList.toggle('active', p === pill));
-        render(true);
+        if (currentPlatform === 'pw') renderPwBatches();
+        else render(true);
       });
 
-      document.getElementById('searchInput').addEventListener('input', () => render(true));
-      document.getElementById('searchBtn').addEventListener('click', () => render(true));
+      document.getElementById('searchInput').addEventListener('input', () => {
+        if (currentPlatform === 'pw') renderPwBatches();
+        else render(true);
+      });
+      document.getElementById('searchBtn').addEventListener('click', () => {
+        if (currentPlatform === 'pw') loadPwBatches(1, false);
+        else render(true);
+      });
 
       document.addEventListener('click', (e) => {
+        const pwEnrollBtn = e.target.closest('[data-pw-enroll-id]');
+        if (pwEnrollBtn) {
+          togglePwEnroll(pwEnrollBtn.dataset.pwEnrollId, pwEnrollBtn);
+          return;
+        }
+        const pwStudyBtn = e.target.closest('.pw-study-btn');
+        if (pwStudyBtn) {
+          openPwBatchDetail(pwStudyBtn.dataset.pwId, pwStudyBtn.dataset.pwTitle);
+          return;
+        }
         const enrollBtn = e.target.closest('[data-enroll-id]');
         if (enrollBtn) {
           toggleEnroll(enrollBtn.dataset.enrollId, enrollBtn);
@@ -2992,12 +3652,16 @@
       }
 
       async function openBatchDetail(courseId, titleText) {
+        currentPlatform = 'nt';
+        syncPlatformHeaderChrome();
         activeCourseId = String(courseId);
         activeBatchObj = allBatches.find(b => String(b.id) === activeCourseId) || null;
         activeTabId = 'auto';
         folderStack = ['0'];
         discoveredTimetableUrls = new Set();
         scannedTtFolderIds = new Set();
+        document.getElementById('pwTopicTypeBar').style.display = 'none';
+        document.getElementById('folderNavLabel').textContent = 'Folder Navigation';
 
         batchListSection.classList.add('hidden');
         batchContentSection.classList.remove('hidden');
@@ -3283,26 +3947,59 @@
         }
       }
 
-      document.getElementById('contentBox').addEventListener('click', (e) => {
+      document.getElementById('contentBox').addEventListener('click', async (e) => {
         const card = e.target.closest('.rich-item-card');
         if (!card) return;
+
+        // PW actions
+        if (currentPlatform === 'pw' && card.dataset.pwAction) {
+          const pa = card.dataset.pwAction;
+          if (pa === 'subject') {
+            openPwSubject(card.dataset.pwSubjectId, card.dataset.pwSubjectName);
+          } else if (pa === 'topic') {
+            openPwTopic(card.dataset.pwTopicId, card.dataset.pwTopicTitle, card.dataset.pwDefaultCtype || 'videos');
+          } else if (pa === 'play') {
+            playPwLecture({
+              contentId: card.dataset.pwContentId,
+              parentId: card.dataset.pwParentId,
+              folderId: card.dataset.pwFolderId,
+              title: card.dataset.pwTitle,
+              thumbnail: card.dataset.pwThumb
+            });
+          } else if (pa === 'pdf') {
+            let pdfUrl = (card.dataset.pwPdfUrl || '').trim();
+            if (!pdfUrl && card.dataset.pwContentId) {
+              showToast('Fetching PDF...');
+              try {
+                const sched = await secureCall('pw_schedule', {
+                  batch_id: pwActiveBatchId,
+                  subject_id: pwActiveSubjectId,
+                  content_id: card.dataset.pwContentId,
+                  parent_id: card.dataset.pwParentId || pwActiveSubjectId,
+                  folder_id: card.dataset.pwFolderId || pwActiveTopicId
+                });
+                pdfUrl = (sched.attachments && sched.attachments[0] && sched.attachments[0].url) || '';
+              } catch {}
+            }
+            if (pdfUrl) openPdfViewer(pdfUrl, card.dataset.pwTitle);
+            else showToast('PDF URL not available for this item');
+          }
+          return;
+        }
+
+        // Next Topper actions (unchanged)
         const act = card.dataset.action;
         if (act === 'folder') loadFolder(card.dataset.folder, true);
         else if (act === 'video') launchCustomPlayer({ vdcid: card.dataset.vdcid, contentId: card.dataset.contentId, title: card.dataset.title });
         else if (act === 'item') openContentById(card.dataset.contentId, card.dataset.title);
       });
 
-      document.getElementById('liveBox').addEventListener('click', (e) => {
-        const card = e.target.closest('.rich-item-card');
-        if (!card) return;
-        launchCustomPlayer({
-          directUrl: card.dataset.streamUrl,
-          contentId: card.dataset.contentId,
-          title: card.dataset.title
-        });
-      });
-
       document.getElementById('folderBackBtn').addEventListener('click', () => {
+        if (currentPlatform === 'pw') {
+          if (pwNavLevel === 'items') openPwSubject(pwActiveSubjectId, pwActiveSubjectName);
+          else if (pwNavLevel === 'topics') openPwBatchDetail(pwActiveBatchId, pwActiveBatchObj?.batchName);
+          return;
+        }
         if (folderStack.length > 1) {
           folderStack.pop();
           loadFolder(folderStack[folderStack.length - 1], false);
@@ -3310,6 +4007,10 @@
       });
 
       document.getElementById('folderRootBtn').addEventListener('click', () => {
+        if (currentPlatform === 'pw') {
+          openPwBatchDetail(pwActiveBatchId, pwActiveBatchObj?.batchName);
+          return;
+        }
         folderStack = ['0'];
         loadFolder('0', false);
       });
@@ -3357,6 +4058,7 @@
         }
       }
 
+      /* ================= CUSTOM PLAYER (UNCHANGED) ================= */
       const playerOverlay = document.getElementById('playerOverlay');
       const playerRoot = document.getElementById('playerRoot');
       const videoWrapper = document.getElementById('videoWrapper');
@@ -3734,6 +4436,9 @@
         if (data?.doubt_pdf && String(data.doubt_pdf).trim() !== '') {
           html += `<button class="more-menu-item" id="menuNotesPdfBtn" type="button">Notes / Doubt PDF</button>`;
         }
+        if (data?.pw_watch_url) {
+          html += `<a class="more-menu-item" href="${escapeHtml(data.pw_watch_url)}" target="_blank" rel="noopener noreferrer">Open PW Watch Page</a>`;
+        }
         if (mode === 'video' && activeMediaUrl) {
           html += `<button class="more-menu-item" id="menuDownloadBtn" type="button">Download MP4</button>`;
         }
@@ -3755,7 +4460,10 @@
         document.getElementById('reloadStreamBtn')?.addEventListener('click', (e) => {
           e.stopPropagation();
           moreMenu.classList.add('hidden');
-          if (lastPlayerLaunchArgs) launchCustomPlayer(lastPlayerLaunchArgs);
+          if (lastPlayerLaunchArgs) {
+            if (lastPlayerLaunchArgs.__pw) playPwLecture(lastPlayerLaunchArgs);
+            else launchCustomPlayer(lastPlayerLaunchArgs);
+          }
         });
       }
 
@@ -3788,7 +4496,7 @@
         return match ? match[1] : null;
       }
 
-      function isHlsUrl(url) { return url.toLowerCase().includes('.m3u8'); }
+      function isHlsUrl(url) { return url.toLowerCase().includes('.m3u8') || url.toLowerCase().includes('/api/pw-hls'); }
       function resolveUrl(base, relative) { try { return new URL(relative, base).href; } catch { return relative; } }
 
       function checkOpfsSyncSupport() {
@@ -4374,7 +5082,13 @@
                 if (err.fatal) {
                   if (err.type === HlsLib.ErrorTypes.NETWORK_ERROR) hlsInstance.startLoad();
                   else if (err.type === HlsLib.ErrorTypes.MEDIA_ERROR) hlsInstance.recoverMediaError();
-                  else showPlayerError('Stream Error', 'Video stream load nahi ho pa raha.');
+                  else {
+                    if (data?.pw_watch_url) {
+                      document.getElementById('pwWatchFallbackBtn').href = data.pw_watch_url;
+                      document.getElementById('pwWatchFallbackBtn').classList.remove('hidden');
+                    }
+                    showPlayerError('Stream Error', 'Video stream load nahi ho pa raha.');
+                  }
                 }
               });
               return;
@@ -4412,6 +5126,7 @@
         centerControls.classList.remove('hidden');
         bottomBar.classList.remove('hidden');
         downloadOpenBtn.classList.add('hidden');
+        document.getElementById('pwWatchFallbackBtn').classList.add('hidden');
         settingsMenu.classList.add('hidden');
         moreMenu.classList.add('hidden');
         updateSeekVisuals(0, 0);
@@ -4523,7 +5238,11 @@
 
       backBtn.addEventListener('click', (e) => { e.stopPropagation(); closePlayerOverlay(); });
       document.getElementById('errorBackBtn').addEventListener('click', closePlayerOverlay);
-      retryBtn.addEventListener('click', () => { if (lastPlayerLaunchArgs) launchCustomPlayer(lastPlayerLaunchArgs); });
+      retryBtn.addEventListener('click', () => {
+        if (!lastPlayerLaunchArgs) return;
+        if (lastPlayerLaunchArgs.__pw) playPwLecture(lastPlayerLaunchArgs);
+        else launchCustomPlayer(lastPlayerLaunchArgs);
+      });
 
       downloadOpenBtn.addEventListener('click', (e) => { e.stopPropagation(); openDownloadModal(); });
 
