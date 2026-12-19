@@ -1063,7 +1063,7 @@
       }
       function recordPwTodayHistory(batchId, item) {
         const list = readPwTodayHistory().filter(x => !(x.batchId === batchId && x.topic === item.topic));
-        list.unshift({ batchId, topic:item.topic||'Lecture', teacher:item.teacher||'', thumbnail:item.thumbnail||'', duration:item.duration||'', video_url:item.video_url||'', fallback_url:item.fallback_url||'', type:item.type||'VIDEO', pdfs:item.pdfs||[], watchedAt:Date.now() });
+        list.unshift({ batchId, topic:item.topic||'Lecture', teacher:item.teacher||'', thumbnail:item.thumbnail||'', duration:item.duration||'', video_url:item.video_url||'', video_id:item.video_id||item.id||'', subject_id:item.subject_id||'', topic_id:item.topic_id||'', type_id:item.type_id||'', fallback_url:item.fallback_url||'', type:item.type||'VIDEO', pdfs:item.pdfs||[], watchedAt:Date.now() });
         localStorage.setItem(PW_TODAY_HISTORY_KEY, JSON.stringify({ savedAt:Date.now(), items:list.slice(0,20) }));
       }
       async function renderPwTodayHistory(batchId) {
@@ -1203,6 +1203,28 @@
       window.__pwPushBuckets = (subjectSlug,tagSlug,name)=>{pwNavStack.push({level:'buckets',subjectSlug,tagSlug,name});renderPwContentLevel();};
       window.__pwPushItems = (subjectSlug,tagSlug,kind,name)=>{pwNavStack.push({level:'items',subjectSlug,tagSlug,kind,name});renderPwContentLevel();};
 
+      function buildVidcloudPlayerUrl(item, batchId) {
+        const vid = String((item && (item.video_id || item.video_key || item.id)) || '').trim();
+        const rawVideoUrl = String((item && (item.video_url || item.stream_url || item.url)) || '').trim();
+        const title = String((item && (item.topic || item.video_name)) || 'PW Lecture').trim();
+        const poster = String((item && (item.thumbnail || item.video_img)) || '').trim();
+        if (!vid && !rawVideoUrl) return '';
+        const qs = new URLSearchParams({
+          batch_id: String(batchId || pwActiveBatchId || PW_DEFAULT_BATCH_ID),
+          program_id: '',
+          subject_id: String((item && item.subject_id) || ''),
+          topic_id: String((item && item.topic_id) || ''),
+          video_id: vid,
+          typeId: String((item && item.type_id) || ''),
+          video_url: rawVideoUrl,
+          video_name: title,
+          video_img: poster,
+          video_type: 'new',
+          play_type: 'Lecture'
+        });
+        return `https://vidcloud.eu.org/play.php?${qs.toString()}`;
+      }
+
       function mountPwFallbackFrame(title, urls, errText) {
         clearTimeout(window.__pwStuckTimer);
         const list = [...new Set((urls||[]).filter(Boolean))];
@@ -1234,27 +1256,33 @@
         }
         recordPwTodayHistory(pwActiveBatchId, item || {});
 
+        const vidcloudUrl = buildVidcloudPlayerUrl(item, pwActiveBatchId);
         const directPlayable = [item && item.video_url, item && item.stream_url]
-          .filter((u) => u && !/\/watch\//i.test(u) && /(\.m3u8|\.mpd|\.mp4|play\.php)/i.test(u));
-        const itemFallbacks = [item && item.fallback_url, item && item.player_url, ...directPlayable].filter(Boolean);
+          .filter((u) => u && !/\/watch\//i.test(u) && /(\.m3u8|\.mp4|play\.php)/i.test(u));
+        const itemFallbacks = [
+          vidcloudUrl,
+          item && item.fallback_url,
+          item && item.player_url,
+          ...directPlayable
+        ].filter(Boolean);
         const rawUrl =
           (item && (item.video_url || item.stream_url)) ||
           (item && item.url && !/\/watch\//i.test(item.url) ? item.url : '');
 
-        if (!rawUrl) {
-          return mountPwFallbackFrame((item && item.topic) || 'PW Lecture', itemFallbacks, 'Stream temporarily unavailable.');
+        if (!rawUrl || /\.mpd(\?|$)/i.test(rawUrl)) {
+          window.__pwFallbackQueue = [...new Set(itemFallbacks)];
+          return mountPwFallbackFrame((item && item.topic) || 'PW Lecture', window.__pwFallbackQueue, 'Stream temporarily unavailable.');
         }
 
         showToast('Resolving stream...');
         try {
           const resolved = await secureCall('pw_resolve_stream', { url: rawUrl });
           const fb = (resolved && resolved.fallback_players) || {};
-          const samUrl = fb.samfygros && !/video_url=&/i.test(fb.samfygros) ? fb.samfygros : '';
           window.__pwFallbackQueue = [...new Set([
+            vidcloudUrl,
+            fb.samfygros,
             fb.rolex,
             fb.studyParcham,
-            samUrl,
-            fb.samfygros,
             resolved && resolved.fallback_url,
             ...itemFallbacks
           ].filter(Boolean))];
@@ -1267,7 +1295,8 @@
           }
           mountPwFallbackFrame(item.topic || 'PW Lecture', window.__pwFallbackQueue, (resolved && resolved.error) || 'Stream temporarily unavailable.');
         } catch (err) {
-          mountPwFallbackFrame((item && item.topic) || 'PW Lecture', itemFallbacks, (err && err.message) || 'Stream temporarily unavailable.');
+          window.__pwFallbackQueue = [...new Set(itemFallbacks)];
+          mountPwFallbackFrame((item && item.topic) || 'PW Lecture', window.__pwFallbackQueue, (err && err.message) || 'Stream temporarily unavailable.');
         }
       };
 
