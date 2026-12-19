@@ -37,14 +37,16 @@ GET_URL_ENDPOINT = "https://nt.learn-topper.workers.dev/get-url"
 CONTENT_DETAILS_ENDPOINT = "https://nt.learn-topper.workers.dev/content-details"
 LIVE_UPSTREAM_URL = "https://nt.studybeepro.site/live.php"
 
-STUDYACE_BASE = "https://studyace.ai.studio/api/vidcloud"
-DEFAULT_PW_BATCH_ID = "69919d4755afdfb898bb08d8"
-DEFAULT_PW_REFERER = "https://pw.studyparcham.in/player.html"
+PW_BATCHES_JSON_URL = "https://semfy-gros.github.io/batches/batcha.json?v=1797686549682"
+SAMFYGROS_ORIGIN = "https://s4-cdn.samfygros.com"
+SAMFYGROS_API_BASE = f"{SAMFYGROS_ORIGIN}/armani6"
+DEFAULT_PW_BATCH_ID = "65d862392b1da90018ad8f3b"
+
 ALLOWED_PROXY_HOSTS = {
     "d1d34p8vz63oiq.cloudfront.net",
     "d2bps9p1kiy4ka.cloudfront.net",
     "static.pw.live",
-    "studyace.ai.studio",
+    "semfy-gros.github.io",
 }
 
 HEADERS = {
@@ -56,8 +58,8 @@ HEADERS = {
 
 PW_HEADERS = {
     "Accept": "application/json, text/plain, */*",
-    "X-Requested-With": "XMLHttpRequest",
-    "Referer": DEFAULT_PW_REFERER,
+    "Origin": SAMFYGROS_ORIGIN,
+    "Referer": f"{SAMFYGROS_ORIGIN}/",
     "User-Agent": HEADERS["User-Agent"],
 }
 
@@ -66,18 +68,6 @@ batches_cache = {"data": None, "updated_at": 0}
 details_cache = {}
 content_cache = {}
 pw_cache = {}
-used_nonces = {}
-issued_tokens = {}
-
-
-def is_origin_allowed(req):
-    origin = (req.headers.get("Origin") or "").strip().rstrip("/")
-    referer = (req.headers.get("Referer") or "").strip()
-    if origin not in ALLOWED_ORIGINS:
-        return False
-    if referer and not any(referer.startswith(p) for p in ALLOWED_REFERER_PREFIXES):
-        return False
-    return True
 
 
 def issue_session_token(origin):
@@ -87,25 +77,6 @@ def issue_session_token(origin):
     payload = f"{tok}:{origin}:{exp}"
     sig = hmac.new(APP_SECRET.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
     return f"{tok}.{exp}.{sig}"
-
-
-def verify_session_token(full_token, origin):
-    if not full_token or full_token.count(".") != 2:
-        return False
-    tok, exp_str, sig = full_token.split(".")
-    try:
-        exp = int(exp_str)
-    except ValueError:
-        return False
-    if exp < int(time.time()):
-        return False
-    payload = f"{tok}:{origin}:{exp}"
-    expected = hmac.new(APP_SECRET.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, sig)
-
-
-def verify_download_token(full_token):
-    return bool(full_token)
 
 
 def derive_stream_key(token_str, ts_str, nonce_str):
@@ -183,205 +154,59 @@ def extract_timetable_images(payload_obj):
     return matched
 
 
-def pw_get_cached(path, params=None):
-    cache_key = f"{path}:{json.dumps(params or {}, sort_keys=True)}"
+def samfygros_get_cached(path, params=None):
+    cache_key = f"sg:{path}:{json.dumps(params or {}, sort_keys=True)}"
     now = time.time()
     cached = pw_cache.get(cache_key)
     if cached and (now - cached["updated_at"]) < TTL_SECONDS:
         return cached["data"]
-    r = requests.get(f"{STUDYACE_BASE}{path}", params=params, headers=PW_HEADERS, timeout=16)
+    r = requests.get(f"{SAMFYGROS_API_BASE}{path}", params=params, headers=PW_HEADERS, timeout=16)
     r.raise_for_status()
     data = r.json()
     pw_cache[cache_key] = {"data": data, "updated_at": now}
     return data
 
 
-def is_proxy_host_allowed(target_url):
-    try:
-        host = (urlparse(target_url).hostname or "").lower()
-        return host in ALLOWED_PROXY_HOSTS
-    except Exception:
-        return False
-
-
-def build_proxy_url(target_url, referer=""):
-    q = f"url={quote(target_url, safe='')}"
-    if referer:
-        q += f"&referer={quote(referer, safe='')}"
-    return f"/api/hls-segment?{q}"
-
-
-def handle_pw_batches(body):
-    page = str(body.get("page") or "1").strip()
-    limit = str(body.get("limit") or "24").strip()
-    exam = str(body.get("exam") or "").strip()
-    params = {"page": page, "limit": limit}
-    if exam:
-        params["exam"] = exam
-    data = pw_get_cached("/batches", params)
-    rows = data.get("data") if isinstance(data, dict) else []
-    return {
-        "ok": True,
-        "data": rows or [],
-        "exams": (data or {}).get("exams") or [],
-        "hasMore": bool((data or {}).get("hasMore", False)),
-        "page": int(page) if page.isdigit() else 1,
-    }
+def handle_pw_batches():
+    cache_key = "pw_batcha_payload"
+    now = time.time()
+    cached = pw_cache.get(cache_key)
+    if cached and (now - cached["updated_at"]) < TTL_SECONDS:
+        rows = cached["data"]
+    else:
+        r = requests.get(PW_BATCHES_JSON_URL, headers={"User-Agent": HEADERS["User-Agent"]}, timeout=16)
+        r.raise_for_status()
+        payload = r.json() or {}
+        if isinstance(payload, dict):
+            rows = payload.get("batches") or []
+        elif isinstance(payload, list):
+            rows = payload
+        else:
+            rows = []
+        pw_cache[cache_key] = {"data": rows, "updated_at": now}
+    return {"ok": True, "data": rows, "hasMore": False}
 
 
 def handle_pw_batch(body):
     batch_id = str(body.get("batch_id") or DEFAULT_PW_BATCH_ID).strip()
-    data = pw_get_cached(f"/batch/{batch_id}")
-    return {"ok": True, "data": data.get("data") if isinstance(data, dict) else data}
+    data = samfygros_get_cached(f"/v2/batches/{batch_id}/details")
+    detail = data.get("data") if isinstance(data, dict) else data
+    return {"ok": True, "data": detail or {}}
 
 
 def handle_pw_schedule(body):
     batch_id = str(body.get("batch_id") or DEFAULT_PW_BATCH_ID).strip()
-    data = pw_get_cached(f"/batch/{batch_id}/todays-schedule")
+    page = str(body.get("page") or "1").strip()
+    data = samfygros_get_cached(f"/v1/batches/{batch_id}/announcement", {"page": page})
     items = data.get("data") if isinstance(data, dict) else []
     return {"ok": True, "data": items or []}
 
 
 def handle_pw_tests(body):
     batch_id = str(body.get("batch_id") or DEFAULT_PW_BATCH_ID).strip()
-    data = pw_get_cached(f"/batch/{batch_id}/tests")
-    return {"ok": True, "data": (data.get("data") if isinstance(data, dict) else {}) or {}}
-
-
-def handle_pw_topics(body):
-    batch_id = str(body.get("batch_id") or DEFAULT_PW_BATCH_ID).strip()
-    subject_slug = str(body.get("subject_slug") or "").strip()
-    data = pw_get_cached("/topics", {"batchId": batch_id, "subjectSlug": subject_slug, "all": "1", "v": "2"})
-    return {"ok": True, "data": data.get("data") if isinstance(data, dict) else []}
-
-
-def handle_pw_contents(body):
-    batch_id = str(body.get("batch_id") or DEFAULT_PW_BATCH_ID).strip()
-    subject_slug = str(body.get("subject_slug") or "").strip()
-    req_type = str(body.get("content_type") or "videos").strip()
-    tag = str(body.get("tag") or "").strip()
-
-    upstream_type = "videos" if req_type == "solutions" else req_type
-    data = pw_get_cached(
-        "/contents",
-        {
-            "batchId": batch_id,
-            "subjectSlug": subject_slug,
-            "all": "1",
-            "contentType": upstream_type,
-            "tag": tag,
-        },
-    )
-    rows = data.get("data") if isinstance(data, dict) else []
-    normalized = []
-
-    for row in rows or []:
-        if not isinstance(row, dict):
-            continue
-
-        if req_type == "exercises":
-            ex = row.get("exerciseDetails") or {}
-            normalized.append({
-                "id": row.get("_id") or "",
-                "type": "QUIZ",
-                "topic": ex.get("slug") or row.get("topic") or "DPP Quiz",
-                "teacher": row.get("teacherName") or "",
-                "thumbnail": row.get("teacherImage") or "",
-                "total_questions": ex.get("totalQuestions") or 0,
-                "duration_min": ex.get("maxDuration") or 0,
-                "total_marks": ex.get("totalMarks") or 0,
-                "video_url": "",
-                "pdfs": [],
-            })
-            continue
-
-        is_notes = str(row.get("type") or "").upper() == "NOTES" or bool(row.get("isDPPNotes")) or (
-            bool(row.get("homeworkIds")) and not bool(row.get("isVideoLecture"))
-        )
-        item_type = "NOTES" if is_notes else "VIDEO"
-
-        pdfs = []
-        for hw in row.get("homeworkIds") or []:
-            for att in (hw or {}).get("attachmentIds") or []:
-                base = str(att.get("baseUrl") or "").rstrip("/")
-                key = str(att.get("key") or "").lstrip("/")
-                if base and key:
-                    pdfs.append({"name": att.get("name") or hw.get("topic") or "Notes.pdf", "url": f"{base}/{key}"})
-
-        vdetails = row.get("videoDetails") or {}
-        raw_url = vdetails.get("videoUrl") or row.get("url") or ""
-        safe_url = "" if "/watch/" in str(raw_url) else str(raw_url)
-
-        if req_type == "solutions" and not safe_url and not pdfs:
-            continue
-
-        normalized.append({
-            "id": row.get("_id") or "",
-            "type": item_type,
-            "topic": row.get("topic") or vdetails.get("name") or "",
-            "date": row.get("date") or "",
-            "teacher": row.get("teacherName") or "",
-            "thumbnail": vdetails.get("image") or row.get("teacherImage") or "",
-            "duration": vdetails.get("duration") or "",
-            "video_url": safe_url,
-            "video_id": vdetails.get("videoId") or row.get("_id") or "",
-            "subject_id": row.get("subjectId") or "",
-            "topic_id": row.get("topicId") or "",
-            "type_id": row.get("typeId") or "",
-            "drm_protected": bool(vdetails.get("drmProtected", False)),
-            "pdfs": pdfs,
-        })
-
-    return {"ok": True, "data": normalized, "raw_count": len(rows or [])}
-
-
-def handle_pw_resolve_stream(body):
-    target_url = str(body.get("url") or "").strip()
-    if not target_url or "/watch/" in target_url:
-        return {"ok": False, "error": "Invalid stream url", "fallback_players": {}, "fallback_url": ""}
-    try:
-        r = requests.get(
-            f"{STUDYACE_BASE}/resolve-stream",
-            params={"url": target_url},
-            headers=PW_HEADERS,
-            timeout=16,
-        )
-        if r.status_code == 400:
-            return {
-                "ok": False,
-                "error": "Upstream 400 (MPD/URL)",
-                "fallback_players": {},
-                "fallback_url": "",
-            }
-        r.raise_for_status()
-        payload = r.json() or {}
-    except Exception as exc:
-        return {"ok": False, "error": str(exc), "fallback_players": {}, "fallback_url": ""}
-
-    manifest_url = payload.get("manifestUrl") or ""
-    fallback_url = payload.get("fallbackManifestUrl") or ""
-    extra_query = payload.get("extraQuery") or ""
-    referer_hint = payload.get("refererHint") or DEFAULT_PW_REFERER
-
-    chosen = manifest_url or fallback_url
-    final_upstream = f"{chosen}{extra_query}" if chosen and extra_query and "?" not in chosen else chosen
-    proxy_url = build_proxy_url(final_upstream, referer_hint) if (final_upstream and is_proxy_host_allowed(final_upstream)) else ""
-
-    fallbacks = {
-        "rolex": payload.get("rolexPlayerUrl") or "",
-        "studyParcham": payload.get("studyParchamPlayerUrl") or "",
-        "samfygros": payload.get("samfygrosPlayerUrl") or "",
-    }
-    first_fallback = next((u for u in fallbacks.values() if u), "")
-
-    return {
-        "ok": bool(payload.get("ok") and proxy_url),
-        "error": payload.get("error") or "",
-        "kind": payload.get("kind") or "hls",
-        "proxy_url": proxy_url,
-        "fallback_players": fallbacks,
-        "fallback_url": first_fallback,
-    }
+    data = samfygros_get_cached("/v2/test-service/tests/filters", {"batchId": batch_id})
+    tests_data = data.get("data") if isinstance(data, dict) else {}
+    return {"ok": True, "data": tests_data or {}}
 
 
 def handle_batches():
@@ -520,6 +345,21 @@ def handle_live(body):
     return {"ok": True, "data": items or []}
 
 
+def is_proxy_host_allowed(target_url):
+    try:
+        host = (urlparse(target_url).hostname or "").lower()
+        return host in ALLOWED_PROXY_HOSTS
+    except Exception:
+        return False
+
+
+def build_proxy_url(target_url, referer=""):
+    q = f"url={quote(target_url, safe='')}"
+    if referer:
+        q += f"&referer={quote(referer, safe='')}"
+    return f"/api/hls-segment?{q}"
+
+
 @app.route("/", defaults={"path": ""}, methods=["GET", "POST", "OPTIONS"])
 @app.route("/<path:path>", methods=["GET", "POST", "OPTIONS"])
 def catch_all_guard(path):
@@ -562,19 +402,13 @@ def secure_gateway():
         elif action == "live":
             res_obj = handle_live(params)
         elif action == "pw_batches":
-            res_obj = handle_pw_batches(params)
+            res_obj = handle_pw_batches()
         elif action == "pw_batch":
             res_obj = handle_pw_batch(params)
         elif action == "pw_schedule":
             res_obj = handle_pw_schedule(params)
         elif action == "pw_tests":
             res_obj = handle_pw_tests(params)
-        elif action == "pw_topics":
-            res_obj = handle_pw_topics(params)
-        elif action == "pw_contents":
-            res_obj = handle_pw_contents(params)
-        elif action == "pw_resolve_stream":
-            res_obj = handle_pw_resolve_stream(params)
         else:
             return jsonify({"error": "Unknown action"}), 400
 
@@ -586,7 +420,7 @@ def secure_gateway():
 
 def proxy_hls_segment():
     target_url = str(request.args.get("url") or "").strip()
-    referer = str(request.args.get("referer") or DEFAULT_PW_REFERER).strip()
+    referer = str(request.args.get("referer") or f"{SAMFYGROS_ORIGIN}/").strip()
     if not target_url.startswith(("http://", "https://")) or not is_proxy_host_allowed(target_url):
         return jsonify({"error": "Error"}), 403
 
