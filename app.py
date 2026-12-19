@@ -70,6 +70,16 @@ content_cache = {}
 pw_cache = {}
 
 
+def is_origin_allowed(req):
+    origin = (req.headers.get("Origin") or "").strip().rstrip("/")
+    referer = (req.headers.get("Referer") or "").strip()
+    if origin not in ALLOWED_ORIGINS:
+        return False
+    if referer and not any(referer.startswith(p) for p in ALLOWED_REFERER_PREFIXES):
+        return False
+    return True
+
+
 def issue_session_token(origin):
     now = int(time.time())
     exp = now + 1800
@@ -77,6 +87,21 @@ def issue_session_token(origin):
     payload = f"{tok}:{origin}:{exp}"
     sig = hmac.new(APP_SECRET.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
     return f"{tok}.{exp}.{sig}"
+
+
+def verify_session_token(full_token, origin):
+    if not full_token or full_token.count(".") != 2:
+        return False
+    tok, exp_str, sig = full_token.split(".")
+    try:
+        exp = int(exp_str)
+    except ValueError:
+        return False
+    if exp < int(time.time()):
+        return False
+    payload = f"{tok}:{origin}:{exp}"
+    expected = hmac.new(APP_SECRET.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, sig)
 
 
 def derive_stream_key(token_str, ts_str, nonce_str):
