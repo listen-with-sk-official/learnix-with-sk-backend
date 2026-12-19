@@ -5,83 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <meta name="description" content="LEARNIX WITH SK by Suhail Khan — structured batches, HD video lectures, PDF notes, DPPs, and live classes for students to study smart and score high." />
-  <meta name="keywords" content="LEARNIX, LEARNIX WITH SK, Suhail Khan, Next Topper, PHYSICS WALLAH, study batches, HD video lectures, PDF notes, DPPs, live classes" />
-  <meta name="author" content="Suhail Khan" />
-  <meta name="application-name" content="LEARNIX WITH SK" />
   <meta name="theme-color" content="#05070b" />
-  <link rel="canonical" href="https://listen-with-sk-official.github.io/learnix-with-sk-backend/" />
-
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="LEARNIX WITH SK" />
-  <meta property="og:title" content="LEARNIX WITH SK — Study Smart • Score High" />
-  <meta property="og:description" content="Structured batches, HD video lectures, notes, DPPs, and live classes free for students by Suhail Khan." />
-  <meta property="og:url" content="https://listen-with-sk-official.github.io/learnix-with-sk-backend/" />
-
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="LEARNIX WITH SK — Study Smart • Score High" />
-  <meta name="twitter:description" content="Structured batches, HD video lectures, notes, DPPs, and live classes free for students." />
-
-  <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@graph": [
-        {
-          "@type": "WebSite",
-          "name": "LEARNIX WITH SK",
-          "url": "https://listen-with-sk-official.github.io/learnix-with-sk-backend/",
-          "description": "Online study platform providing structured batches, HD video lectures, PDF notes, DPPs, and live classes."
-        },
-        {
-          "@type": "EducationalOrganization",
-          "name": "LEARNIX WITH SK",
-          "founder": {
-            "@type": "Person",
-            "name": "Suhail Khan"
-          },
-          "url": "https://listen-with-sk-official.github.io/learnix-with-sk-backend/"
-        }
-      ]
-    }
-  </script>
-
   <title>LEARNIX WITH SK — Study Smart • Score High</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     *, *::before, *::after {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
+      margin: 0; padding: 0; box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
-      -webkit-user-select: none;
-      -moz-user-select: none;
-      user-select: none;
-      -webkit-touch-callout: none;
+      -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     }
-
-    input, select, textarea {
-      -webkit-user-select: text;
-      user-select: text;
-      -webkit-touch-callout: default;
-    }
+    input, select, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 
     :root {
       --bg-dark: #05070b;
-      --blue-glow: #0ea5e9;
-      --blue-bright: #38bdf8;
-      --teal-nt: #10b981;
-      --glass-white: rgba(255, 255, 255, 0.94);
+      --glass-white: rgba(255, 255, 255, 0.95);
       --glass-white-strong: rgba(255, 255, 255, 0.98);
       --glass-border: rgba(255, 255, 255, 0.96);
       --glass-green-border: rgba(34, 197, 94, 0.24);
       --text-primary: #14261c;
       --text-secondary: #4b6355;
-      --text-tertiary: #738a7c;
       --green-50: #f0fdf4;
       --green-100: #dcfce7;
-      --green-500: #22c55e;
       --green-600: #16a34a;
       --green-700: #15803d;
       --red-soft: rgba(254, 226, 226, 0.92);
@@ -90,108 +37,72 @@
       --shadow-glass-hover: 0 12px 28px rgba(22, 163, 74, 0.12), 0 3px 10px rgba(15, 23, 42, 0.05);
       --shadow-drawer: 8px 0 32px rgba(15, 40, 24, 0.14);
       --ease-smooth: cubic-bezier(0.25, 1, 0.5, 1);
-
-      --fill: #332e56;
-      --gradient-2: #b2a9ff;
-      --indigo-range: #4338ca;
-      --indigo-thumb: #4f46e5;
       --panel-bg: #17171C;
-      --panel-row-bg: #23232a;
-      --panel-row-hover: #1E1E24;
       --panel-border: #3A3A46;
-      --menu-bg: #1B2124;
       --text-soft: #d9d9da;
       --muted: #9ca3af;
+      --indigo-range: #4338ca;
+      --indigo-thumb: #4f46e5;
     }
 
-    body {
-      background-color: var(--bg-dark);
-      color: #f4f4f5;
-      min-height: 100vh;
-      overflow-x: hidden;
-      -webkit-font-smoothing: antialiased;
-    }
-
+    body { background: var(--bg-dark); color: #f4f4f5; min-height: 100vh; overflow-x: hidden; }
     .hidden { display: none !important; }
     .font-serif-premium { font-family: 'Playfair Display', serif; }
 
-    /* ================= 1. HOME VIEW ================= */
     #homeView {
-      min-height: 100dvh;
-      background-color: #030508;
-      background-image:
-        radial-gradient(circle at 50% 20%, rgba(14, 165, 233, 0.22) 0%, rgba(2, 132, 199, 0.08) 36%, #030508 75%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      padding: 18px 16px 24px;
-      position: relative;
+      min-height: 100dvh; background-color: #030508;
+      background-image: radial-gradient(circle at 50% 20%, rgba(14, 165, 233, 0.22) 0%, rgba(2, 132, 199, 0.08) 36%, #030508 75%);
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 18px 16px 24px;
     }
-
-    .home-top-bar { width: 100%; max-width: 1040px; display: flex; align-items: center; justify-content: space-between; z-index: 5; }
-    .chill-zone-btn { display: inline-flex; align-items: center; gap: 9px; padding: 8px 15px 8px 10px; border-radius: 999px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.42); color: #f8fafc; text-decoration: none; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.02em; box-shadow: 0 8px 24px rgba(14, 165, 233, 0.2); transition: transform 0.2s var(--ease-smooth), border-color 0.2s ease, box-shadow 0.2s ease; }
-    .chill-zone-btn:hover { transform: translateY(-2px); border-color: #38bdf8; box-shadow: 0 12px 28px rgba(56, 189, 248, 0.34); }
-    .chill-zone-icon { width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #0ea5e9, #6366f1); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .notif-bell-btn { position: relative; width: 42px; height: 42px; border-radius: 14px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.38); color: #38bdf8; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 8px 24px rgba(14, 165, 233, 0.18); transition: transform 0.2s ease, border-color 0.2s ease; }
-    .notif-bell-btn:hover { transform: translateY(-2px); border-color: #38bdf8; }
-    .notif-dot { position: absolute; top: 8px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; }
-    .home-main { width: 100%; max-width: 900px; margin: auto; display: flex; flex-direction: column; align-items: center; position: relative; z-index: 2; padding: 14px 0; }
+    .home-top-bar { width: 100%; max-width: 1040px; display: flex; align-items: center; justify-content: space-between; }
+    .chill-zone-btn { display: inline-flex; align-items: center; gap: 9px; padding: 8px 15px 8px 10px; border-radius: 999px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.42); color: #f8fafc; text-decoration: none; font-size: 0.82rem; font-weight: 700; }
+    .chill-zone-icon { width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #0ea5e9, #6366f1); display: flex; align-items: center; justify-content: center; }
+    .notif-bell-btn { position: relative; width: 42px; height: 42px; border-radius: 14px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.38); color: #38bdf8; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+    .notif-dot { position: absolute; top: 8px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; }
+    .home-main { width: 100%; max-width: 900px; margin: auto; display: flex; flex-direction: column; align-items: center; padding: 14px 0; }
     @keyframes levitate { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
     .animate-levitate { animation: levitate 4s ease-in-out infinite; }
     .lernix-emblem-wrap { position: relative; width: 174px; height: 174px; margin: 0 auto 16px; }
-    .lernix-emblem-glow { position: absolute; inset: -14px; border-radius: 50%; background: radial-gradient(circle, rgba(14, 165, 233, 0.35) 0%, rgba(14, 165, 233, 0) 70%); filter: blur(12px); }
-    .lernix-emblem-circle { position: relative; z-index: 2; width: 100%; height: 100%; border-radius: 50%; background: #020408; box-shadow: 0 22px 45px rgba(0, 0, 0, 0.75), 0 0 28px rgba(14, 165, 233, 0.25); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .lernix-emblem-circle { width: 100%; height: 100%; border-radius: 50%; background: #020408; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 22px 45px rgba(0, 0, 0, 0.75), 0 0 28px rgba(14, 165, 233, 0.25); }
     .home-heading { text-align: center; font-size: clamp(1.9rem, 5.2vw, 3.1rem); font-weight: 800; line-height: 1.1; display: flex; flex-direction: column; align-items: center; }
-    .brand-title-glow { background: linear-gradient(90deg, #ffffff 0%, #e0f2fe 52%, #38bdf8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 22px rgba(56, 189, 248, 0.28)); }
-    .home-tagline { margin-top: 10px; font-size: clamp(0.95rem, 2.4vw, 1.12rem); font-weight: 700; color: #f8fafc; letter-spacing: 0.03em; text-align: center; }
+    .brand-title-glow { background: linear-gradient(90deg, #ffffff 0%, #e0f2fe 52%, #38bdf8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .home-tagline { margin-top: 10px; font-size: clamp(0.95rem, 2.4vw, 1.12rem); font-weight: 700; color: #f8fafc; }
     .home-tagline span { color: #38bdf8; }
     .hub-grid { width: 100%; max-width: 390px; margin-top: 26px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .hub-card { background: linear-gradient(180deg, rgba(17, 24, 39, 0.94) 0%, rgba(9, 13, 22, 0.98) 100%); border: 1px solid rgba(16, 185, 129, 0.34); border-radius: 20px; padding: 18px 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 11px; cursor: pointer; box-shadow: 0 12px 26px rgba(0, 0, 0, 0.52); transition: transform 0.28s var(--ease-smooth), border-color 0.25s ease, box-shadow 0.25s ease; }
-    .hub-card:hover { transform: translateY(-4px); border-color: #10b981; box-shadow: 0 16px 32px -8px rgba(16, 185, 129, 0.36); }
-    .hub-card:active { transform: scale(0.97); }
-    .nt-icon-box { width: 68px; height: 68px; border-radius: 18px; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55); background: #05070b; }
-    .hub-card-title { color: #ffffff; font-size: 0.88rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; text-align: center; }
-    .home-footer { width: 100%; max-width: 680px; text-align: center; padding-top: 18px; margin-top: 22px; border-top: 1px solid rgba(39, 39, 42, 0.85); position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-    .footer-eco { color: #94a3b8; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
-    .footer-dev { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; background: linear-gradient(90deg, #38bdf8, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .footer-desc { font-size: 11.5px; line-height: 1.5; color: #64748b; max-width: 520px; margin-top: 2px; }
+    .hub-card { background: linear-gradient(180deg, rgba(17, 24, 39, 0.94) 0%, rgba(9, 13, 22, 0.98) 100%); border: 1px solid rgba(16, 185, 129, 0.34); border-radius: 20px; padding: 18px 14px; display: flex; flex-direction: column; align-items: center; gap: 11px; cursor: pointer; }
+    .nt-icon-box { width: 68px; height: 68px; border-radius: 18px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #05070b; }
+    .hub-card-title { color: #ffffff; font-size: 0.88rem; font-weight: 800; letter-spacing: 0.06em; text-align: center; }
+    .home-footer { width: 100%; max-width: 680px; text-align: center; padding-top: 18px; margin-top: 22px; border-top: 1px solid rgba(39, 39, 42, 0.85); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .footer-eco { color: #94a3b8; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; }
+    .footer-dev { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; background: linear-gradient(90deg, #38bdf8, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .footer-desc { font-size: 11.5px; line-height: 1.5; color: #64748b; max-width: 520px; }
 
-    .updates-modal-backdrop { position: fixed; inset: 0; width: 100%; height: 100dvh; background: #0d0e11; z-index: 1250; display: flex; flex-direction: column; overflow-y: auto; }
+    .updates-modal-backdrop { position: fixed; inset: 0; background: #0d0e11; z-index: 1250; overflow-y: auto; }
     .updates-modal-card { width: 100%; max-width: 680px; margin: 0 auto; padding: 14px 16px 28px; color: #f8fafc; }
     .updates-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 2px 16px; margin-bottom: 14px; }
     .updates-post-card { background: #1a1b1e; border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
     .updates-author-row { display: flex; align-items: center; gap: 12px; }
-    .updates-like-btn { align-self: flex-start; background: transparent; border: none; color: #e2e8f0; padding: 4px 2px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .updates-like-btn { background: transparent; border: none; color: #e2e8f0; font-size: 13px; font-weight: 600; cursor: pointer; }
 
-    /* ================= 2. BATCHES & CONTENT VIEW ================= */
-    #batchesView { min-height: 100vh; background-color: #f7fcf9; color: var(--text-primary); padding-bottom: 84px; position: relative; }
-    .ambient-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; background: linear-gradient(145deg, #ffffff 0%, #fafdfb 55%, #f3faf5 100%); }
-    .ambient-orb { position: absolute; border-radius: 50%; opacity: 0.42; pointer-events: none; }
-    .orb-1 { width: 520px; height: 520px; background: radial-gradient(circle, rgba(220, 252, 231, 0.9) 0%, rgba(220, 252, 231, 0) 70%); top: -180px; left: -140px; }
-    .orb-2 { width: 480px; height: 480px; background: radial-gradient(circle, rgba(252, 231, 243, 0.85) 0%, rgba(252, 231, 243, 0) 70%); top: 28%; right: -160px; }
-    .orb-3 { width: 540px; height: 540px; background: radial-gradient(circle, rgba(220, 252, 231, 0.8) 0%, rgba(220, 252, 231, 0) 70%); bottom: -200px; left: 16%; opacity: 0.34; }
+    #batchesView { min-height: 100vh; background: linear-gradient(145deg, #ffffff 0%, #fafdfb 55%, #f3faf5 100%); color: var(--text-primary); padding-bottom: 84px; position: relative; }
     #leavesCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
-
     .toast-container { position: fixed; top: 16px; left: 50%; transform: translate3d(-50%, -140%, 0); width: calc(100% - 28px); max-width: 440px; z-index: 1650; transition: transform 0.32s var(--ease-smooth), opacity 0.22s ease; opacity: 0; pointer-events: none; }
     .toast-container.show { transform: translate3d(-50%, 0, 0); opacity: 1; pointer-events: auto; }
-    .toast { background: rgba(240, 253, 244, 0.97); color: var(--green-700); border: 1px solid rgba(34, 197, 94, 0.32); padding: 13px 16px; border-radius: 16px; display: flex; align-items: center; gap: 12px; box-shadow: 0 12px 28px rgba(22, 163, 74, 0.16); }
-    .toast-text { flex: 1; font-size: 13.5px; font-weight: 600; line-height: 1.4; }
+    .toast { background: rgba(240, 253, 244, 0.97); color: var(--green-700); border: 1px solid rgba(34, 197, 94, 0.32); padding: 13px 16px; border-radius: 16px; display: flex; align-items: center; gap: 12px; }
+    .toast-text { flex: 1; font-size: 13.5px; font-weight: 600; }
     .toast-close { background: rgba(22, 163, 74, 0.12); border: none; color: inherit; width: 26px; height: 26px; border-radius: 50%; cursor: pointer; }
 
-    .top-header { position: sticky; top: 0; z-index: 100; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(12px) saturate(150%); -webkit-backdrop-filter: blur(12px) saturate(150%); border-bottom: 1px solid var(--glass-green-border); box-shadow: 0 4px 20px rgba(22, 163, 74, 0.05); padding: 11px 18px; }
+    .top-header { position: sticky; top: 0; z-index: 100; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--glass-green-border); padding: 11px 18px; }
     .nav-container { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-    .nav-left { display: flex; align-items: center; gap: 10px; }
-    .menu-btn { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--glass-green-border); background: var(--glass-white-strong); color: var(--text-primary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+    .nav-left, .nav-right { display: flex; align-items: center; gap: 10px; }
+    .menu-btn { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--glass-green-border); background: var(--glass-white-strong); color: var(--text-primary); cursor: pointer; }
     .brand-link { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-    .brand-logo-wrap { width: 42px; height: 42px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; flex-shrink: 0; box-shadow: 0 3px 10px rgba(16, 185, 129, 0.22); }
-    .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+    .brand-logo-wrap { width: 42px; height: 42px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; }
     .brand-name { font-size: 1.02rem; font-weight: 800; color: var(--text-primary); }
     .brand-name span { color: var(--green-600); }
     .brand-tag { font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); }
-    .nav-right { display: flex; align-items: center; gap: 8px; }
-    .nav-pill-btn { border: 1px solid var(--glass-green-border); background: rgba(240, 253, 244, 0.94); color: var(--green-700); padding: 8px 13px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-    .nav-pill-count { background: var(--green-600); color: #ffffff; font-size: 0.7rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
+    .nav-pill-btn { border: 1px solid var(--glass-green-border); background: var(--green-50); color: var(--green-700); padding: 8px 13px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .nav-pill-count { background: var(--green-600); color: #fff; font-size: 0.7rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
 
     .drawer-backdrop { position: fixed; inset: 0; background: rgba(15, 36, 23, 0.35); z-index: 900; opacity: 0; pointer-events: none; transition: opacity 0.24s ease; }
     .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
@@ -200,207 +111,111 @@
     .drawer-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 16px; margin-bottom: 14px; border-bottom: 1px solid var(--glass-green-border); }
     .drawer-brand { display: flex; align-items: center; gap: 10px; }
     .drawer-brand-title { font-size: 0.96rem; font-weight: 800; color: var(--text-primary); }
-    .drawer-close { width: 32px; height: 32px; border-radius: 10px; border: 1px solid var(--glass-green-border); background: #ffffff; cursor: pointer; }
-    .drawer-nav { display: flex; flex-direction: column; gap: 6px; flex: 1; }
-    .drawer-link { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid transparent; background: transparent; color: var(--text-primary); font-size: 0.92rem; font-weight: 600; cursor: pointer; width: 100%; text-align: left; text-decoration: none; }
-    .drawer-link.active { background: linear-gradient(135deg, #dcfce7, #f0fdf4); border-color: rgba(34, 197, 94, 0.30); color: var(--green-700); }
-    .drawer-badge { margin-left: auto; background: var(--green-600); color: #ffffff; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
-    .drawer-dev-card { margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: linear-gradient(135deg, #f0fdf4, #dcfce7); border: 1px solid rgba(34, 197, 94, 0.28); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; color: var(--green-700); text-transform: uppercase; }
+    .drawer-close { width: 32px; height: 32px; border-radius: 10px; border: 1px solid var(--glass-green-border); background: #fff; cursor: pointer; }
+    .drawer-nav { display: flex; flex-direction: column; gap: 6px; }
+    .drawer-link { display: flex; align-items: center; padding: 12px 14px; border-radius: 14px; border: 1px solid transparent; background: transparent; color: var(--text-primary); font-size: 0.92rem; font-weight: 600; cursor: pointer; text-align: left; text-decoration: none; }
+    .drawer-link.active { background: linear-gradient(135deg, #dcfce7, #f0fdf4); border-color: rgba(34, 197, 94, 0.3); color: var(--green-700); }
+    .drawer-badge { margin-left: auto; background: var(--green-600); color: #fff; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .drawer-dev-card { margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: linear-gradient(135deg, #f0fdf4, #dcfce7); border: 1px solid rgba(34, 197, 94, 0.28); font-size: 0.78rem; font-weight: 800; color: var(--green-700); }
 
     .batches-main { position: relative; z-index: 2; max-width: 1180px; margin: 20px auto 0; padding: 0 18px; }
     .glass-panel { background: var(--glass-white); border: 1px solid var(--glass-border); box-shadow: var(--shadow-glass); border-radius: 24px; padding: 20px; margin-bottom: 20px; }
     .page-title { font-size: 1.45rem; font-weight: 800; color: var(--text-primary); }
     .page-subtitle { font-size: 0.84rem; color: var(--text-secondary); margin-top: 2px; }
-    .search-row { display: flex; align-items: center; gap: 8px; background: #ffffff; border: 1px solid var(--glass-green-border); border-radius: 16px; padding: 6px 6px 6px 14px; margin-top: 14px; }
-    .search-row input { flex: 1; min-width: 0; border: none; background: transparent; color: var(--text-primary); font-size: 0.92rem; outline: none; padding: 8px 4px; }
-    .search-submit-btn { border: none; background: linear-gradient(135deg, #22c55e, #16a34a); color: #ffffff; font-size: 0.86rem; font-weight: 700; padding: 10px 18px; border-radius: 12px; cursor: pointer; }
+    .search-row { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--glass-green-border); border-radius: 16px; padding: 6px 6px 6px 14px; margin-top: 14px; }
+    .search-row input { flex: 1; border: none; background: transparent; color: var(--text-primary); font-size: 0.92rem; outline: none; padding: 8px 4px; }
+    .search-submit-btn { border: none; background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; font-size: 0.86rem; font-weight: 700; padding: 10px 18px; border-radius: 12px; cursor: pointer; }
 
-    .banner-slider-wrap { position: relative; margin-top: 14px; border-radius: 18px; overflow: hidden; aspect-ratio: 16 / 6.2; min-height: 118px; max-height: 220px; background: #0f172a; border: 1px solid var(--glass-green-border); box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); }
+    .banner-slider-wrap { position: relative; margin-top: 14px; border-radius: 18px; overflow: hidden; aspect-ratio: 16 / 6.2; min-height: 118px; max-height: 220px; background: #0f172a; border: 1px solid var(--glass-green-border); }
     .banner-track { display: flex; width: 100%; height: 100%; transition: transform 0.42s var(--ease-smooth); }
     .banner-slide { flex: 0 0 100%; width: 100%; height: 100%; position: relative; cursor: pointer; }
     .banner-slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .banner-slide-caption { position: absolute; inset: auto 0 0 0; padding: 22px 14px 26px; background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.78) 100%); color: #ffffff; font-size: 0.86rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .banner-dots { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, 0.88); padding: 4px 10px; border-radius: 999px; z-index: 4; }
-    .banner-dot { width: 7px; height: 7px; border-radius: 999px; background: #cbd5e1; border: none; cursor: pointer; transition: width 0.24s ease, background-color 0.24s ease; }
+    .banner-slide-caption { position: absolute; inset: auto 0 0 0; padding: 22px 14px 26px; background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.78) 100%); color: #fff; font-size: 0.86rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .banner-dots { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; background: rgba(255,255,255,0.88); padding: 4px 10px; border-radius: 999px; }
+    .banner-dot { width: 7px; height: 7px; border-radius: 999px; background: #cbd5e1; border: none; cursor: pointer; }
     .banner-dot.active { width: 20px; background: var(--green-600); }
 
     .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
-    .tabs-bar, .filter-bar { display: inline-flex; align-items: center; flex-wrap: wrap; background: rgba(255, 255, 255, 0.94); border: 1px solid var(--glass-green-border); border-radius: 14px; padding: 4px; gap: 4px; }
+    .tabs-bar, .filter-bar { display: inline-flex; flex-wrap: wrap; background: rgba(255,255,255,0.94); border: 1px solid var(--glass-green-border); border-radius: 14px; padding: 4px; gap: 4px; }
     .tab-btn, .filter-pill { border: none; background: transparent; color: var(--text-secondary); font-size: 0.84rem; font-weight: 600; padding: 8px 14px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-    .tab-btn.active, .filter-pill.active { background: #ffffff; color: var(--green-700); box-shadow: 0 2px 8px rgba(22, 163, 74, 0.12); }
+    .tab-btn.active, .filter-pill.active { background: #fff; color: var(--green-700); box-shadow: 0 2px 8px rgba(22, 163, 74, 0.12); }
     .tab-count { font-size: 0.73rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--green-100); color: var(--green-700); }
 
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 20px; }
     .card { background: var(--glass-white); border: 1px solid var(--glass-green-border); border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow-glass); transition: transform 0.2s var(--ease-smooth), box-shadow 0.2s var(--ease-smooth); }
     .card:hover { transform: translateY(-4px); box-shadow: var(--shadow-glass-hover); }
-    .card-top-header { padding: 16px 18px 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-    .card-title { font-size: 1.03rem; font-weight: 700; line-height: 1.35; color: var(--text-primary); }
-    .top-badges { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .card-top-header { padding: 16px 18px 10px; display: flex; justify-content: space-between; gap: 10px; }
+    .card-title { font-size: 1.03rem; font-weight: 700; color: var(--text-primary); }
+    .top-badges { display: flex; gap: 6px; flex-shrink: 0; }
     .new-badge, .trending-badge, .enrolled-badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
     .new-badge { background: #fef08a; color: #854d0e; }
     .trending-badge { background: #ffedd5; color: #c2410c; }
     .enrolled-badge { background: var(--green-100); color: var(--green-700); }
-    .thumb-wrap { position: relative; margin: 0 16px; aspect-ratio: 16 / 9; border-radius: 15px; background: linear-gradient(145deg, #f0fdf4, #dcfce7); border: 1px solid var(--glass-green-border); overflow: hidden; }
+    .thumb-wrap { position: relative; margin: 0 16px; aspect-ratio: 16 / 9; border-radius: 15px; background: #dcfce7; overflow: hidden; }
     .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .lang-badge { position: absolute; bottom: 9px; left: 9px; background: rgba(22, 163, 74, 0.94); color: #ffffff; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
-    .card-body { padding: 14px 18px 18px; display: flex; flex-direction: column; flex: 1; gap: 9px; }
-    .meta-item { font-size: 0.82rem; color: var(--text-secondary); display: flex; align-items: center; gap: 7px; line-height: 1.35; }
+    .lang-badge { position: absolute; bottom: 9px; left: 9px; background: rgba(22, 163, 74, 0.94); color: #fff; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+    .card-body { padding: 14px 18px 18px; display: flex; flex-direction: column; flex: 1; gap: 8px; }
+    .meta-item { font-size: 0.82rem; color: var(--text-secondary); line-height: 1.35; }
     .price-row { display: flex; align-items: center; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--glass-green-border); margin-top: auto; gap: 8px; }
     .price-left { display: inline-flex; align-items: baseline; gap: 7px; }
     .price-free { font-size: 1.08rem; font-weight: 800; color: var(--green-700); }
     .price-strike { font-size: 0.84rem; color: #64748b; text-decoration: line-through; font-weight: 600; }
     .free-pill { background: linear-gradient(135deg, #dcfce7, #bbf7d0); color: var(--green-700); font-size: 0.74rem; font-weight: 700; padding: 5px 11px; border-radius: 999px; }
     .card-actions { display: flex; gap: 10px; }
-    .btn { flex: 1; padding: 10px 14px; border-radius: 13px; border: 1px solid transparent; font-size: 0.86rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-    .btn-study { background: #ffffff; border-color: var(--glass-green-border); color: var(--text-primary); }
-    .btn-enroll { background: linear-gradient(135deg, #22c55e, #16a34a); color: #ffffff; }
+    .btn { flex: 1; padding: 10px 14px; border-radius: 13px; border: 1px solid transparent; font-size: 0.86rem; font-weight: 700; cursor: pointer; }
+    .btn-study { background: #fff; border-color: var(--glass-green-border); color: var(--text-primary); }
+    .btn-enroll { background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; }
     .btn-unenroll { background: var(--red-soft); border-color: rgba(220, 38, 38, 0.22); color: var(--red-text); }
-
     .load-more-wrap { margin-top: 24px; text-align: center; }
-    .load-more-btn { border: none; background: linear-gradient(135deg, #22c55e, #16a34a); color: #ffffff; font-size: 0.9rem; font-weight: 700; padding: 12px 28px; border-radius: 999px; cursor: pointer; box-shadow: 0 8px 20px rgba(22, 163, 74, 0.24); transition: transform 0.16s ease; }
-    .load-more-btn:hover { transform: translateY(-2px); }
-    .load-more-btn:disabled { opacity: 0.72; cursor: wait; }
+    .load-more-btn { border: none; background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; font-size: 0.9rem; font-weight: 700; padding: 12px 28px; border-radius: 999px; cursor: pointer; }
     .empty-state { grid-column: 1 / -1; background: var(--glass-white); border: 1px solid var(--glass-border); padding: 48px 22px; border-radius: 22px; text-align: center; }
 
-    /* ================= BATCH DETAIL & TABS ================= */
-    .batch-detail-top-card { display: flex; flex-direction: column; gap: 12px; }
     .batch-detail-head-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .batch-poster-card { background: #ffffff; border: 1px solid var(--glass-green-border); border-radius: 18px; padding: 12px; max-width: 440px; margin-bottom: 14px; }
-    .batch-poster-img { width: 100%; aspect-ratio: 16 / 9; border-radius: 13px; object-fit: cover; display: block; background: #dcfce7; }
-    .batch-poster-caption { margin-top: 10px; font-size: 0.92rem; font-weight: 700; color: var(--text-primary); }
-    .batch-subtabs { display: flex; align-items: center; gap: 6px; overflow-x: auto; background: rgba(255, 255, 255, 0.95); border: 1px solid var(--glass-green-border); border-radius: 16px; padding: 5px; margin-bottom: 18px; }
-    .subtab-btn { flex: 1; min-width: 92px; border: none; background: transparent; color: var(--text-secondary); font-size: 0.85rem; font-weight: 700; padding: 10px 12px; border-radius: 12px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
-    .subtab-btn.active { background: #ffffff; color: var(--green-700); box-shadow: 0 2px 10px rgba(22, 163, 74, 0.14); }
-    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; display: inline-block; }
-    .content-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
-    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
     .soft-btn { border: 1px solid var(--glass-green-border); background: var(--green-50); color: var(--green-700); padding: 8px 14px; border-radius: 11px; font-size: 0.84rem; font-weight: 700; cursor: pointer; }
+    .batch-poster-card { background: #fff; border: 1px solid var(--glass-green-border); border-radius: 18px; padding: 12px; max-width: 440px; margin-bottom: 14px; }
+    .batch-poster-img { width: 100%; aspect-ratio: 16 / 9; border-radius: 13px; object-fit: cover; display: block; }
+    .batch-poster-caption { margin-top: 10px; font-size: 0.92rem; font-weight: 700; color: var(--text-primary); }
+    .batch-subtabs { display: flex; gap: 6px; overflow-x: auto; background: rgba(255,255,255,0.95); border: 1px solid var(--glass-green-border); border-radius: 16px; padding: 5px; margin-bottom: 18px; }
+    .subtab-btn { flex: 1; min-width: 92px; border: none; background: transparent; color: var(--text-secondary); font-size: 0.85rem; font-weight: 700; padding: 10px 12px; border-radius: 12px; cursor: pointer; white-space: nowrap; }
+    .subtab-btn.active { background: #fff; color: var(--green-700); box-shadow: 0 2px 10px rgba(22, 163, 74, 0.14); }
+    .content-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
     .content-list { display: flex; flex-direction: column; gap: 10px; }
-    .rich-item-card { background: #ffffff; border: 1px solid rgba(34, 197, 94, 0.2); border-radius: 16px; padding: 12px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: transform 0.16s ease, box-shadow 0.16s ease; }
-    .rich-item-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(22, 163, 74, 0.1); }
-    .rich-item-thumb { width: 78px; height: 54px; border-radius: 12px; object-fit: cover; flex-shrink: 0; background: #0f172a; border: 1px solid rgba(15, 23, 42, 0.1); }
-    .type-badge-box { width: 68px; height: 54px; border-radius: 12px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+    .rich-item-card { background: #fff; border: 1px solid rgba(34, 197, 94, 0.2); border-radius: 16px; padding: 12px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+    .type-badge-box { width: 68px; height: 54px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; text-transform: uppercase; }
     .type-badge-box.folder { background: #fef9c3; color: #a16207; border: 1px solid #fde047; }
     .type-badge-box.lecture { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }
     .type-badge-box.pdf { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
     .rich-item-info { flex: 1; min-width: 0; }
-    .rich-item-title { font-size: 0.94rem; font-weight: 700; color: var(--text-primary); line-height: 1.3; }
-    .rich-item-meta { font-size: 0.78rem; color: var(--text-secondary); margin-top: 4px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
-    .rich-item-arrow { width: 32px; height: 32px; border-radius: 10px; background: var(--green-50); color: var(--green-700); display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0; }
+    .rich-item-title { font-size: 0.94rem; font-weight: 700; color: var(--text-primary); }
+    .rich-item-meta { font-size: 0.78rem; color: var(--text-secondary); margin-top: 4px; }
+    .rich-item-arrow { width: 32px; height: 32px; border-radius: 10px; background: var(--green-50); color: var(--green-700); display: flex; align-items: center; justify-content: center; font-weight: 800; }
     .overview-text { font-size: 0.92rem; line-height: 1.65; color: var(--text-primary); white-space: pre-line; }
     .tt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
-    .tt-img { width: 100%; border-radius: 16px; border: 1px solid var(--glass-green-border); display: block; cursor: zoom-in; }
+    .tt-img { width: 100%; border-radius: 16px; border: 1px solid var(--glass-green-border); display: block; }
 
-    /* ================= FULL-SCREEN PROTECTED PDF VIEWER ================= */
-    .pdf-modal-backdrop { position: fixed; inset: 0; width: 100vw; height: 100dvh; background: #060911; z-index: 1550; display: flex; flex-direction: column; overflow: hidden; }
-    .pdf-modal-card { width: 100%; height: 100%; background: #0b101b; color: #f9fafb; display: flex; flex-direction: column; overflow: hidden; }
-    .pdf-modal-head { padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: rgba(15, 23, 42, 0.96); border-bottom: 1px solid rgba(56, 189, 248, 0.22); }
-    .pdf-modal-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .pdf-action-btn { border: none; border-radius: 10px; padding: 8px 13px; font-size: 0.8rem; font-weight: 700; cursor: pointer; text-decoration: none; color: #fff; background: #16a34a; display: inline-flex; align-items: center; gap: 5px; }
-    .pdf-action-btn.close { background: rgba(255, 255, 255, 0.14); padding: 8px 11px; }
-    .pdf-frame-wrap { position: relative; flex: 1; width: 100%; height: 100%; background: #0f172a; }
-    .pdf-frame-wrap iframe { width: 100%; height: 100%; border: none; display: block; background: #ffffff; }
-    .pdf-loader-screen { position: absolute; inset: 0; z-index: 10; background: radial-gradient(circle at 50% 42%, rgba(14, 165, 233, 0.18), #060911 72%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
-    .pdf-doc-anim { position: relative; width: 74px; height: 92px; border-radius: 14px; background: linear-gradient(160deg, #1e293b, #0f172a); border: 1.5px solid rgba(56, 189, 248, 0.55); box-shadow: 0 0 28px rgba(56, 189, 248, 0.25); overflow: hidden; animation: pdfPulse 1.5s ease-in-out infinite; }
-    .pdf-doc-anim::after { content: ""; position: absolute; inset: -100% 0; background: linear-gradient(180deg, transparent, rgba(56, 189, 248, 0.35), transparent); animation: pdfScan 1.4s linear infinite; }
-    @keyframes pdfScan { 0% { transform: translateY(-45%); } 100% { transform: translateY(145%); } }
-    @keyframes pdfPulse { 0%, 100% { transform: scale(0.98); } 50% { transform: scale(1.03); } }
+    .pdf-modal-backdrop { position: fixed; inset: 0; width: 100vw; height: 100dvh; background: #060911; z-index: 1550; display: flex; flex-direction: column; }
+    .pdf-modal-card { width: 100%; height: 100%; display: flex; flex-direction: column; }
+    .pdf-modal-head { padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #0f172a; border-bottom: 1px solid rgba(56, 189, 248, 0.22); }
+    .pdf-action-btn { border: none; border-radius: 10px; padding: 8px 13px; font-size: 0.8rem; font-weight: 700; color: #fff; background: #16a34a; text-decoration: none; cursor: pointer; }
+    .pdf-action-btn.close { background: rgba(255,255,255,0.14); }
+    .pdf-frame-wrap { position: relative; flex: 1; background: #0f172a; }
+    .pdf-frame-wrap iframe { width: 100%; height: 100%; border: none; background: #fff; }
+    .pdf-loader-screen { position: absolute; inset: 0; z-index: 10; background: #060911; display: flex; align-items: center; justify-content: center; color: #e2e8f0; font-weight: 700; }
 
-    /* ================= 3. FULLSCREEN CUSTOM PLAYER OVERLAY ================= */
-    #playerOverlay { position: fixed; inset: 0; width: 100%; height: 100dvh; background: #000000; color: #ffffff; z-index: 1500; overflow: hidden; user-select: none; }
-    .player-root { position: relative; width: 100%; height: 100%; background: #000000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    .media-stage, .video-wrapper { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; background: #000000; }
+    #playerOverlay { position: fixed; inset: 0; width: 100%; height: 100dvh; background: #000; color: #fff; z-index: 1500; overflow: hidden; }
+    .player-root { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+    .video-wrapper { width: 100%; height: 100%; position: relative; }
     .video-wrapper video, .video-wrapper iframe { width: 100%; height: 100%; border: none; display: block; object-fit: contain; }
-    .tap-wake-layer { position: absolute; inset: 0; z-index: 18; background: transparent; cursor: pointer; }
-    .interactive-layer-wrapper { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; color: #ffffff; opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.18s ease, visibility 0.18s ease; }
-    .interactive-layer-wrapper.hidden-ui { opacity: 0; visibility: hidden; pointer-events: none; }
-    .player-header { background: linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0) 100%); width: 100%; z-index: 25; }
+    .player-header { position: absolute; top: 0; left: 0; right: 0; z-index: 25; background: linear-gradient(180deg, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0) 100%); }
     .player-header-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
-    .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
-    .header-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-    .player-icon-btn { background: transparent; border: none; color: #ffffff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 4px; flex-shrink: 0; }
-    .brand-avatar { width: 32px; height: 32px; border-radius: 50%; overflow: hidden; border: 1.5px solid rgba(56, 189, 248, 0.85); flex-shrink: 0; background: #020408; display: flex; align-items: center; justify-content: center; }
-    .title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-    .video-title { font-size: 15px; font-weight: 600; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75); }
-    .quality-chip { padding: 2px 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.18); color: #ffffff; font-size: 10.5px; font-weight: 700; flex-shrink: 0; }
-    .download-top-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 8px; background: rgba(23, 23, 28, 0.92); border: 1px solid rgba(178, 169, 255, 0.4); color: #ffffff; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .center-spacer { flex: 1; position: relative; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-    .center-play-btn { width: 68px; height: 68px; border-radius: 50%; background: rgba(15, 15, 20, 0.72); border: 1.5px solid rgba(255, 255, 255, 0.42); color: #ffffff; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.16s ease, opacity 0.18s ease; }
-    .skip-feedback { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.92); z-index: 24; pointer-events: none; background: rgba(23, 23, 28, 0.92); border: 1px solid rgba(178, 169, 255, 0.4); color: #ffffff; padding: 9px 18px; border-radius: 999px; font-size: 14px; font-weight: 700; opacity: 0; transition: opacity 0.16s ease, transform 0.16s ease; }
-    .skip-feedback.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-    .buffer-indicator { position: absolute; inset: 0; z-index: 22; pointer-events: none; display: flex; align-items: center; justify-content: center; }
-    .buffer-spinner-box { border-radius: 9999px; background: rgba(0, 0, 0, 0.42); padding: 6px; display: flex; align-items: center; justify-content: center; }
-    .yt-svg-spin { width: 52px; height: 52px; animation: spin 0.85s linear infinite; }
-    .player-footer { background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.85) 100%); width: 100%; padding: 16px 14px 10px; display: flex; flex-direction: column; gap: 8px; z-index: 25; }
-    .progress-section { position: relative; width: 100%; }
-    .time-meta-row { display: flex; justify-content: space-between; align-items: center; padding: 0 10px 10px; }
-    .time-left-group { display: flex; align-items: center; gap: 8px; }
-    .vjs-time-text { font-size: 13px; font-weight: 600; color: #ffffff; font-variant-numeric: tabular-nums; }
-    .speed-pill { background: #ffffff; color: #000000; border: none; border-radius: 4px; padding: 2px 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .slider-root { position: relative; display: flex; align-items: center; width: calc(100% - 12px); margin: 0 auto; height: 16px; cursor: pointer; touch-action: none; }
-    .slider-track-bg { position: absolute; left: 0; right: 0; height: 4px; background: rgba(209, 213, 219, 0.3); border-radius: 9999px; overflow: hidden; pointer-events: none; }
-    .slider-buffered, .slider-played { position: absolute; top: 0; left: 0; bottom: 0; width: 100%; transform-origin: left center; transform: scaleX(0); border-radius: 9999px; pointer-events: none; }
-    .slider-buffered { background: rgba(255, 255, 255, 0.78); }
-    .slider-played { background: var(--indigo-range); }
-    .slider-thumb { position: absolute; top: 50%; left: 0%; transform: translate(-50%, -50%); width: 11px; height: 11px; border-radius: 9999px; background: var(--indigo-thumb); box-shadow: 0 0 8px rgba(79, 70, 229, 0.8); pointer-events: none; }
-    .seek-tooltip { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: none; flex-direction: column; align-items: center; pointer-events: none; }
-    .slider-root.seeking .seek-tooltip { display: flex; }
-    .seek-tooltip-box { padding: 4px 8px; font-size: 12px; font-weight: 600; color: #ffffff; background: rgba(0, 0, 0, 0.86); border-radius: 6px; }
-    .seek-bar-input { position: relative; z-index: 2; width: 100%; height: 20px; opacity: 0; cursor: pointer; }
-    .footer-actions { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 0; gap: 8px; }
-    .footer-left, .footer-right { display: flex; align-items: center; gap: 12px; }
-    .volume-group { display: flex; align-items: center; gap: 4px; }
-    .volume-slider { width: 0; opacity: 0; height: 4px; background: rgba(255, 255, 255, 0.4); border-radius: 999px; outline: none; cursor: pointer; transition: width 0.25s ease, opacity 0.25s ease; }
-    .volume-group:hover .volume-slider { width: 78px; opacity: 1; }
-    .more-menu-wrap { position: absolute; top: 58px; right: 20px; z-index: 45; }
-    .more-menu-card { background: var(--menu-bg); border-radius: 8px; width: 215px; padding: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75); display: flex; flex-direction: column; gap: 4px; }
-    .more-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border-radius: 6px; background: transparent; border: none; color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; text-align: left; }
-    .settings-popup-wrap { position: absolute; right: 14px; bottom: 68px; z-index: 45; width: min(350px, calc(100vw - 28px)); }
-    .settings-card { background: var(--panel-bg); border-radius: 10px; padding: 14px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85); color: var(--text-soft); }
-    .settings-radio-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; margin-bottom: 4px; border-radius: 6px; cursor: pointer; }
-    .settings-radio-row.active { background: var(--fill); }
-
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1600; }
-    .modal-card { width: 100%; max-width: 420px; background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 14px; padding: 20px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85); display: flex; flex-direction: column; gap: 14px; }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .modal-head-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .stream-pill { font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: var(--fill); color: var(--gradient-2); }
-    .modal-close { background: var(--panel-row-bg); border: 1px solid var(--panel-border); color: var(--text-soft); width: 30px; height: 30px; border-radius: 8px; font-size: 18px; cursor: pointer; }
-    .dl-select { width: 100%; background: var(--panel-row-bg); border: 1px solid var(--panel-border); color: #ffffff; border-radius: 8px; padding: 10px 12px; font-size: 13.5px; font-weight: 600; }
-    .dl-progress-box { display: flex; flex-direction: column; gap: 8px; background: var(--panel-row-bg); border: 1px solid var(--panel-border); border-radius: 10px; padding: 12px; }
-    .dl-progress-meta { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; }
-    .dl-bar-bg { width: 100%; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
-    .dl-bar-fill { width: 0%; height: 100%; background: linear-gradient(90deg, var(--indigo-range), var(--gradient-2)); }
-    .dl-actions { display: flex; gap: 10px; }
-    .dl-btn-primary { flex: 1; background: var(--indigo-thumb); color: #ffffff; border: none; padding: 11px 16px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; }
-    .dl-btn-cancel { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); padding: 11px 16px; border-radius: 8px; font-size: 13.5px; font-weight: 700; cursor: pointer; }
-    .dl-btn-sec { flex: 0 0 auto; width: 160px; max-width: 160px; background: var(--panel-row-bg); border: 1px solid var(--panel-border); color: var(--text-soft); padding: 9px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; text-align: center; text-decoration: none; }
-
-    .state-screen { position: absolute; inset: 0; background: #06060a; z-index: 35; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; }
-    .loader-orbit { position: relative; width: 128px; height: 128px; display: flex; align-items: center; justify-content: center; }
-    .loader-glow { position: absolute; inset: -26px; border-radius: 50%; background: radial-gradient(circle, rgba(99, 102, 241, 0.36) 0%, rgba(168, 85, 247, 0.16) 45%, transparent 72%); }
-    .loader-ring-outer { position: absolute; inset: 0; border-radius: 50%; border: 3.5px solid transparent; border-top-color: #6366f1; border-right-color: #a855f7; animation: spin 1.1s linear infinite; }
-    .loader-ring-inner { position: absolute; inset: 14px; border-radius: 50%; border: 2.5px solid transparent; border-bottom-color: #22d3ee; border-left-color: #b2a9ff; animation: spin-reverse 1.6s linear infinite; }
-    .loader-brand-badge { position: relative; z-index: 2; width: 78px; height: 78px; border-radius: 50%; background: #05070c; border: 1px solid rgba(56, 189, 248, 0.38); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px; line-height: 1.08; }
-    .loader-brand-badge strong { font-size: 13px; font-weight: 800; color: #ffffff; letter-spacing: 0.04em; }
-    .loader-brand-badge span { font-size: 9px; font-weight: 800; color: #38bdf8; letter-spacing: 0.06em; margin-top: 2px; }
-
-    @keyframes spin { to { transform: rotate(360deg); } }
-    @keyframes spin-reverse { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
-
-    .retry-btn { background: var(--indigo-thumb); color: #ffffff; border: none; padding: 10px 22px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; }
-
-    @media (max-width: 640px) {
-      .top-header { padding: 10px 14px; }
-      .batches-main { padding: 0 12px; margin-top: 14px; }
-      .glass-panel { padding: 16px; border-radius: 20px; }
-      .grid { grid-template-columns: 1fr; }
-      .tabs-bar, .filter-bar { width: 100%; }
-      .tab-btn, .filter-pill { flex: 1 1 auto; padding: 8px 8px; font-size: 0.78rem; }
-      .nav-pill-text { display: none; }
-      .download-top-btn span { display: none; }
-      .download-top-btn { width: 34px; height: 34px; padding: 0; justify-content: center; }
-    }
+    .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .player-icon-btn { background: transparent; border: none; color: #fff; cursor: pointer; font-size: 16px; font-weight: 700; padding: 4px 8px; border-radius: 8px; }
+    .video-title { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .quality-chip { padding: 2px 8px; border-radius: 999px; background: rgba(56,189,248,0.22); border: 1px solid rgba(56,189,248,0.45); font-size: 10.5px; font-weight: 800; }
+    .player-footer { position: absolute; bottom: 0; left: 0; right: 0; z-index: 25; background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.88) 100%); padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .seek-bar { flex: 1; accent-color: var(--indigo-thumb); cursor: pointer; }
+    .state-screen { position: absolute; inset: 0; background: #06060a; z-index: 35; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
+    .retry-btn { background: #4f46e5; color: #fff; border: none; padding: 10px 22px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -408,140 +223,57 @@
   <svg width="0" height="0" style="position:absolute;visibility:hidden;" aria-hidden="true">
     <defs>
       <symbol id="learnixEmblemSymbol" viewBox="0 0 240 240">
-        <defs>
-          <linearGradient id="lxBlueRing" x1="20" y1="20" x2="220" y2="220" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#38bdf8"/>
-            <stop offset="50%" stop-color="#0284c7"/>
-            <stop offset="100%" stop-color="#0ea5e9"/>
-          </linearGradient>
-          <linearGradient id="lxSilver" x1="40" y1="40" x2="180" y2="150" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="100%" stop-color="#cbd5e1"/>
-          </linearGradient>
-        </defs>
         <circle cx="120" cy="120" r="116" fill="#030509"/>
-        <circle cx="120" cy="120" r="108" fill="none" stroke="url(#lxBlueRing)" stroke-width="4.5"/>
-        <polygon points="120,25 123,33 131,36 123,39 120,47 117,39 109,36 117,33" fill="#bae6fd"/>
-        <polygon points="88,35 90,41 96,43 90,45 88,51 86,45 80,43 86,41" fill="#e2e8f0"/>
-        <polygon points="152,35 154,41 160,43 154,45 152,51 150,45 144,43 150,41" fill="#e2e8f0"/>
-        <polygon points="120,44 166,62 120,78 74,62" fill="url(#lxSilver)"/>
-        <path d="M96 71V86C96 91 107 95 120 95C133 95 144 91 144 86V71L120 80L96 71Z" fill="#e2e8f0"/>
-        <line x1="158" y1="65" x2="158" y2="93" stroke="#0ea5e9" stroke-width="3.5" stroke-linecap="round"/>
-        <rect x="154" y="92" width="8" height="12" rx="3" fill="#38bdf8"/>
-        <path d="M62 103C82 95 104 98 120 109C136 98 158 95 178 103L168 115C150 109 133 111 120 119C107 111 90 109 72 115L62 103Z" fill="#ffffff"/>
-        <path d="M56 109C79 102 102 106 120 118C138 106 161 102 184 109" fill="none" stroke="#0ea5e9" stroke-width="3" stroke-linecap="round"/>
-        <text x="103" y="147" text-anchor="middle" fill="#ffffff" font-family="Plus Jakarta Sans, sans-serif" font-size="30" font-weight="800" font-style="italic" letter-spacing="1.2">LEARN</text>
-        <text x="167" y="147" text-anchor="middle" fill="#0ea5e9" font-family="Plus Jakarta Sans, sans-serif" font-size="32" font-weight="800" font-style="italic">IX</text>
-        <line x1="54" y1="164" x2="76" y2="164" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
-        <text x="120" y="169" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="16" font-weight="800" font-style="italic" letter-spacing="1.5">
-          <tspan fill="#ffffff">WITH </tspan><tspan fill="#0ea5e9">SK</tspan>
-        </text>
-        <line x1="164" y1="164" x2="186" y2="164" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
-        <text x="120" y="190" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="700">
-          <tspan fill="#f8fafc">Study Smart • </tspan><tspan fill="#38bdf8">Score High</tspan>
-        </text>
-        <line x1="82" y1="208" x2="104" y2="208" stroke="#cbd5e1" stroke-width="1.6"/>
-        <path d="M110 203L120 206L130 203V213L120 216L110 213V203Z" fill="#e2e8f0"/>
-        <line x1="136" y1="208" x2="158" y2="208" stroke="#cbd5e1" stroke-width="1.6"/>
+        <circle cx="120" cy="120" r="108" fill="none" stroke="#0ea5e9" stroke-width="4.5"/>
+        <text x="120" y="132" text-anchor="middle" fill="#ffffff" font-family="Plus Jakarta Sans, sans-serif" font-size="30" font-weight="800" font-style="italic">LEARN<tspan fill="#0ea5e9">IX</tspan></text>
+        <text x="120" y="164" text-anchor="middle" fill="#38bdf8" font-family="Plus Jakarta Sans, sans-serif" font-size="16" font-weight="800">WITH SK</text>
       </symbol>
-
       <symbol id="nextTopperSymbol" viewBox="0 0 120 120">
-        <defs>
-          <linearGradient id="ntTeal" x1="25" y1="25" x2="95" y2="95" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#34d399"/>
-            <stop offset="100%" stop-color="#0d9488"/>
-          </linearGradient>
-        </defs>
         <rect x="4" y="4" width="112" height="112" rx="26" fill="#14171a" stroke="#10b981" stroke-width="4"/>
-        <polygon points="32,42 52,42 64,58 44,58" fill="url(#ntTeal)"/>
-        <polygon points="44,62 64,62 52,78 32,78" fill="url(#ntTeal)"/>
-        <polygon points="46,24 68,24 92,58 70,58" fill="url(#ntTeal)"/>
-        <polygon points="70,62 92,62 68,96 46,96" fill="url(#ntTeal)"/>
-        <path d="M58 92 Q 74 103 86 92" fill="none" stroke="#facc15" stroke-width="2.2" stroke-dasharray="3 3" stroke-linecap="round"/>
-        <g transform="translate(88,82)">
-          <ellipse cx="-3" cy="-8" rx="4" ry="6" fill="#e2e8f0" opacity="0.9"/>
-          <ellipse cx="4" cy="-7" rx="4" ry="6" fill="#f8fafc" opacity="0.95"/>
-          <ellipse cx="0" cy="0" rx="10" ry="8" fill="#facc15"/>
-          <path d="M-3 -7.5V7.5M3 -7.5V7.5" stroke="#18181b" stroke-width="2.5"/>
-          <circle cx="-5" cy="-1" r="1.5" fill="#09090b"/>
-          <circle cx="1" cy="-1" r="1.5" fill="#09090b"/>
-        </g>
+        <text x="60" y="72" text-anchor="middle" fill="#34d399" font-family="Plus Jakarta Sans, sans-serif" font-size="38" font-weight="800">NT</text>
       </symbol>
-
       <symbol id="pwSymbol" viewBox="0 0 120 120">
-        <defs>
-          <linearGradient id="pwRingGrad" x1="15" y1="15" x2="105" y2="105" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="50%" stop-color="#cbd5e1"/>
-            <stop offset="100%" stop-color="#94a3b8"/>
-          </linearGradient>
-          <linearGradient id="pwTextGrad" x1="0" y1="20" x2="0" y2="100" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="100%" stop-color="#d4d4d8"/>
-          </linearGradient>
-        </defs>
         <rect x="4" y="4" width="112" height="112" rx="26" fill="#07080c" stroke="#27272a" stroke-width="2"/>
-        <circle cx="60" cy="60" r="46" fill="none" stroke="url(#pwRingGrad)" stroke-width="4.5" stroke-dasharray="68 6 68 6"/>
-        <circle cx="60" cy="60" r="39" fill="none" stroke="#3f3f46" stroke-width="1.5"/>
-        <text x="48" y="64" text-anchor="middle" fill="url(#pwTextGrad)" font-family="'Playfair Display', Georgia, serif" font-size="48" font-weight="800">P</text>
-        <text x="72" y="88" text-anchor="middle" fill="url(#pwTextGrad)" font-family="'Playfair Display', Georgia, serif" font-size="42" font-weight="800">W</text>
+        <circle cx="60" cy="60" r="46" fill="none" stroke="#e2e8f0" stroke-width="4.5"/>
+        <text x="60" y="74" text-anchor="middle" fill="#ffffff" font-family="Playfair Display, Georgia, serif" font-size="44" font-weight="800">PW</text>
       </symbol>
     </defs>
   </svg>
 
   <section id="homeView">
     <div class="home-top-bar">
-      <a class="chill-zone-btn" id="chillZoneHomeBtn" href="https://share.google/CkAtVSBxJAsL2xAdF" data-chill-zone="1" rel="noopener noreferrer">
-        <span class="chill-zone-icon" aria-hidden="true">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 18V5l12-2v13"/>
-            <circle cx="6" cy="18" r="3"/>
-            <circle cx="18" cy="16" r="3"/>
-          </svg>
-        </span>
+      <a class="chill-zone-btn" href="https://share.google/CkAtVSBxJAsL2xAdF" rel="noopener noreferrer">
+        <span class="chill-zone-icon">♪</span>
         <span>Chill Zone</span>
       </a>
-
-      <button class="notif-bell-btn" id="openUpdatesBtn" aria-label="Updates" type="button">
-        <span class="notif-dot"></span>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-        </svg>
+      <button class="notif-bell-btn" id="openUpdatesBtn" type="button" aria-label="Updates">
+        <span class="notif-dot"></span>🔔
       </button>
     </div>
 
     <main class="home-main">
       <header style="text-align:center;">
         <div class="lernix-emblem-wrap">
-          <div class="animate-levitate" style="width:100%;height:100%;position:relative;">
-            <div class="lernix-emblem-glow"></div>
+          <div class="animate-levitate" style="width:100%;height:100%;">
             <div class="lernix-emblem-circle">
-              <svg width="100%" height="100%" aria-label="LEARNIX WITH SK Logo"><use href="#learnixEmblemSymbol"></use></svg>
+              <svg width="100%" height="100%"><use href="#learnixEmblemSymbol"></use></svg>
             </div>
           </div>
         </div>
-
         <h1 class="home-heading font-serif-premium">
           <span style="color:#ffffff;">Welcome to</span>
-          <span class="brand-title-glow" style="margin-top:4px;letter-spacing:0.02em;">LEARNIX WITH SK</span>
+          <span class="brand-title-glow">LEARNIX WITH SK</span>
         </h1>
-
         <p class="home-tagline">Study Smart • <span>Score High</span></p>
       </header>
 
       <nav class="hub-grid" aria-label="Platforms">
         <div class="hub-card" id="openNextTopperBtn" role="button" tabindex="0">
-          <div class="nt-icon-box">
-            <svg width="100%" height="100%" aria-label="NEXT TOPPER Logo"><use href="#nextTopperSymbol"></use></svg>
-          </div>
+          <div class="nt-icon-box"><svg width="100%" height="100%"><use href="#nextTopperSymbol"></use></svg></div>
           <div class="hub-card-title">NEXT TOPPER</div>
         </div>
-
         <div class="hub-card" id="openPwHubBtn" role="button" tabindex="0">
-          <div class="nt-icon-box">
-            <svg width="100%" height="100%" aria-label="PHYSICS WALLAH Logo"><use href="#pwSymbol"></use></svg>
-          </div>
+          <div class="nt-icon-box"><svg width="100%" height="100%"><use href="#pwSymbol"></use></svg></div>
           <div class="hub-card-title">PHYSICS WALLAH</div>
         </div>
       </nav>
@@ -550,9 +282,7 @@
     <footer class="home-footer">
       <div class="footer-eco">© 2026 LEARNIX WITH SK ECOSYSTEM</div>
       <div class="footer-dev">DEVELOPER:- SUHAIL KHAN</div>
-      <div class="footer-desc">
-        LEARNIX WITH SK provides structured batches, HD video lectures, notes, DPPs, and live classes completely free for students to study smart and score high.
-      </div>
+      <div class="footer-desc">Structured batches, HD video lectures, notes, DPPs, and live classes.</div>
     </footer>
   </section>
 
@@ -561,61 +291,49 @@
       <div class="updates-head">
         <div style="display:flex;align-items:center;gap:12px;">
           <svg width="34" height="34"><use href="#learnixEmblemSymbol"></use></svg>
-          <strong style="font-size:1.05rem;font-weight:700;color:#ffffff;">LEARNIX Updates</strong>
+          <strong>LEARNIX Updates</strong>
         </div>
-        <button class="modal-close" id="closeUpdatesBtn" type="button" style="background:transparent;border:none;font-size:20px;color:#e2e8f0;">✕</button>
+        <button class="updates-like-btn" id="closeUpdatesBtn" type="button">✕</button>
       </div>
       <div class="updates-post-card">
         <div class="updates-author-row">
           <svg width="36" height="36"><use href="#learnixEmblemSymbol"></use></svg>
           <div>
-            <div style="font-size:12.5px;font-weight:800;color:#60a5fa;letter-spacing:0.03em;text-transform:uppercase;">SUHAIL KHAN • ADMIN</div>
-            <div style="font-size:11.5px;color:#9ca3af;margin-top:1px;">Latest Drop • 2026</div>
+            <div style="font-size:12.5px;font-weight:800;color:#60a5fa;">SUHAIL KHAN • ADMIN</div>
+            <div style="font-size:11.5px;color:#9ca3af;">Latest Drop • 2026</div>
           </div>
         </div>
-        <div style="font-size:14.5px;font-weight:700;color:#f3f4f6;">Kaisa chal raha hai padhai ka mission?</div>
-        <div style="font-size:13.5px;color:#d1d5db;line-height:1.5;">
-          padhai achi chal rhi hai nah champ 🔥📚 Saare batches, HD lectures aur PDFs full speed mein live hain!
-        </div>
+        <div style="font-size:13.5px;color:#d1d5db;">Next Topper aur PW 2026 batches dono live hain!</div>
         <button class="updates-like-btn" id="likeUpdateBtn" type="button">♡ <span id="likeCount">16,617</span> Likes</button>
       </div>
     </div>
   </div>
 
   <section id="batchesView" class="hidden">
-    <div class="ambient-bg" aria-hidden="true">
-      <div class="ambient-orb orb-1"></div>
-      <div class="ambient-orb orb-2"></div>
-      <div class="ambient-orb orb-3"></div>
-    </div>
     <canvas id="leavesCanvas" aria-hidden="true"></canvas>
-
     <div class="toast-container" id="toastContainer">
       <div class="toast">
         <div class="toast-text" id="toastText"></div>
-        <button class="toast-close" id="toastClose" aria-label="Close" type="button">✕</button>
+        <button class="toast-close" id="toastClose" type="button">✕</button>
       </div>
     </div>
 
     <div class="drawer-backdrop" id="drawerBackdrop"></div>
-    <aside class="drawer" id="sideDrawer" aria-label="Menu">
+    <aside class="drawer" id="sideDrawer">
       <div class="drawer-header">
         <div class="drawer-brand">
           <div class="brand-logo-wrap"><svg width="42" height="42"><use id="drawerLogoUse" href="#nextTopperSymbol"></use></svg></div>
           <div class="drawer-brand-title">LEARNIX WITH SK</div>
         </div>
-        <button class="drawer-close" id="drawerCloseBtn" aria-label="Close menu" type="button">✕</button>
+        <button class="drawer-close" id="drawerCloseBtn" type="button">✕</button>
       </div>
-
       <nav class="drawer-nav">
         <button class="drawer-link" id="drawerHomeBtn" type="button">Home</button>
         <button class="drawer-link active" id="drawerBatchesBtn" type="button">Next Topper Batches</button>
-        <button class="drawer-link" id="drawerPwBtn" type="button">PHYSICS WALLAH</button>
+        <button class="drawer-link hidden" id="drawerPwBtn" type="button">PHYSICS WALLAH</button>
         <button class="drawer-link" id="drawerMyBatchesBtn" type="button">
-          My Batches
-          <span class="drawer-badge" id="drawerMyCount">0</span>
+          My Batches <span class="drawer-badge" id="drawerMyCount">0</span>
         </button>
-        <a class="drawer-link" href="https://share.google/CkAtVSBxJAsL2xAdF" data-chill-zone="1" rel="noopener noreferrer">Chill Zone (Music)</a>
         <div class="drawer-dev-card">DEVELOPER:- SUHAIL KHAN</div>
       </nav>
     </aside>
@@ -623,26 +341,19 @@
     <header class="top-header">
       <div class="nav-container">
         <div class="nav-left">
-          <button class="menu-btn" id="menuToggleBtn" aria-label="Open menu" type="button">☰</button>
+          <button class="menu-btn" id="menuToggleBtn" type="button">☰</button>
           <div class="brand-link" id="headerBrandHome">
             <div class="brand-logo-wrap"><svg width="42" height="42"><use id="headerLogoUse" href="#nextTopperSymbol"></use></svg></div>
-            <div class="brand-text">
+            <div>
               <div class="brand-name">LEARNIX <span>WITH SK</span></div>
               <div class="brand-tag" id="headerPlatformTag">NEXT TOPPER</div>
             </div>
           </div>
         </div>
-
         <div class="nav-right">
-          <button class="nav-pill-btn" id="headerHomeBtn" type="button">
-            <span class="nav-pill-text">Home</span>
-          </button>
-          <button class="nav-pill-btn" id="headerMyBatchesBtn" type="button" aria-label="My Batches">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
-              <path d="M6 12v5c3 3 9 3 12 0v-5"/>
-            </svg>
-            <span class="nav-pill-count" id="headerMyCount">0</span>
+          <button class="nav-pill-btn" id="headerHomeBtn" type="button">Home</button>
+          <button class="nav-pill-btn" id="headerMyBatchesBtn" type="button">
+            My <span class="nav-pill-count" id="headerMyCount">0</span>
           </button>
         </div>
       </div>
@@ -653,12 +364,10 @@
         <section class="glass-panel">
           <h1 class="page-title" id="mainHeading">Next Topper Batches</h1>
           <p class="page-subtitle">LEARNIX WITH SK • Study Smart • Score High</p>
-
           <div class="search-row">
-            <input type="text" id="searchInput" placeholder="Search Your Batch..." autocomplete="off" />
+            <input type="text" id="searchInput" placeholder="Search Your Batch (2024, 2025, 2026)..." autocomplete="off" />
             <button class="search-submit-btn" id="searchBtn" type="button">Search</button>
           </div>
-
           <div class="banner-slider-wrap hidden" id="bannerSliderWrap">
             <div class="banner-track" id="bannerTrack"></div>
             <div class="banner-dots" id="bannerDots"></div>
@@ -667,26 +376,17 @@
 
         <div class="toolbar">
           <div class="tabs-bar">
-            <button class="tab-btn active" id="tabAll" type="button">
-              All Batches
-              <span class="tab-count" id="allCount">0</span>
-            </button>
-            <button class="tab-btn" id="tabMy" type="button">
-              My Batches
-              <span class="tab-count" id="myCount">0</span>
-            </button>
+            <button class="tab-btn active" id="tabAll" type="button">All Batches <span class="tab-count" id="allCount">0</span></button>
+            <button class="tab-btn" id="tabMy" type="button">My Batches <span class="tab-count" id="myCount">0</span></button>
           </div>
-
-          <div class="filter-bar" id="sessionFilterBar" role="group" aria-label="Filter Batches">
-            <button class="filter-pill active" data-filter="latest" type="button">Latest</button>
+          <div class="filter-bar" id="sessionFilterBar">
+            <button class="filter-pill active" data-filter="latest" type="button">Latest (2026)</button>
             <button class="filter-pill" data-filter="2025_2024" type="button">2025, 2024</button>
           </div>
         </div>
 
         <section id="allSection">
-          <div class="grid" id="allGrid">
-            <div class="empty-state">Loading batches...</div>
-          </div>
+          <div class="grid" id="allGrid"><div class="empty-state">Loading batches...</div></div>
           <div class="load-more-wrap hidden" id="loadMoreWrap">
             <button class="load-more-btn" id="loadMoreBtn" type="button">+ Load More Batches</button>
           </div>
@@ -698,23 +398,22 @@
       </div>
 
       <div id="batchContentSection" class="hidden">
-        <section class="glass-panel batch-detail-top-card">
+        <section class="glass-panel">
           <div class="batch-detail-head-row">
             <div>
               <h1 class="page-title" id="activeBatchTitle">Batch</h1>
               <p class="page-subtitle" id="activeBatchMeta">LEARNIX WITH SK • Structured Batch</p>
             </div>
-            <div class="btn-row">
-              <button class="soft-btn" id="backToBatchesBtn" type="button">← All Batches</button>
-            </div>
+            <button class="soft-btn" id="backToBatchesBtn" type="button">← All Batches</button>
           </div>
         </section>
 
         <div class="batch-subtabs" id="batchSubtabs">
           <button class="subtab-btn active" data-subtab="overview" type="button">Overview</button>
           <button class="subtab-btn" id="timetableTabBtn" data-subtab="timetable" type="button">Time Table</button>
-          <button class="subtab-btn" data-subtab="content" type="button">Content</button>
-          <button class="subtab-btn" data-subtab="live" type="button"><span class="live-dot"></span> Live</button>
+          <button class="subtab-btn" id="contentTabBtn" data-subtab="content" type="button">Content</button>
+          <button class="subtab-btn hidden" id="pwKhazanaTabBtn" data-subtab="khazana" type="button">Khazana</button>
+          <button class="subtab-btn" id="liveTabBtn" data-subtab="live" type="button">● Live</button>
           <button class="subtab-btn hidden" id="pwTestsTabBtn" data-subtab="tests" type="button">Tests</button>
         </div>
 
@@ -724,22 +423,25 @@
             <div class="batch-poster-caption" id="batchPosterCaption"></div>
           </div>
           <div class="overview-text" id="overviewBox">Loading overview...</div>
-          <div id="comboPackagesBox" style="margin-top:16px;"></div>
         </section>
 
         <section class="glass-panel hidden" id="subtabTimetable">
-          <div id="timetableBox">Loading time table...</div>
+          <div id="timetableBox">Loading...</div>
         </section>
 
         <section class="glass-panel hidden" id="subtabContent">
           <div class="content-top" id="folderNavBar" style="display:none;">
             <span class="page-subtitle" id="folderNavLabel" style="font-weight:700;">Folder Navigation</span>
-            <div class="btn-row">
+            <div style="display:flex;gap:8px;">
               <button class="soft-btn" id="folderBackBtn" type="button">← Back</button>
               <button class="soft-btn" id="folderRootBtn" type="button">Root</button>
             </div>
           </div>
-          <div id="contentBox"><div class="page-subtitle">Loading folders & items...</div></div>
+          <div id="contentBox"><div class="page-subtitle">Loading items...</div></div>
+        </section>
+
+        <section class="glass-panel hidden" id="subtabKhazana">
+          <div id="khazanaBox"></div>
         </section>
 
         <section class="glass-panel hidden" id="subtabLive">
@@ -756,189 +458,45 @@
   <div class="pdf-modal-backdrop hidden" id="pdfModalBackdrop">
     <div class="pdf-modal-card">
       <div class="pdf-modal-head">
-        <div style="min-width:0;flex:1;">
-          <div id="pdfModalTitle" style="font-size:0.95rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">PDF Viewer</div>
-        </div>
-        <div class="pdf-modal-actions">
+        <div id="pdfModalTitle" style="font-size:0.95rem;font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">PDF Viewer</div>
+        <div style="display:flex;gap:8px;">
           <a class="pdf-action-btn" id="pdfDownloadBtn" href="#">⬇ Download</a>
           <button class="pdf-action-btn close" id="pdfModalCloseBtn" type="button">✕</button>
         </div>
       </div>
       <div class="pdf-frame-wrap">
-        <div class="pdf-loader-screen" id="pdfLoaderScreen">
-          <div class="pdf-doc-anim" aria-hidden="true"></div>
-          <div style="font-size:13.5px;font-weight:700;color:#e2e8f0;letter-spacing:0.03em;">Preparing Protected PDF...</div>
-        </div>
-        <iframe
-          id="pdfViewerFrame"
-          title="PDF Document Viewer"
-          sandbox="allow-scripts allow-same-origin"
-          referrerpolicy="no-referrer"></iframe>
+        <div class="pdf-loader-screen" id="pdfLoaderScreen">Preparing Protected PDF...</div>
+        <iframe id="pdfViewerFrame" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
       </div>
     </div>
   </div>
 
   <div id="playerOverlay" class="hidden">
-    <div class="player-root" id="playerRoot">
-      <div class="media-stage" id="mediaStage">
-        <div class="video-wrapper" id="videoWrapper"></div>
-      </div>
-
-      <div class="tap-wake-layer" id="tapWakeLayer"></div>
-      <div class="skip-feedback" id="skipFeedback"></div>
-
-      <div class="buffer-indicator hidden" id="bufferIndicator">
-        <div class="buffer-spinner-box">
-          <svg class="yt-svg-spin" viewBox="0 0 50 50" role="progressbar" aria-valuetext="Buffering">
-            <circle cx="25" cy="25" r="20" fill="none" stroke="rgba(255, 255, 255, 0.25)" stroke-width="4" />
-            <circle cx="25" cy="25" r="20" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-dasharray="82 48" />
-          </svg>
+    <div class="player-root">
+      <div class="player-header">
+        <div class="player-header-inner">
+          <div class="header-left">
+            <button class="player-icon-btn" id="backBtn" type="button">←</button>
+            <span class="video-title" id="videoTitle">LEARNIX WITH SK</span>
+            <span class="quality-chip" id="qualityBadge">HD</span>
+          </div>
+          <button class="player-icon-btn" id="speedBtn" type="button">1x</button>
         </div>
       </div>
-
-      <div class="interactive-layer-wrapper" id="controlsLayer">
-        <div class="player-header" id="topBar">
-          <div class="player-header-inner">
-            <div class="header-left">
-              <button class="player-icon-btn" id="backBtn" aria-label="Back" type="button">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M19 12H5" />
-                  <path d="m12 19-7-7 7-7" />
-                </svg>
-              </button>
-              <div class="brand-avatar"><svg width="30" height="30"><use href="#learnixEmblemSymbol"></use></svg></div>
-              <div class="title-wrap">
-                <span class="video-title" id="videoTitle">Loading...</span>
-                <span class="quality-chip" id="qualityBadge">HD</span>
-              </div>
-            </div>
-            <div class="header-right">
-              <button class="download-top-btn hidden" id="downloadOpenBtn" type="button" aria-label="Download MP4">
-                <span>Download MP4</span>
-              </button>
-              <button class="player-icon-btn" id="moreBtn" aria-label="More Options" type="button">⋮</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="center-spacer" id="centerControls">
-          <button class="center-play-btn" id="centerPlayBtn" aria-label="Play or Pause" type="button">
-            <svg id="centerPlayIcon" width="32" height="32" viewBox="0 0 24 24" fill="#fff">
-              <path fill-rule="evenodd" d="M4.5 5.653c0-1.427 1.529-2.33 2.779-1.643l11.54 6.347c1.295.712 1.295 2.573 0 3.286L7.28 19.99c-1.25.687-2.779-.217-2.779-1.643V5.653Z" clip-rule="evenodd" />
-            </svg>
-          </button>
-        </div>
-
-        <div class="player-footer" id="bottomBar">
-          <div class="progress-section">
-            <div class="time-meta-row">
-              <div class="time-left-group">
-                <span class="vjs-time-text" id="currentTimeText">00:00</span>
-                <button class="speed-pill" id="speedPill" title="Cycle Playback Speed" type="button">1x</button>
-              </div>
-              <span class="vjs-time-text" id="durationText">00:00</span>
-            </div>
-
-            <div class="slider-root" id="sliderRoot">
-              <div class="slider-track-bg">
-                <div class="slider-buffered" id="sliderBuffered"></div>
-                <div class="slider-played" id="sliderPlayed"></div>
-              </div>
-              <div class="slider-thumb" id="sliderThumb">
-                <div class="seek-tooltip"><div class="seek-tooltip-box" id="seekTooltipText">00:00</div></div>
-              </div>
-              <input type="range" class="seek-bar-input" id="seekBar" min="0" max="100" value="0" step="0.1" aria-label="Seek" />
-            </div>
-          </div>
-
-          <div class="footer-actions">
-            <div class="footer-left">
-              <button class="player-icon-btn" id="bottomPlayBtn" aria-label="Play or Pause" type="button">
-                <svg id="bottomPlayIcon" viewBox="0 0 24 24" width="34" height="34" fill="#fff">
-                  <path fill-rule="evenodd" d="M4.5 5.653c0-1.427 1.529-2.33 2.779-1.643l11.54 6.347c1.295.712 1.295 2.573 0 3.286L7.28 19.99c-1.25.687-2.779-.217-2.779-1.643V5.653Z" clip-rule="evenodd" />
-                </svg>
-              </button>
-              <button class="player-icon-btn" id="rewindBtn" aria-label="Rewind 10 seconds" type="button">
-                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-                  <path d="M3 3v5h5"/>
-                </svg>
-              </button>
-              <button class="player-icon-btn" id="forwardBtn" aria-label="Forward 10 seconds" type="button">
-                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
-                  <path d="M21 3v5h-5"/>
-                </svg>
-              </button>
-              <div class="volume-group">
-                <button class="player-icon-btn" id="muteBtn" aria-label="Mute or Unmute" type="button">
-                  <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
-                  </svg>
-                </button>
-                <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.01" value="1" aria-label="Volume" />
-              </div>
-            </div>
-            <div class="footer-right">
-              <button class="player-icon-btn" id="settingsBtn" aria-label="Playback Settings" type="button">
-                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="3"/>
-                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-                </svg>
-              </button>
-              <button class="player-icon-btn" id="fullscreenBtn" aria-label="Fullscreen" type="button">
-                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
-                  <path d="M21 8V5a2 2 0 0 0-2-2h-3"/>
-                  <path d="M3 16v3a2 2 0 0 0 2 2h3"/>
-                  <path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
-                </svg>
-              </button>
-            </div>
-          </div>
-        </div>
+      <div class="video-wrapper" id="videoWrapper"></div>
+      <div class="player-footer" id="playerFooter">
+        <button class="player-icon-btn" id="playPauseBtn" type="button">▶ / ❚❚</button>
+        <span id="timeLabel" style="font-size:12px;font-weight:700;">00:00 / 00:00</span>
+        <input class="seek-bar" id="seekBar" type="range" min="0" max="100" value="0" step="0.1" />
+        <button class="player-icon-btn" id="fsBtn" type="button">⛶</button>
       </div>
-
-      <div class="settings-popup-wrap hidden" id="settingsMenu"></div>
-      <div class="more-menu-wrap hidden" id="moreMenu"></div>
-
-      <div class="modal-backdrop hidden" id="downloadModal">
-        <div class="modal-card">
-          <div class="modal-head">
-            <div class="modal-head-left"><h3>Download Video (MP4)</h3><span class="stream-pill" id="dlModeBadge">Ready</span></div>
-            <button class="modal-close" id="closeDlModalBtn" type="button">&times;</button>
-          </div>
-          <div style="font-size:13px;color:var(--muted);" id="dlVideoName">Video title ke naam se MP4 save hoga.</div>
-          <div id="dlQualityWrap"><select class="dl-select" id="dlQualitySelect"></select></div>
-          <div class="dl-progress-box hidden" id="dlProgressBox">
-            <div class="dl-progress-meta"><span id="dlStatusText">Preparing...</span><span id="dlPctText">0%</span></div>
-            <div class="dl-bar-bg"><div class="dl-bar-fill" id="dlBarFill"></div></div>
-            <div style="font-size:11.5px;color:var(--muted);" id="dlSizeText">0 MB</div>
-          </div>
-          <div class="dl-actions">
-            <button class="dl-btn-primary" id="startDlBtn" type="button">Start MP4 Download</button>
-            <button class="dl-btn-cancel hidden" id="cancelDlBtn" type="button">Cancel</button>
-          </div>
-        </div>
-      </div>
-
       <div class="state-screen" id="loaderScreen">
-        <div class="loader-orbit">
-          <div class="loader-glow"></div>
-          <div class="loader-ring-outer"></div>
-          <div class="loader-ring-inner"></div>
-          <div class="loader-brand-badge"><strong>LEARNIX</strong><span>WITH SK</span></div>
-        </div>
-        <div style="font-size: 14px; font-weight: 700; color: #d9d9da;">Loading stream...</div>
+        <div style="font-size:14px;font-weight:700;">Loading Stream...</div>
       </div>
-
       <div class="state-screen hidden" id="errorScreen">
-        <div style="font-size: 18px; font-weight: 700; color: #f87171;" id="errorTitle">Unable to load</div>
-        <div style="font-size: 13px; color: #9ca3af; max-width: 340px; line-height: 1.5;" id="errorMsg"></div>
+        <div style="font-size:18px;font-weight:700;color:#f87171;" id="errorTitle">Unable to load</div>
+        <div style="font-size:13px;color:#9ca3af;" id="errorMsg"></div>
         <button class="retry-btn" id="retryBtn" type="button">Retry</button>
-        <button class="dl-btn-sec" id="errorBackBtn" type="button">Go Back</button>
       </div>
     </div>
   </div>
@@ -946,677 +504,513 @@
   <script>
     (function () {
       'use strict';
-
-      document.addEventListener('contextmenu', (e) => e.preventDefault());
-      document.addEventListener('copy', (e) => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
-      document.addEventListener('cut', (e) => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
-      document.addEventListener('dragstart', (e) => e.preventDefault());
-      document.addEventListener('selectstart', (e) => { if (!e.target.closest('input, textarea, select')) e.preventDefault(); });
-      document.addEventListener('keydown', (e) => {
-        const k = (e.key || '').toLowerCase();
-        if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['i','j','c','k'].includes(k)) || (e.metaKey && e.altKey && ['i','j','c'].includes(k)) || (e.ctrlKey && ['u','s','c','p'].includes(k))) {
-          e.preventDefault(); e.stopPropagation();
-        }
-      }, true);
-      try { if (window.top !== window.self) window.top.location = window.self.location.href; } catch {}
-
       const API_BASE = 'https://learnix-with-sk-backend.onrender.com';
       const _K = 'LX_SK_99482_SUHAIL_KHAN_2026_SECURE_KEY';
-      const STORAGE_KEY = 'learnix_enrolled_batches_v1';
+      const NT_ENROLL_KEY = 'learnix_enrolled_batches_v1';
       const PW_ENROLL_KEY = 'learnix_pw_enrolled_v1';
-      const PW_TODAY_HISTORY_KEY = 'lx_pw_today_history_v1';
-      const PW_24H_MS = 24 * 60 * 60 * 1000;
-      const TRENDING_IDS = new Set([265,264,249,248,247,246,245,244,238,237,236,229,228,193,192,191,179]);
-      const STRICT_TT_REGEX = /(?:time[\s_-]*table|weekly[\s_-]*planner|planner|schedule|routine)/i;
-      const EXCLUDE_TT_REGEX = /(?:doubt[\s_-]*form|1st[\s_-]*free|keychain|omr|solution|electric[\s_-]*charges|hindi|english|physics|chemistry|biology|maths|mathematics|social)/i;
+      const SAMFYGROS_ORIGIN = 'https://s4-cdn.samfygros.com';
       const PAGE_SIZE = 12;
 
-      const PW_DEFAULT_BATCH_ID = '69919d4755afdfb898bb08d8';
-      let currentPlatform = 'nt';
-      let pwBatchesList = [], pwPage = 1, pwHasMore = false, pwLoadingMore = false;
-      const pwSeenBatchIds = new Set();
-      let pwActiveBatchId = PW_DEFAULT_BATCH_ID, pwNavStack = [], lastPwItem = null;
-      let pwEnrolledSet = new Set(JSON.parse(localStorage.getItem(PW_ENROLL_KEY) || '[]').map(String));
-      window.__pwFallbackQueue = [];
-      window.__pwStuckTimer = null;
-
       let sessionToken = '';
+      let currentPlatform = 'nt';
+      let activeTab = 'all';
+      let sessionFilter = 'latest';
       let allBatches = [];
-      let enrolledSet = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]').map(Number));
-      let activeTab = 'all', sessionFilter = 'latest', lastFiltered = [], visibleLimit = PAGE_SIZE;
+      let lastFiltered = [];
+      let ntVisibleLimit = PAGE_SIZE;
+      let enrolledSet = new Set(JSON.parse(localStorage.getItem(NT_ENROLL_KEY) || '[]').map(Number));
+
+      let pwBatchesList = [];
+      let pwFilteredList = [];
+      let pwVisibleLimit = PAGE_SIZE;
+      let pwEnrolledSet = new Set(JSON.parse(localStorage.getItem(PW_ENROLL_KEY) || '[]').map(String));
+      let pwActiveBatchId = '';
+      let pwActiveBatchObj = null;
+
+      let activeCourseId = null;
+      let activeBatchObj = null;
+      let activeTabId = 'auto';
+      let folderStack = ['0'];
       let bannerSlides = [], bannerIdx = 0, bannerTimer = null;
-      let activeCourseId = null, activeBatchObj = null, activeTabId = 'auto', folderStack = ['0'];
       let toastTimer = null;
 
-      const homeView = document.getElementById('homeView');
-      const batchesView = document.getElementById('batchesView');
-      const batchListSection = document.getElementById('batchListSection');
-      const batchContentSection = document.getElementById('batchContentSection');
+      let hlsInstance = null, videoEl = null, lastPlayerArgs = null, lastFrameRequest = null;
+      const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+      let speedIdx = 1;
 
-      function syncPlatformLogos() {
+      async function sha256Bytes(s) { return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))); }
+      async function hmacHex(secret, msg) {
+        const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+        return Array.from(new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(msg)))).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      function xorBytes(raw, key) { const o = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) o[i] = raw[i] ^ key[i % key.length]; return o; }
+      function bytesToB64(u8) { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); }
+      function b64ToBytes(b64) { const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8; }
+      function makeNonce() { const a = new Uint8Array(12); crypto.getRandomValues(a); return Array.from(a).map(b => b.toString(16).padStart(2, '0')).join(''); }
+      function escapeHtml(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+      function cleanFileName(title, ext) { const b = String(title||'LEARNIX_WITH_SK').replace(/[\\/:*?"<>|\r\n]+/g,'_').trim()||'LEARNIX_WITH_SK'; return b.toLowerCase().endsWith(ext)?b:`${b}${ext}`; }
+
+      function showToast(msg) {
+        clearTimeout(toastTimer);
+        document.getElementById('toastText').textContent = msg;
+        const tc = document.getElementById('toastContainer');
+        tc.classList.add('show');
+        toastTimer = setTimeout(() => tc.classList.remove('show'), 2500);
+      }
+      document.getElementById('toastClose').addEventListener('click', () => document.getElementById('toastContainer').classList.remove('show'));
+
+      async function ensureToken(force = false) {
+        if (sessionToken && !force) return sessionToken;
+        const r = await fetch(`${API_BASE}/api/challenge`, { method: 'POST' });
+        const j = await r.json();
+        if (!r.ok || !j.t) throw new Error('Challenge failed');
+        sessionToken = j.t;
+        return sessionToken;
+      }
+
+      async function secureCall(action, params = {}, retried = false) {
+        const tok = await ensureToken(retried);
+        const ts = String(Math.floor(Date.now() / 1000));
+        const nonce = makeNonce();
+        const key = await sha256Bytes(`${_K}:${tok}:${ts}:${nonce}`);
+        const rawBody = JSON.stringify({ p: bytesToB64(xorBytes(new TextEncoder().encode(JSON.stringify({ a: action, d: params })), key)) });
+        const sig = await hmacHex(_K, `${tok}.${ts}.${nonce}.${rawBody}`);
+        const res = await fetch(`${API_BASE}/api/gateway`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-LX-Token': tok, 'X-LX-Ts': ts, 'X-LX-Nonce': nonce, 'X-LX-Sig': sig },
+          body: rawBody
+        });
+        if (res.status === 403 && !retried) { sessionToken = ''; return secureCall(action, params, true); }
+        const env = await res.json();
+        if (!res.ok || !env.r) throw new Error(env.error || 'Gateway error');
+        return JSON.parse(new TextDecoder().decode(xorBytes(b64ToBytes(env.r), key)));
+      }
+
+      function syncPlatformChrome() {
         const isPw = currentPlatform === 'pw';
         const ref = isPw ? '#pwSymbol' : '#nextTopperSymbol';
         document.getElementById('headerLogoUse').setAttribute('href', ref);
         document.getElementById('drawerLogoUse').setAttribute('href', ref);
+        document.getElementById('headerPlatformTag').textContent = isPw ? 'PHYSICS WALLAH' : 'NEXT TOPPER';
         document.getElementById('drawerBatchesBtn').classList.toggle('hidden', isPw);
         document.getElementById('drawerPwBtn').classList.toggle('hidden', !isPw);
-        document.getElementById('sessionFilterBar').classList.remove('hidden');
+        document.getElementById('contentTabBtn').textContent = isPw ? 'Subjects' : 'Content';
+        document.getElementById('pwKhazanaTabBtn').classList.toggle('hidden', !isPw);
         document.getElementById('pwTestsTabBtn').classList.toggle('hidden', !isPw);
-        document.getElementById('timetableTabBtn').textContent = isPw ? 'TODAY HISTORY' : 'Time Table';
+        document.getElementById('timetableTabBtn').textContent = isPw ? 'Batch Info' : 'Time Table';
+        document.getElementById('liveTabBtn').textContent = isPw ? '● Announcements' : '● Live';
         const cnt = isPw ? pwEnrolledSet.size : enrolledSet.size;
         document.getElementById('headerMyCount').textContent = String(cnt);
         document.getElementById('drawerMyCount').textContent = String(cnt);
       }
 
-      async function sha256Bytes(str) { return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str))); }
-      async function hmacHex(secret, message) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name:'HMAC', hash:'SHA-256' }, false, ['sign']); return Array.from(new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(message)))).map(b=>b.toString(16).padStart(2,'0')).join(''); }
-      function xorBytes(raw, key) { const o = new Uint8Array(raw.length); for (let i=0;i<raw.length;i++) o[i]=raw[i]^key[i%key.length]; return o; }
-      function bytesToB64(u8) { let s=''; for (let i=0;i<u8.length;i++) s+=String.fromCharCode(u8[i]); return btoa(s); }
-      function b64ToBytes(b64) { const bin=atob(b64), u8=new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i); return u8; }
-      function makeNonce() { const a=new Uint8Array(12); crypto.getRandomValues(a); return Array.from(a).map(b=>b.toString(16).padStart(2,'0')).join(''); }
-
-      async function ensureToken(forceRefresh = false) {
-        if (sessionToken && !forceRefresh) return sessionToken;
-        const r = await fetch(`${API_BASE}/api/challenge`, { method: 'POST' });
-        const j = await r.json();
-        if (!r.ok || !j.t) throw new Error('Error');
-        sessionToken = j.t; return sessionToken;
-      }
-
-      async function secureCall(action, params = {}, retried = false) {
-        const tok = await ensureToken(retried), ts = String(Math.floor(Date.now() / 1000)), nonce = makeNonce();
-        const key = await sha256Bytes(`${_K}:${tok}:${ts}:${nonce}`);
-        const rawBody = JSON.stringify({ p: bytesToB64(xorBytes(new TextEncoder().encode(JSON.stringify({ a: action, d: params })), key)) });
-        const sig = await hmacHex(_K, `${tok}.${ts}.${nonce}.${rawBody}`);
-        const res = await fetch(`${API_BASE}/api/gateway`, { method:'POST', headers:{'Content-Type':'application/json','X-LX-Token':tok,'X-LX-Ts':ts,'X-LX-Nonce':nonce,'X-LX-Sig':sig}, body:rawBody });
-        if (res.status === 403 && !retried) { sessionToken = ''; return secureCall(action, params, true); }
-        const env = await res.json();
-        if (!res.ok || !env.r) throw new Error(env.error || 'Error');
-        return JSON.parse(new TextDecoder().decode(xorBytes(b64ToBytes(env.r), key)));
-      }
-
-      function escapeHtml(str) { return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
-      function cleanFileName(title, ext) { const b = String(title||'LEARNIX_WITH_SK').replace(/[\\/:*?"<>|\r\n]+/g,'_').trim()||'LEARNIX_WITH_SK'; return b.toLowerCase().endsWith(ext)?b:`${b}${ext}`; }
-      function showToast(msg) { clearTimeout(toastTimer); document.getElementById('toastText').textContent = msg; const tc = document.getElementById('toastContainer'); tc.classList.add('show'); toastTimer = setTimeout(()=>tc.classList.remove('show'),2600); }
-      document.getElementById('toastClose').addEventListener('click', () => { clearTimeout(toastTimer); document.getElementById('toastContainer').classList.remove('show'); });
-
-      const updatesModalBackdrop = document.getElementById('updatesModalBackdrop');
-      document.getElementById('openUpdatesBtn').addEventListener('click', () => updatesModalBackdrop.classList.remove('hidden'));
-      document.getElementById('closeUpdatesBtn').addEventListener('click', () => updatesModalBackdrop.classList.add('hidden'));
-      let likedUpdate = false;
-      document.getElementById('likeUpdateBtn').addEventListener('click', () => { likedUpdate = !likedUpdate; document.getElementById('likeCount').textContent = likedUpdate ? '16,618' : '16,617'; });
-
-      function openDrawer() { document.getElementById('sideDrawer').classList.add('open'); document.getElementById('drawerBackdrop').classList.add('open'); }
-      function closeDrawer() { document.getElementById('sideDrawer').classList.remove('open'); document.getElementById('drawerBackdrop').classList.remove('open'); }
+      document.getElementById('openUpdatesBtn').addEventListener('click', () => document.getElementById('updatesModalBackdrop').classList.remove('hidden'));
+      document.getElementById('closeUpdatesBtn').addEventListener('click', () => document.getElementById('updatesModalBackdrop').classList.add('hidden'));
+      let liked = false;
+      document.getElementById('likeUpdateBtn').addEventListener('click', () => { liked = !liked; document.getElementById('likeCount').textContent = liked ? '16,618' : '16,617'; });
+      const openDrawer = () => { document.getElementById('sideDrawer').classList.add('open'); document.getElementById('drawerBackdrop').classList.add('open'); };
+      const closeDrawer = () => { document.getElementById('sideDrawer').classList.remove('open'); document.getElementById('drawerBackdrop').classList.remove('open'); };
       document.getElementById('menuToggleBtn').addEventListener('click', openDrawer);
       document.getElementById('drawerCloseBtn').addEventListener('click', closeDrawer);
       document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
-
-      function openHome() { closeDrawer(); clearInterval(bannerTimer); batchesView.classList.add('hidden'); homeView.classList.remove('hidden'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
-
-      function readPwTodayHistory() {
-        try {
-          const raw = JSON.parse(localStorage.getItem(PW_TODAY_HISTORY_KEY) || 'null');
-          if (!raw || !raw.savedAt || (Date.now() - Number(raw.savedAt)) > PW_24H_MS) { localStorage.removeItem(PW_TODAY_HISTORY_KEY); return []; }
-          return Array.isArray(raw.items) ? raw.items : [];
-        } catch { return []; }
-      }
-      function recordPwTodayHistory(batchId, item) {
-        const list = readPwTodayHistory().filter(x => !(x.batchId === batchId && x.topic === item.topic));
-        list.unshift({ batchId, topic:item.topic||'Lecture', teacher:item.teacher||'', thumbnail:item.thumbnail||'', duration:item.duration||'', video_url:item.video_url||'', video_id:item.video_id||item.id||'', subject_id:item.subject_id||'', topic_id:item.topic_id||'', type_id:item.type_id||'', fallback_url:item.fallback_url||'', type:item.type||'VIDEO', pdfs:item.pdfs||[], watchedAt:Date.now() });
-        localStorage.setItem(PW_TODAY_HISTORY_KEY, JSON.stringify({ savedAt:Date.now(), items:list.slice(0,20) }));
-      }
-      async function renderPwTodayHistory(batchId) {
-        const box = document.getElementById('timetableBox');
-        box.innerHTML = '<div class="page-subtitle">Loading Today History...</div>';
-        let scheduleRows = [];
-        try { const s = await secureCall('pw_schedule', { batch_id: batchId }); scheduleRows = Array.isArray(s.data) ? s.data : []; } catch {}
-        const hist = readPwTodayHistory().filter(x => !batchId || x.batchId === batchId);
-        const classesHtml = scheduleRows.length ? `<div class="content-list">` + scheduleRows.map(r => `<div class="rich-item-card">${r.teacherImage ? `<img class="rich-item-thumb" src="${escapeHtml(r.teacherImage)}" loading="lazy">` : buildTypeBadgeHtml('lecture')}<div class="rich-item-info"><div class="rich-item-title">${escapeHtml(r.teacherName||'Faculty')} • ${escapeHtml(r.status||'LIVE')}</div><div class="rich-item-meta">${escapeHtml(r.subject||'')}${r.topic?' • '+escapeHtml(r.topic):''}</div></div></div>`).join('') + `</div>` : '<div class="page-subtitle">No live classes today.</div>';
-        const histHtml = hist.length ? `<div class="content-list">` + hist.map((h,i) => `<div class="rich-item-card" onclick='window.__playPwItem(${JSON.stringify(h).replace(/'/g,'&#39;')})'>${h.thumbnail ? `<img class="rich-item-thumb" src="${escapeHtml(h.thumbnail)}" loading="lazy">` : buildTypeBadgeHtml('lecture')}<div class="rich-item-info"><div class="rich-item-title">${escapeHtml(h.topic)}</div><div class="rich-item-meta">${escapeHtml(h.teacher||'PW Lecture')}</div></div><button class="soft-btn" type="button" onclick="event.stopPropagation();window.__removePwHist(${i},'${escapeHtml(batchId)}')">✕</button></div>`).join('') + `</div>` : '<div class="page-subtitle" style="padding:12px 4px;">You studied nothing today.</div>';
-        box.innerHTML = `<div class="content-top"><strong>Today\'s Class</strong></div>${classesHtml}<div class="content-top" style="margin-top:18px;"><strong>Watch History (24h Reset)</strong><button class="soft-btn" type="button" onclick="window.__clearPwHist('${escapeHtml(batchId)}')">Clear</button></div>${histHtml}`;
-      }
-      window.__removePwHist = (i,b) => { const l=readPwTodayHistory(); l.splice(i,1); localStorage.setItem(PW_TODAY_HISTORY_KEY,JSON.stringify({savedAt:Date.now(),items:l})); renderPwTodayHistory(b); };
-      window.__clearPwHist = (b) => { localStorage.removeItem(PW_TODAY_HISTORY_KEY); renderPwTodayHistory(b); };
-
-      function initPwBannerSlider(rows) {
-        const wrap = document.getElementById('bannerSliderWrap'), track = document.getElementById('bannerTrack'), dots = document.getElementById('bannerDots');
-        const slides = (rows||[]).filter(b=>b.photo).slice(0,5);
-        if (!slides.length) { wrap.classList.add('hidden'); return; }
-        wrap.classList.remove('hidden'); bannerIdx = 0;
-        track.innerHTML = slides.map(b => `<div class="banner-slide" onclick="window.__openPwBatch('${escapeHtml(b.batch_id)}','${escapeHtml(b.name||'')}')"><img src="${escapeHtml(b.photo)}" loading="lazy"><div class="banner-slide-caption">${escapeHtml(b.name||'')}</div></div>`).join('');
-        dots.innerHTML = slides.map((_,i) => `<button class="banner-dot ${i===0?'active':''}" type="button"></button>`).join('');
-        const go = (i) => { bannerIdx = i; track.style.transform = `translate3d(-${i*100}%,0,0)`; dots.querySelectorAll('.banner-dot').forEach((d,idx)=>d.classList.toggle('active',idx===i)); };
-        dots.onclick = (e) => { const idx = [...dots.children].indexOf(e.target); if (idx >= 0) go(idx); };
-        clearInterval(bannerTimer); bannerTimer = setInterval(()=>go((bannerIdx+1)%slides.length),3600);
-      }
-
-      function renderPwCardHtml(b) {
-        const id = String(b.batch_id||''), enr = pwEnrolledSet.has(id), origPrice = b.originalPrice || b.fee || '';
-        return `<div class="card"><div class="card-top-header"><div class="card-title">${escapeHtml(b.name||'PW Batch')}</div><div class="top-badges"><span class="new-badge">New</span>${enr?'<span class="enrolled-badge">Enrolled</span>':''}</div></div><div class="thumb-wrap">${b.photo?`<img src="${escapeHtml(b.photo)}" loading="lazy">`:''}<span class="lang-badge">${escapeHtml(b.language||'Hinglish')}</span></div><div class="card-body"><div class="meta-item">${escapeHtml(b.byName||b.exam||'Complete Batch Lectures, Notes & DPPs')}</div><div class="meta-item">${escapeHtml(b.startDate?`Starts ${b.startDate}`:'Live + Recorded Access')}</div><div class="price-row"><div class="price-left"><span class="price-free">₹ FREE</span>${origPrice?`<span class="price-strike">₹${escapeHtml(origPrice)}</span>`:''}</div><span class="free-pill">100% Free</span></div><div class="card-actions"><button class="btn btn-study" onclick="window.__openPwBatch('${escapeHtml(id)}','${escapeHtml(b.name||'')}')" type="button">Study</button><button class="btn ${enr?'btn-unenroll':'btn-enroll'}" onclick="window.__togglePwEnroll('${escapeHtml(id)}')" type="button">${enr?'Unenroll':'Enroll Now'}</button></div></div></div>`;
-      }
-      window.__togglePwEnroll = (id) => { if (pwEnrolledSet.has(id)) pwEnrolledSet.delete(id); else pwEnrolledSet.add(id); localStorage.setItem(PW_ENROLL_KEY,JSON.stringify([...pwEnrolledSet])); syncPlatformLogos(); renderPwGrid(); };
-
-      function renderPwGrid() {
-        const q = document.getElementById('searchInput').value.trim().toLowerCase();
-        const filtered = pwBatchesList.filter((b) => {
-          const text = `${b.name || ''} ${b.exam || ''} ${b.startDate || ''}`.toLowerCase();
-          if (q && !text.includes(q)) return false;
-          if (sessionFilter === '2025_2024') return /2025|2024/i.test(text);
-          return true;
-        });
-        const list = activeTab === 'my' ? filtered.filter((b) => pwEnrolledSet.has(String(b.batch_id || ''))) : filtered;
-        document.getElementById('allCount').textContent = String(filtered.length);
-        document.getElementById('myCount').textContent = String(filtered.filter((b) => pwEnrolledSet.has(String(b.batch_id || ''))).length);
-        const targetGrid = activeTab === 'my' ? document.getElementById('myGrid') : document.getElementById('allGrid');
-        targetGrid.innerHTML = list.length ? list.map(renderPwCardHtml).join('') : '<div class="empty-state">No data found</div>';
-      }
-
-      async function openPwBatchesHub(reset = true) {
-        if (pwLoadingMore) return; pwLoadingMore = true;
-        closeDrawer(); currentPlatform = 'pw'; syncPlatformLogos();
-        document.getElementById('headerPlatformTag').textContent = 'PHYSICS WALLAH';
-        document.getElementById('mainHeading').textContent = activeTab === 'my' ? 'My Batches' : 'Physics Wallah Batches';
-        homeView.classList.add('hidden'); batchesView.classList.remove('hidden');
-        batchContentSection.classList.add('hidden'); batchListSection.classList.remove('hidden');
-        const grid = document.getElementById('allGrid'), lmWrap = document.getElementById('loadMoreWrap'), lmBtn = document.getElementById('loadMoreBtn');
-        if (reset) { pwPage=1; pwBatchesList=[]; pwSeenBatchIds.clear(); grid.innerHTML='<div class="empty-state">Loading PW batches...</div>'; }
-        else { lmBtn.disabled=true; lmBtn.textContent='Loading...'; }
-        try {
-          const res = await secureCall('pw_batches', { page:String(pwPage), limit:'24' });
-          const fresh = (res.data||[]).filter(b=>{const k=String(b.batch_id||b.name||''); if(!k||pwSeenBatchIds.has(k))return false; pwSeenBatchIds.add(k); return true;});
-          pwBatchesList = reset ? fresh : [...pwBatchesList, ...fresh];
-          pwHasMore = !!res.hasMore && fresh.length>0;
-          renderPwGrid();
-          if (reset) initPwBannerSlider(pwBatchesList);
-          if (pwHasMore) { lmWrap.classList.remove('hidden'); lmBtn.disabled=false; lmBtn.textContent='+ Load More PW Batches'; lmBtn.onclick=()=>{pwPage+=1;openPwBatchesHub(false);}; }
-          else lmWrap.classList.add('hidden');
-        } catch (err) {
-          if (reset) grid.innerHTML=`<div class="empty-state">PW batches error: ${escapeHtml(err.message)}</div>`;
-          else { showToast(err.message); lmBtn.disabled=false; lmBtn.textContent='+ Load More PW Batches'; }
-        } finally { pwLoadingMore = false; }
-      }
-
-      window.__openPwBatch = async (batchId, title) => {
-        currentPlatform = 'pw'; syncPlatformLogos(); pwActiveBatchId = batchId || PW_DEFAULT_BATCH_ID; activeCourseId = pwActiveBatchId;
-        batchListSection.classList.add('hidden'); batchContentSection.classList.remove('hidden');
-        document.getElementById('activeBatchTitle').textContent = title || 'PW Batch';
-        document.getElementById('activeBatchMeta').textContent = 'PHYSICS WALLAH • Structured Batch';
-        switchBatchSubtab('overview');
-
-        const det = await secureCall('pw_batch', { batch_id: pwActiveBatchId }); const d = det.data || {};
-        const thumb = d.previewImage ? `${d.previewImage.baseUrl||''}${d.previewImage.key||''}` : '';
-        setBatchPoster(thumb, d.batchName || title);
-        document.getElementById('overviewBox').textContent = String(d.description||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim() || 'Structured batch lectures, notes, DPPs & live classes.';
-        pwNavStack = [{ level:'subjects', subjects:Array.isArray(d.subjects)?d.subjects:[] }];
-        renderPwContentLevel(); renderPwTodayHistory(pwActiveBatchId);
-
-        const sched = await secureCall('pw_schedule', { batch_id: pwActiveBatchId });
-        const sRows = sched.data || [];
-        document.getElementById('liveBox').innerHTML = sRows.length
-          ? `<div class="content-list">` + sRows.map(r => {
-              const liveItem = {
-                type: 'VIDEO',
-                topic: r.topic || 'Live Lecture',
-                teacher: r.teacherName || '',
-                thumbnail: r.teacherImage || '',
-                video_url: r.video_url || r.url || r.stream_url || '',
-                fallback_url: r.fallback_url || r.player_url || ''
-              };
-              return `<div class="rich-item-card" onclick='window.__playPwItem(${JSON.stringify(liveItem).replace(/'/g,'&#39;')})'>${r.teacherImage ? `<img class="rich-item-thumb" src="${escapeHtml(r.teacherImage)}" loading="lazy">` : buildTypeBadgeHtml('lecture')}<div class="rich-item-info"><div class="rich-item-title">${escapeHtml(r.topic||'Live Lecture')}</div><div class="rich-item-meta">${escapeHtml(r.teacherName||'')} • ${escapeHtml(r.status||'')}</div></div><div class="rich-item-arrow">›</div></div>`;
-            }).join('') + `</div>`
-          : '<div class="empty-state">No data found</div>';
-
-        const testsRes = await secureCall('pw_tests', { batch_id: pwActiveBatchId }); const tObj = testsRes.data || {};
-        document.getElementById('testsBox').innerHTML = Object.keys(tObj).length ? `<pre style="white-space:pre-wrap;font-size:12px;">${escapeHtml(JSON.stringify(tObj,null,2))}</pre>` : '<div class="empty-state">No data found</div>';
-      };
-
-      async function renderPwContentLevel() {
-        document.getElementById('folderNavBar').style.display = pwNavStack.length>1 ? 'flex' : 'none';
-        const box = document.getElementById('contentBox'), cur = pwNavStack[pwNavStack.length-1] || { level:'subjects' };
-        if (cur.level === 'subjects') {
-          const subs = cur.subjects || [];
-          box.innerHTML = `<div class="content-list">` + (subs.length ? subs.map(s=>{const slug=s.slug||s._id||'',label=s.subject||s.name||slug;return `<div class="rich-item-card" onclick="window.__pwPushChapter('${escapeHtml(slug)}','${escapeHtml(label)}')">${buildTypeBadgeHtml('folder')}<div class="rich-item-info"><div class="rich-item-title">${escapeHtml(label)}</div><div class="rich-item-meta">FOLDER</div></div><div class="rich-item-arrow">›</div></div>`;}).join('') : '<div class="empty-state">No data found</div>') + `</div>`;
-          return;
-        }
-        if (cur.level === 'chapters') {
-          box.innerHTML = '<div class="page-subtitle">Loading chapters...</div>';
-          const res = await secureCall('pw_topics', { batch_id: pwActiveBatchId, subject_slug: cur.slug }); const topics = res.data||[];
-          box.innerHTML = `<div class="content-list">` + (topics.length ? topics.map(t=>`<div class="rich-item-card" onclick="window.__pwPushBuckets('${escapeHtml(cur.slug)}','${escapeHtml(t.slug)}','${escapeHtml(t.name||'')}')">${buildTypeBadgeHtml('folder')}<div class="rich-item-info"><div class="rich-item-title">${escapeHtml(t.name||'')}</div><div class="rich-item-meta">FOLDER</div></div><div class="rich-item-arrow">›</div></div>`).join('') : '<div class="empty-state">No data found</div>') + `</div>`;
-          return;
-        }
-        if (cur.level === 'buckets') {
-          const buckets = [{kind:'videos',label:'Video'},{kind:'notes',label:'PDF'},{kind:'DppNotes',label:'DPP PDF'},{kind:'exercises',label:'DPP Quiz'},{kind:'solutions',label:'Solutions'}];
-          box.innerHTML = `<div class="content-list">` + buckets.map(b=>`<div class="rich-item-card" onclick="window.__pwPushItems('${escapeHtml(cur.subjectSlug)}','${escapeHtml(cur.tagSlug)}','${b.kind}','${b.label}')">${buildTypeBadgeHtml('folder')}<div class="rich-item-info"><div class="rich-item-title">${b.label}</div><div class="rich-item-meta">FOLDER</div></div><div class="rich-item-arrow">›</div></div>`).join('') + `</div>`;
-          return;
-        }
-        box.innerHTML = '<div class="page-subtitle">Loading items...</div>';
-        const res = await secureCall('pw_contents', { batch_id: pwActiveBatchId, subject_slug: cur.subjectSlug, tag: cur.tagSlug, content_type: cur.kind });
-        const rows = Array.isArray(res.data) ? res.data : [];
-        box.innerHTML = `<div class="content-list">` + (rows.length ? rows.map(it=>{
-          const isQuiz = it.type==='QUIZ', isNotes = it.type==='NOTES';
-          const meta = isQuiz ? `QUIZ • ${it.total_questions||0} Qs • ${it.duration_min||0} Min • ${it.total_marks||0} Marks` : `${isNotes?'PDF':'LECTURE'}${it.teacher?' • '+escapeHtml(it.teacher):''}${it.duration?' • '+escapeHtml(it.duration):''}`;
-          return `<div class="rich-item-card" onclick='window.__playPwItem(${JSON.stringify(it).replace(/'/g,'&#39;')})'>${buildTypeBadgeHtml(isNotes?'pdf':'lecture')}<div class="rich-item-info"><div class="rich-item-title">${escapeHtml(it.topic||'Untitled')}</div><div class="rich-item-meta">${meta}</div></div><div class="rich-item-arrow">›</div></div>`;
-        }).join('') : '<div class="empty-state">No data found</div>') + `</div>`;
-      }
-      window.__pwPushChapter = (slug,name)=>{pwNavStack.push({level:'chapters',slug,name});renderPwContentLevel();};
-      window.__pwPushBuckets = (subjectSlug,tagSlug,name)=>{pwNavStack.push({level:'buckets',subjectSlug,tagSlug,name});renderPwContentLevel();};
-      window.__pwPushItems = (subjectSlug,tagSlug,kind,name)=>{pwNavStack.push({level:'items',subjectSlug,tagSlug,kind,name});renderPwContentLevel();};
-
-      function buildVidcloudPlayerUrl(item, batchId) {
-        const vid = String((item && (item.video_id || item.video_key || item.id)) || '').trim();
-        const rawVideoUrl = String((item && (item.video_url || item.stream_url || item.url)) || '').trim();
-        const title = String((item && (item.topic || item.video_name)) || 'PW Lecture').trim();
-        const poster = String((item && (item.thumbnail || item.video_img)) || '').trim();
-        if (!vid && !rawVideoUrl) return '';
-        const qs = new URLSearchParams({
-          batch_id: String(batchId || pwActiveBatchId || PW_DEFAULT_BATCH_ID),
-          program_id: '',
-          subject_id: String((item && item.subject_id) || ''),
-          topic_id: String((item && item.topic_id) || ''),
-          video_id: vid,
-          typeId: String((item && item.type_id) || ''),
-          video_url: rawVideoUrl,
-          video_name: title,
-          video_img: poster,
-          video_type: 'new',
-          play_type: 'Lecture'
-        });
-        return `https://vidcloud.eu.org/play.php?${qs.toString()}`;
-      }
-
-      function mountPwFallbackFrame(title, urls, errText) {
-        clearTimeout(window.__pwStuckTimer);
-        const list = [...new Set((urls||[]).filter(Boolean))];
-        cleanupPlayer();
-        playerOverlay.classList.remove('hidden'); errorScreen.classList.add('hidden'); loaderScreen.classList.remove('hidden');
-        videoTitle.textContent = title;
-        if (!list.length) return showPlayerError('Stream Busy', errText || 'Stream temporarily unavailable.');
-        const tryNext = (idx) => {
-          if (idx >= list.length) return showPlayerError('Stream Busy', errText || 'Stream temporarily unavailable.');
-          const iframe = document.createElement('iframe');
-          iframe.src = list[idx]; iframe.allow = 'autoplay; fullscreen; encrypted-media'; iframe.allowFullscreen = true; iframe.referrerPolicy = 'no-referrer';
-          let settled = false;
-          const timer = setTimeout(()=>{ if(!settled){ settled=true; tryNext(idx+1); } }, 5000);
-          iframe.onload = ()=>{ if(!settled){ settled=true; clearTimeout(timer); loaderScreen.classList.add('hidden'); } };
-          iframe.onerror = ()=>{ if(!settled){ settled=true; clearTimeout(timer); tryNext(idx+1); } };
-          videoWrapper.innerHTML = ''; videoWrapper.appendChild(iframe);
-        };
-        tryNext(0);
-      }
-
-      window.__playPwItem = async (item) => {
-        lastPwItem = item;
-        if (item && item.type === 'QUIZ') {
-          showToast(`${item.topic || 'DPP Quiz'} • ${item.total_questions || 0} Qs • ${item.duration_min || 0} Min • ${item.total_marks || 0} Marks`);
-          return;
-        }
-        if (item && item.type === 'NOTES' && item.pdfs && item.pdfs.length) {
-          return openPdfViewer(item.pdfs[0].url, item.topic || 'PW Notes');
-        }
-        recordPwTodayHistory(pwActiveBatchId, item || {});
-
-        const vidcloudUrl = buildVidcloudPlayerUrl(item, pwActiveBatchId);
-        const directPlayable = [item && item.video_url, item && item.stream_url]
-          .filter((u) => u && !/\/watch\//i.test(u) && /(\.m3u8|\.mp4|play\.php)/i.test(u));
-        const itemFallbacks = [
-          vidcloudUrl,
-          item && item.fallback_url,
-          item && item.player_url,
-          ...directPlayable
-        ].filter(Boolean);
-        const rawUrl =
-          (item && (item.video_url || item.stream_url)) ||
-          (item && item.url && !/\/watch\//i.test(item.url) ? item.url : '');
-
-        if (!rawUrl || /\.mpd(\?|$)/i.test(rawUrl)) {
-          window.__pwFallbackQueue = [...new Set(itemFallbacks)];
-          return mountPwFallbackFrame((item && item.topic) || 'PW Lecture', window.__pwFallbackQueue, 'Stream temporarily unavailable.');
-        }
-
-        showToast('Resolving stream...');
-        try {
-          const resolved = await secureCall('pw_resolve_stream', { url: rawUrl });
-          const fb = (resolved && resolved.fallback_players) || {};
-          window.__pwFallbackQueue = [...new Set([
-            vidcloudUrl,
-            fb.samfygros,
-            fb.rolex,
-            fb.studyParcham,
-            resolved && resolved.fallback_url,
-            ...itemFallbacks
-          ].filter(Boolean))];
-
-          if (resolved && resolved.ok && resolved.proxy_url) {
-            return launchCustomPlayer({
-              directUrl: `${API_BASE}${resolved.proxy_url}`,
-              title: item.topic || 'PW Lecture'
-            });
-          }
-          mountPwFallbackFrame(item.topic || 'PW Lecture', window.__pwFallbackQueue, (resolved && resolved.error) || 'Stream temporarily unavailable.');
-        } catch (err) {
-          window.__pwFallbackQueue = [...new Set(itemFallbacks)];
-          mountPwFallbackFrame((item && item.topic) || 'PW Lecture', window.__pwFallbackQueue, (err && err.message) || 'Stream temporarily unavailable.');
-        }
-      };
-
-      const openNextTopperBtn = document.getElementById('openNextTopperBtn');
-      openNextTopperBtn.addEventListener('click', openNextTopper);
-      openNextTopperBtn.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') openNextTopper(); });
-      const openPwHubBtn = document.getElementById('openPwHubBtn');
-      openPwHubBtn.addEventListener('click', () => openPwBatchesHub(true));
-      openPwHubBtn.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') openPwBatchesHub(true); });
+      const openHome = () => { closeDrawer(); clearInterval(bannerTimer); document.getElementById('batchesView').classList.add('hidden'); document.getElementById('homeView').classList.remove('hidden'); };
       document.getElementById('headerBrandHome').addEventListener('click', openHome);
       document.getElementById('headerHomeBtn').addEventListener('click', openHome);
       document.getElementById('drawerHomeBtn').addEventListener('click', openHome);
-      document.getElementById('drawerPwBtn').addEventListener('click', () => openPwBatchesHub(true));
 
-      function openNextTopper() {
-        closeDrawer(); currentPlatform = 'nt'; syncPlatformLogos();
-        document.getElementById('headerPlatformTag').textContent = 'NEXT TOPPER';
-        document.getElementById('mainHeading').textContent = activeTab === 'my' ? 'My Batches' : 'Next Topper Batches';
-        homeView.classList.add('hidden'); batchesView.classList.remove('hidden');
-        batchContentSection.classList.add('hidden'); batchListSection.classList.remove('hidden');
-        if (!allBatches.length) loadBatches(); else render(true);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+      function is2026(b) { return /2026/i.test(`${b.name||''} ${b.title||''} ${b.start_date||''} ${b.end_date||''}`); }
+      function is2025Or2024(b) { const h = `${b.name||''} ${b.title||''} ${b.start_date||''} ${b.end_date||''}`; return /2025|2024/i.test(h) && !/2026/i.test(h); }
 
-      function initBannerSlider() {
+      function initBannerSlider(items, isPw) {
         const wrap = document.getElementById('bannerSliderWrap'), track = document.getElementById('bannerTrack'), dots = document.getElementById('bannerDots');
-        const candidates = allBatches.filter(b => b.thumbnail && TRENDING_IDS.has(b.id)).slice(0, 5);
-        bannerSlides = candidates.length ? candidates : allBatches.filter(b => b.thumbnail).slice(0, 5);
+        const withPhoto = (items || []).filter(x => x.photo || x.thumbnail);
+        const preferred = isPw ? withPhoto.filter(is2026) : withPhoto;
+        bannerSlides = (preferred.length ? preferred : withPhoto).slice(0, 5);
         if (!bannerSlides.length) { wrap.classList.add('hidden'); return; }
         wrap.classList.remove('hidden'); bannerIdx = 0;
-        track.innerHTML = bannerSlides.map(b => `<div class="banner-slide" data-banner-id="${b.id}" data-banner-title="${escapeHtml(b.title||'')}"><img src="${escapeHtml(b.thumbnail)}" loading="lazy"><div class="banner-slide-caption">${escapeHtml(b.title||'')}</div></div>`).join('');
-        dots.innerHTML = bannerSlides.map((_,idx) => `<button class="banner-dot ${idx===0?'active':''}" data-dot-idx="${idx}" type="button"></button>`).join('');
-        const go = (i) => { bannerIdx = i; track.style.transform = `translate3d(-${i*100}%,0,0)`; dots.querySelectorAll('.banner-dot').forEach((d,idx)=>d.classList.toggle('active',idx===i)); };
-        dots.onclick = (e) => { const d = e.target.closest('[data-dot-idx]'); if (d) go(Number(d.dataset.dotIdx)); };
-        track.onclick = (e) => { const s = e.target.closest('[data-banner-id]'); if (s) openBatchDetail(s.dataset.bannerId, s.dataset.bannerTitle); };
-        clearInterval(bannerTimer); bannerTimer = setInterval(()=>go((bannerIdx+1)%bannerSlides.length),3600);
+        track.innerHTML = bannerSlides.map(b => {
+          const img = b.photo || b.thumbnail;
+          const title = b.name || b.title || '';
+          const bid = isPw ? b.batch_id : b.id;
+          return `<div class="banner-slide" data-id="${escapeHtml(bid)}" data-title="${escapeHtml(title)}"><img src="${escapeHtml(img)}" loading="lazy"><div class="banner-slide-caption">${escapeHtml(title)}</div></div>`;
+        }).join('');
+        dots.innerHTML = bannerSlides.map((_, i) => `<button class="banner-dot ${i === 0 ? 'active' : ''}" type="button"></button>`).join('');
+        const go = (i) => { bannerIdx = i; track.style.transform = `translate3d(-${i * 100}%,0,0)`; dots.querySelectorAll('.banner-dot').forEach((d, idx) => d.classList.toggle('active', idx === i)); };
+        dots.onclick = (e) => { const idx = [...dots.children].indexOf(e.target); if (idx >= 0) go(idx); };
+        track.onclick = (e) => { const s = e.target.closest('[data-id]'); if (!s) return; if (isPw) window.__openPwBatch(s.dataset.id, s.dataset.title); else openNtBatch(s.dataset.id, s.dataset.title); };
+        clearInterval(bannerTimer);
+        bannerTimer = setInterval(() => go((bannerIdx + 1) % bannerSlides.length), 3600);
       }
 
-      function switchTab(tab) {
-        activeTab = tab; const showAll = tab === 'all';
-        batchContentSection.classList.add('hidden'); batchListSection.classList.remove('hidden');
-        document.getElementById('tabAll').classList.toggle('active', showAll);
-        document.getElementById('tabMy').classList.toggle('active', !showAll);
-        document.getElementById('allSection').classList.toggle('hidden', !showAll);
-        document.getElementById('mySection').classList.toggle('hidden', showAll);
-        if (currentPlatform === 'pw') {
-          document.getElementById('mainHeading').textContent = showAll ? 'Physics Wallah Batches' : 'My Batches';
-          renderPwGrid();
-        } else {
-          document.getElementById('drawerBatchesBtn').classList.toggle('active', showAll);
-          document.getElementById('drawerMyBatchesBtn').classList.toggle('active', !showAll);
-          document.getElementById('drawerPwBtn').classList.remove('active');
-          document.getElementById('mainHeading').textContent = showAll ? 'Next Topper Batches' : 'My Batches';
-          renderActiveGrid();
-        }
-      }
-      document.getElementById('tabAll').addEventListener('click', () => switchTab('all'));
-      document.getElementById('tabMy').addEventListener('click', () => switchTab('my'));
-      document.getElementById('headerMyBatchesBtn').addEventListener('click', () => { if (currentPlatform === 'pw') { openPwBatchesHub(false); switchTab('my'); } else { openNextTopper(); switchTab('my'); } });
-      document.getElementById('drawerBatchesBtn').addEventListener('click', () => { openNextTopper(); switchTab('all'); closeDrawer(); });
-      document.getElementById('drawerMyBatchesBtn').addEventListener('click', () => { openNextTopper(); switchTab('my'); closeDrawer(); });
-
-      function updateCounts() {
-        const totalEnrolled = allBatches.filter(b => enrolledSet.has(b.id)).length;
-        document.getElementById('allCount').textContent = lastFiltered.length;
-        document.getElementById('myCount').textContent = lastFiltered.filter(b => enrolledSet.has(b.id)).length;
-        document.getElementById('headerMyCount').textContent = totalEnrolled;
-        document.getElementById('drawerMyCount').textContent = totalEnrolled;
+      // PW FLOW
+      function renderPwCard(b) {
+        const id = String(b.batch_id || '');
+        const enr = pwEnrolledSet.has(id);
+        const amt = Number(b.amount || 0);
+        return `<div class="card">
+          <div class="card-top-header"><div class="card-title">${escapeHtml(b.name || 'PW Batch')}</div><div class="top-badges">${is2026(b) ? '<span class="new-badge">2026</span>' : ''}${enr ? '<span class="enrolled-badge">Enrolled</span>' : ''}</div></div>
+          <div class="thumb-wrap">${b.photo ? `<img src="${escapeHtml(b.photo)}" loading="lazy">` : ''}<span class="lang-badge">${escapeHtml(b.language || 'Hinglish')}</span></div>
+          <div class="card-body">
+            <div class="meta-item">${escapeHtml(b.exam || '')}${b.class ? ` • Class ${escapeHtml(b.class)}` : ''}</div>
+            <div class="meta-item">${escapeHtml(b.byName || 'Complete Batch Lectures, Notes & DPPs')}</div>
+            <div class="price-row"><div class="price-left"><span class="price-free">₹ FREE</span>${amt ? `<span class="price-strike">₹${escapeHtml(amt)}</span>` : ''}</div><span class="free-pill">100% Free</span></div>
+            <div class="card-actions">
+              <button class="btn btn-study" onclick="window.__openPwBatch('${escapeHtml(id)}','${escapeHtml(b.name || '')}')" type="button">Study</button>
+              <button class="btn ${enr ? 'btn-unenroll' : 'btn-enroll'}" onclick="window.__togglePwEnroll('${escapeHtml(id)}')" type="button">${enr ? 'Unenroll' : 'Enroll Now'}</button>
+            </div>
+          </div>
+        </div>`;
       }
 
-      function toggleEnroll(id, btnEl) {
-        const numId = Number(id), batch = allBatches.find(b => b.id === numId), nowEnrolled = !enrolledSet.has(numId);
-        if (nowEnrolled) { enrolledSet.add(numId); showToast(`Enrolled in "${batch?.title||'Batch'}"`); }
-        else { enrolledSet.delete(numId); showToast(`Unenrolled from "${batch?.title||'Batch'}"`); }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify([...enrolledSet]));
-        updateCounts();
-        if (activeTab === 'all' && btnEl) { btnEl.className = `btn ${nowEnrolled?'btn-unenroll':'btn-enroll'}`; btnEl.textContent = nowEnrolled?'Unenroll':'Enroll Now'; }
-        else renderActiveGrid();
-      }
+      window.__togglePwEnroll = (id) => {
+        if (pwEnrolledSet.has(id)) pwEnrolledSet.delete(id); else pwEnrolledSet.add(id);
+        localStorage.setItem(PW_ENROLL_KEY, JSON.stringify([...pwEnrolledSet]));
+        syncPlatformChrome();
+        renderPwGrid(false);
+      };
 
-      function createCard(batch, isEnrolled) {
-        const title = escapeHtml(batch.title||'Batch'), id = batch.id, lang = escapeHtml(batch.language||'Hinglish');
-        const isOld = /2025\s*-\s*26|25\s*-\s*26/i.test(batch.title||'');
-        let badges = TRENDING_IDS.has(id) ? '<span class="trending-badge">Trending</span>' : (!isOld ? '<span class="new-badge">New</span>' : '');
-        if (isEnrolled) badges += '<span class="enrolled-badge">Enrolled</span>';
-        return `<div class="card"><div class="card-top-header"><div class="card-title">${title}</div><div class="top-badges">${badges}</div></div><div class="thumb-wrap">${batch.thumbnail?`<img src="${escapeHtml(batch.thumbnail)}" loading="lazy">`:''}<span class="lang-badge">${lang}</span></div><div class="card-body"><div class="meta-item">Complete Batch Lectures, Notes & DPPs</div><div class="price-row"><span class="price-free">₹ FREE</span><span class="free-pill">100% Free For Students</span></div><div class="card-actions"><button class="btn btn-study study-batch-btn" data-id="${id}" data-title="${title}" type="button">Study</button><button class="btn ${isEnrolled?'btn-unenroll':'btn-enroll'}" data-enroll-id="${id}" type="button">${isEnrolled?'Unenroll':'Enroll Now'}</button></div></div></div>`;
-      }
-
-      function renderActiveGrid() {
-        const allGrid = document.getElementById('allGrid'), myGrid = document.getElementById('myGrid'), lmWrap = document.getElementById('loadMoreWrap');
-        const q = document.getElementById('searchInput').value.trim();
-        if (activeTab === 'all') {
-          const list = q ? lastFiltered : lastFiltered.slice(0, visibleLimit);
-          allGrid.innerHTML = list.length ? list.map(b=>createCard(b, enrolledSet.has(b.id))).join('') : '<div class="empty-state">No batches found.</div>';
-          if (!q && visibleLimit < lastFiltered.length) { lmWrap.classList.remove('hidden'); document.getElementById('loadMoreBtn').textContent = `+ Load More (${lastFiltered.length-visibleLimit} remaining)`; }
-          else lmWrap.classList.add('hidden');
-        } else {
-          lmWrap.classList.add('hidden');
-          const list = lastFiltered.filter(b=>enrolledSet.has(b.id));
-          myGrid.innerHTML = list.length ? list.map(b=>createCard(b,true)).join('') : '<div class="empty-state">No enrolled batches yet.</div>';
-        }
-      }
-
-      function render(resetLimit = true) {
-        if (resetLimit) visibleLimit = PAGE_SIZE;
+      function renderPwGrid(resetLimit = true) {
+        if (resetLimit) pwVisibleLimit = PAGE_SIZE;
         const q = document.getElementById('searchInput').value.trim().toLowerCase();
-        lastFiltered = allBatches.filter(b => {
-          const t = String(b.title||'');
-          if (q && !t.toLowerCase().includes(q)) return false;
-          if (sessionFilter === '2025_2024') return /2025|2024/i.test(t);
-          return true;
+        pwFilteredList = pwBatchesList.filter(b => {
+          const hay = `${b.name||''} ${b.exam||''} ${b.byName||''} ${b.language||''} ${b.start_date||''} ${b.end_date||''}`.toLowerCase();
+          if (q) return hay.includes(q);
+          if (sessionFilter === '2025_2024') return is2025Or2024(b);
+          return is2026(b);
         });
-        updateCounts(); renderActiveGrid();
+        const source = activeTab === 'my' ? pwFilteredList.filter(b => pwEnrolledSet.has(String(b.batch_id || ''))) : pwFilteredList;
+        document.getElementById('allCount').textContent = String(pwFilteredList.length);
+        document.getElementById('myCount').textContent = String(pwFilteredList.filter(b => pwEnrolledSet.has(String(b.batch_id || ''))).length);
+
+        const targetGrid = activeTab === 'my' ? document.getElementById('myGrid') : document.getElementById('allGrid');
+        const lmWrap = document.getElementById('loadMoreWrap');
+        const lmBtn = document.getElementById('loadMoreBtn');
+        const slice = (activeTab === 'all' && !q) ? source.slice(0, pwVisibleLimit) : source;
+        targetGrid.innerHTML = slice.length ? slice.map(renderPwCard).join('') : '<div class="empty-state">No batches found.</div>';
+        if (activeTab === 'all' && !q && pwVisibleLimit < source.length) {
+          lmWrap.classList.remove('hidden');
+          lmBtn.textContent = `+ Load More (${source.length - pwVisibleLimit} remaining)`;
+        } else lmWrap.classList.add('hidden');
       }
 
-      document.getElementById('loadMoreBtn').addEventListener('click', () => { if (currentPlatform === 'pw') return; visibleLimit += PAGE_SIZE; renderActiveGrid(); });
-
-      async function loadBatches() {
-        document.getElementById('allGrid').innerHTML = '<div class="empty-state">Loading batches...</div>';
+      async function openPwHub() {
+        closeDrawer(); currentPlatform = 'pw'; syncPlatformChrome();
+        document.getElementById('homeView').classList.add('hidden');
+        document.getElementById('batchesView').classList.remove('hidden');
+        document.getElementById('batchContentSection').classList.add('hidden');
+        document.getElementById('batchListSection').classList.remove('hidden');
+        document.getElementById('mainHeading').textContent = activeTab === 'my' ? 'My Batches' : 'Physics Wallah Batches';
+        document.getElementById('allGrid').innerHTML = '<div class="empty-state">Loading PW batches...</div>';
         try {
-          const data = await secureCall('batches');
-          allBatches = Array.isArray(data.batches) ? data.batches.map(b=>({...b,id:Number(b.id)})) : [];
-          initBannerSlider(); render(true);
-        } catch (err) { document.getElementById('allGrid').innerHTML = `<div class="empty-state">Unable to load batches (${escapeHtml(err.message)})</div>`; }
+          const res = await secureCall('pw_batches');
+          pwBatchesList = Array.isArray(res.data) ? res.data : [];
+          initBannerSlider(pwBatchesList, true);
+          renderPwGrid(true);
+        } catch (err) { document.getElementById('allGrid').innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`; }
       }
 
-      document.getElementById('sessionFilterBar').addEventListener('click', (e)=>{const p=e.target.closest('[data-filter]');if(!p)return;sessionFilter=p.dataset.filter;document.querySelectorAll('.filter-pill').forEach(x=>x.classList.toggle('active',x===p));if(currentPlatform==='pw')renderPwGrid();else render(true);});
-      document.getElementById('searchInput').addEventListener('input', ()=>{if(currentPlatform==='pw')renderPwGrid();else render(true);});
-      document.getElementById('searchBtn').addEventListener('click', ()=>{if(currentPlatform==='pw')renderPwGrid();else render(true);});
-      document.addEventListener('click', (e)=>{const eb=e.target.closest('[data-enroll-id]');if(eb){toggleEnroll(eb.dataset.enrollId,eb);return;}const sb=e.target.closest('.study-batch-btn');if(sb)openBatchDetail(sb.dataset.id,sb.dataset.title);});
-
-      function switchBatchSubtab(name) {
-        document.querySelectorAll('.subtab-btn').forEach(b=>b.classList.toggle('active',b.dataset.subtab===name));
-        ['overview','timetable','content','live','tests'].forEach(k=>document.getElementById('subtab'+k[0].toUpperCase()+k.slice(1)).classList.toggle('hidden',k!==name));
-      }
-      document.getElementById('batchSubtabs').addEventListener('click', (e)=>{const b=e.target.closest('[data-subtab]');if(b)switchBatchSubtab(b.dataset.subtab);});
-
-      function setBatchPoster(thumbUrl, captionText) {
-        const posterCard = document.getElementById('batchPosterCard');
-        if (thumbUrl) { document.getElementById('activeBatchThumb').src = thumbUrl; document.getElementById('batchPosterCaption').textContent = captionText||''; posterCard.classList.remove('hidden'); }
-        else posterCard.classList.add('hidden');
+      function buildSubjectUrl(batchId, subject) {
+        const raw = String((subject && (subject.slug || subject._id || subject.subject || subject.name)) || '').trim();
+        const m = raw.match(/^([a-f0-9]{24})[-_](.+)$/i);
+        const path = m ? `${encodeURIComponent(m[1])}/${encodeURIComponent(m[2])}` : encodeURIComponent(raw);
+        return `${SAMFYGROS_ORIGIN}/#batch/${encodeURIComponent(batchId)}/subject/${path}?type=new`;
       }
 
-      function buildTypeBadgeHtml(kind) {
-        if (kind === 'folder') return `<div class="type-badge-box folder"><span>Folder</span></div>`;
-        if (kind === 'lecture') return `<div class="type-badge-box lecture"><span>Lecture</span></div>`;
-        return `<div class="type-badge-box pdf"><span>PDF</span></div>`;
+      function buildKhazanaUrl(batchId, programId, subjectId, chapterId, chapterName) {
+        return `${SAMFYGROS_ORIGIN}/#batch/${encodeURIComponent(batchId)}/khazana/${encodeURIComponent(programId)}/chapters/${encodeURIComponent(subjectId)}/${encodeURIComponent(chapterId)}/${encodeURIComponent(chapterName)}?type=new`;
       }
 
-      async function loadLiveClasses() {
-        const box = document.getElementById('liveBox');
+      window.__openPwBatch = async (batchId, title) => {
+        currentPlatform = 'pw'; syncPlatformChrome(); pwActiveBatchId = String(batchId || '');
+        pwActiveBatchObj = pwBatchesList.find(b => String(b.batch_id) === pwActiveBatchId) || null;
+        document.getElementById('folderNavBar').style.display = 'none';
+        document.getElementById('batchListSection').classList.add('hidden');
+        document.getElementById('batchContentSection').classList.remove('hidden');
+        document.getElementById('activeBatchTitle').textContent = title || pwActiveBatchObj?.name || 'PW Batch';
+        document.getElementById('activeBatchMeta').textContent = `PHYSICS WALLAH • ${pwActiveBatchObj?.exam || 'Batch'}`;
+        const poster = document.getElementById('batchPosterCard');
+        if (pwActiveBatchObj?.photo) {
+          document.getElementById('activeBatchThumb').src = pwActiveBatchObj.photo;
+          document.getElementById('batchPosterCaption').textContent = pwActiveBatchObj.name || title;
+          poster.classList.remove('hidden');
+        } else poster.classList.add('hidden');
+        switchSubtab('overview');
+        document.getElementById('overviewBox').textContent = 'Loading batch details...';
         try {
-          const json = await secureCall('live', { course_id: activeCourseId });
-          const list = Array.isArray(json.data) ? json.data : [];
-          box.innerHTML = list.length ? `<div class="content-list">` + list.map(item => `<div class="rich-item-card" data-action="live" data-stream-url="${escapeHtml(item.url||'')}" data-content-id="${escapeHtml(item.content_id||'')}" data-title="${escapeHtml(item.title||'Live Lecture')}">${buildTypeBadgeHtml('lecture')}<div class="rich-item-info"><div class="rich-item-title">${escapeHtml(item.title||'Live Lecture')}</div><div class="rich-item-meta" style="color:#dc2626;font-weight:700;">● LIVE LECTURE</div></div><div class="rich-item-arrow">›</div></div>`).join('') + `</div>` : '<div class="page-subtitle">No live classes active right now.</div>';
-        } catch { box.innerHTML = '<div class="page-subtitle">Could not load live classes.</div>'; }
-      }
+          const det = await secureCall('pw_batch', { batch_id: pwActiveBatchId });
+          const d = det.data || {};
+          document.getElementById('overviewBox').textContent = String(d.description || '').replace(/<[^>]+>/g, ' ').trim() || `${pwActiveBatchObj?.byName || 'PW Batch'} • ${pwActiveBatchObj?.language || 'Hinglish'}`;
+          document.getElementById('timetableBox').innerHTML = `<pre style="white-space:pre-wrap;font-size:12px;">${escapeHtml(JSON.stringify({ status: d.status, language: d.language, exam: d.exam, batch_id: pwActiveBatchId }, null, 2))}</pre>`;
+          const subjects = Array.isArray(d.subjects) ? d.subjects : [];
+          document.getElementById('contentBox').innerHTML = subjects.length
+            ? `<div class="content-list">` + subjects.map(s => {
+                const label = s.subject || s.name || s.slug || 'Subject';
+                const url = buildSubjectUrl(pwActiveBatchId, s);
+                return `<div class="rich-item-card" data-frame-title="${escapeHtml(label)}" data-frame-url="${escapeHtml(url)}"><div class="type-badge-box folder">Subject</div><div class="rich-item-info"><div class="rich-item-title">${escapeHtml(label)}</div><div class="rich-item-meta">Open Locked View</div></div><div class="rich-item-arrow">›</div></div>`;
+              }).join('') + `</div>`
+            : `<div class="rich-item-card" data-frame-title="Physics" data-frame-url="${escapeHtml(`${SAMFYGROS_ORIGIN}/#batch/${encodeURIComponent(pwActiveBatchId)}/subject/65dc6b432b2f290019d5c69a/physics-384951?type=new`)}"><div class="type-badge-box folder">Subject</div><div class="rich-item-info"><div class="rich-item-title">Physics</div><div class="rich-item-meta">Open Locked View</div></div><div class="rich-item-arrow">›</div></div>`;
+          const progId = (d.batchCategoryIds && d.batchCategoryIds[0]) || '62cd3a81c521a200190acaca';
+          const khazanaUrl = buildKhazanaUrl(pwActiveBatchId, progId, '62cd3a992a17bc0011863993', '69c27193974b391b3b608def', 'Physics (2026)');
+          document.getElementById('khazanaBox').innerHTML = `<div class="rich-item-card" data-frame-title="Khazana" data-frame-url="${escapeHtml(khazanaUrl)}"><div class="type-badge-box lecture">Khazana</div><div class="rich-item-info"><div class="rich-item-title">Open Khazana Library</div><div class="rich-item-meta">Protected Frame View</div></div><div class="rich-item-arrow">›</div></div>`;
+        } catch (err) { document.getElementById('overviewBox').textContent = `Error: ${err.message}`; }
 
-      async function openBatchDetail(courseId, titleText) {
-        currentPlatform = 'nt'; syncPlatformLogos(); activeCourseId = String(courseId); activeBatchObj = allBatches.find(b=>String(b.id)===activeCourseId)||null;
-        activeTabId = 'auto'; folderStack = ['0'];
-        batchListSection.classList.add('hidden'); batchContentSection.classList.remove('hidden');
-        const finalTitle = titleText || activeBatchObj?.title || `Batch ${activeCourseId}`;
-        document.getElementById('activeBatchTitle').textContent = finalTitle;
-        document.getElementById('activeBatchMeta').textContent = 'LEARNIX WITH SK • Structured Batch';
-        setBatchPoster(activeBatchObj?.thumbnail||'', finalTitle); switchBatchSubtab('overview');
         try {
-          const json = await secureCall('details',{course_id:activeCourseId,parent_id:'0'});
-          if (json.content_tab_id) activeTabId = String(json.content_tab_id);
-          document.getElementById('overviewBox').textContent = 'Complete batch with structured lectures, PDFs, notes & DPPs.';
-          const imgs = (json.timetable_images||[]).filter(u=>STRICT_TT_REGEX.test(u)&&!EXCLUDE_TT_REGEX.test(u));
-          document.getElementById('timetableBox').innerHTML = imgs.length ? `<div class="tt-grid">${imgs.map(u=>`<img class="tt-img" src="${escapeHtml(u)}" loading="lazy">`).join('')}</div>` : '<div class="empty-state">No data found</div>';
-        } catch { document.getElementById('overviewBox').textContent = 'Complete batch lectures, PDFs, notes & DPPs.'; }
-        loadFolder('0', false);
-        loadLiveClasses();
-      }
+          const ann = await secureCall('pw_schedule', { batch_id: pwActiveBatchId, page: '1' });
+          const rows = Array.isArray(ann.data) ? ann.data : [];
+          document.getElementById('liveBox').innerHTML = rows.length
+            ? `<div class="content-list">` + rows.map(r => `<div class="rich-item-card"><div class="type-badge-box pdf">Notice</div><div class="rich-item-info"><div class="rich-item-title">${escapeHtml(r.announcement || 'Announcement')}</div><div class="rich-item-meta">${escapeHtml(r.scheduleTime || '')}</div></div></div>`).join('') + `</div>`
+            : '<div class="empty-state">No announcements found.</div>';
+        } catch { document.getElementById('liveBox').innerHTML = '<div class="empty-state">Unable to load announcements.</div>'; }
 
-      async function loadFolder(folderId, push = true) {
-        const target = String(folderId||'0');
-        if (push && folderStack[folderStack.length-1] !== target) folderStack.push(target);
-        document.getElementById('folderNavBar').style.display = folderStack.length>1 ? 'flex' : 'none';
-        const box = document.getElementById('contentBox'); box.innerHTML = '<div class="page-subtitle">Loading items...</div>';
         try {
-          const json = await secureCall('content',{course_id:activeCourseId,folder_id:target,page:'1',limit:'100',tab_id:activeTabId||'auto',tab_type:'content'});
-          if (json.tab_id_used) activeTabId = String(json.tab_id_used);
-          const items = json.content?.data || [];
-          box.innerHTML = `<div class="content-list">` + (items.length ? items.map(item=>{
-            const title = escapeHtml(item.title||item.data?.title||'Untitled');
-            const isFolder = String(item.type||'').toLowerCase()==='folder';
-            const kind = isFolder ? 'folder' : (item.data?.vdc_id ? 'lecture' : 'pdf');
-            const eid = escapeHtml(item.entity_id||item.data?.id||item.id||'');
-            const vdc = escapeHtml(item.data?.vdc_id||item.vdc_id||'');
-            const attrs = isFolder&&eid ? `data-action="folder" data-folder="${eid}"` : (vdc ? `data-action="video" data-vdcid="${vdc}" data-content-id="${eid}" data-title="${title}"` : (eid ? `data-action="item" data-content-id="${eid}" data-title="${title}"` : ''));
-            return `<div class="rich-item-card" ${attrs}>${buildTypeBadgeHtml(kind)}<div class="rich-item-info"><div class="rich-item-title">${title}</div><div class="rich-item-meta">${kind.toUpperCase()}</div></div><div class="rich-item-arrow">›</div></div>`;
-          }).join('') : '<div class="empty-state">No data found</div>') + `</div>`;
-        } catch (err) { box.innerHTML = `<div class="page-subtitle">${escapeHtml(err.message)}</div>`; }
+          const tests = await secureCall('pw_tests', { batch_id: pwActiveBatchId });
+          document.getElementById('testsBox').innerHTML = `<pre style="white-space:pre-wrap;font-size:12px;">${escapeHtml(JSON.stringify(tests.data || {}, null, 2))}</pre>`;
+        } catch { document.getElementById('testsBox').innerHTML = '<div class="empty-state">Unable to load tests.</div>'; }
+      };
+
+      // NEXT TOPPER FLOW (Full HLS/MP4 Player + PDF + Live + Folders)
+      function cleanupPlayer() {
+        if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+        videoEl = null;
+        document.getElementById('videoWrapper').innerHTML = '';
       }
 
-      document.getElementById('contentBox').addEventListener('click', (e)=>{const c=e.target.closest('.rich-item-card');if(!c||!c.dataset.action)return;const a=c.dataset.action;if(a==='folder')loadFolder(c.dataset.folder,true);else if(a==='video')launchCustomPlayer({vdcid:c.dataset.vdcid,contentId:c.dataset.contentId,title:c.dataset.title});else if(a==='item')openContentById(c.dataset.contentId,c.dataset.title);});
-      document.getElementById('liveBox').addEventListener('click', (e)=>{const c=e.target.closest('.rich-item-card');if(!c||!c.dataset.action)return;launchCustomPlayer({directUrl:c.dataset.streamUrl,contentId:c.dataset.contentId,title:c.dataset.title});});
-      document.getElementById('folderBackBtn').addEventListener('click', ()=>{if(currentPlatform==='pw'&&pwNavStack.length>1){pwNavStack.pop();renderPwContentLevel();}else if(folderStack.length>1){folderStack.pop();loadFolder(folderStack[folderStack.length-1],false);}});
-      document.getElementById('folderRootBtn').addEventListener('click', ()=>{if(currentPlatform==='pw'){pwNavStack=[pwNavStack[0]];renderPwContentLevel();}else{folderStack=['0'];loadFolder('0',false);}});
-      document.getElementById('backToBatchesBtn').addEventListener('click', ()=>{batchContentSection.classList.add('hidden');batchListSection.classList.remove('hidden');});
+      async function launchCustomPlayer(opts) {
+        lastPlayerArgs = opts; lastFrameRequest = null;
+        cleanupPlayer();
+        document.getElementById('playerFooter').classList.remove('hidden');
+        document.getElementById('playerOverlay').classList.remove('hidden');
+        document.getElementById('errorScreen').classList.add('hidden');
+        document.getElementById('loaderScreen').classList.remove('hidden');
+        document.getElementById('videoTitle').textContent = opts.title || 'LEARNIX Lecture';
+        document.getElementById('qualityBadge').textContent = 'HD';
+        try {
+          let streamUrl = (opts.directUrl || '').trim();
+          if (!streamUrl && opts.vdcid) { const j = await secureCall('stream', { vdcid: opts.vdcid }); streamUrl = (j.stream_url || '').trim(); }
+          else if (!streamUrl && opts.contentId) { const j = await secureCall('item', { content_id: opts.contentId, course_id: activeCourseId }); streamUrl = j.vdc_id ? ((await secureCall('stream', { vdcid: j.vdc_id })).stream_url || '') : (j.file_url || ''); }
+          if (!streamUrl) throw new Error('Stream URL not found');
+          videoEl = document.createElement('video');
+          videoEl.playsInline = true; videoEl.controls = false; videoEl.playbackRate = SPEEDS[speedIdx];
+          document.getElementById('videoWrapper').appendChild(videoEl);
+          const hideLoader = () => document.getElementById('loaderScreen').classList.add('hidden');
+          videoEl.addEventListener('loadeddata', hideLoader, { once: true });
+          videoEl.addEventListener('timeupdate', () => {
+            const cur = videoEl.currentTime || 0, dur = videoEl.duration || 0;
+            const fmt = (t) => `${String(Math.floor(t/60)).padStart(2,'0')}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+            document.getElementById('timeLabel').textContent = `${fmt(cur)} / ${fmt(dur)}`;
+            if (dur > 0) document.getElementById('seekBar').value = String((cur / dur) * 100);
+          });
+          if (streamUrl.includes('.m3u8')) {
+            if (!window.Hls) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+            if (window.Hls?.isSupported()) {
+              hlsInstance = new window.Hls({ enableWorker: true });
+              hlsInstance.loadSource(streamUrl); hlsInstance.attachMedia(videoEl);
+              hlsInstance.on(window.Hls.Events.MANIFEST_PARSED, () => videoEl.play().catch(hideLoader));
+              return;
+            }
+          }
+          videoEl.src = streamUrl; videoEl.play().catch(hideLoader);
+        } catch (err) {
+          document.getElementById('loaderScreen').classList.add('hidden');
+          document.getElementById('errorTitle').textContent = 'Stream Failed';
+          document.getElementById('errorMsg').textContent = err.message;
+          document.getElementById('errorScreen').classList.remove('hidden');
+        }
+      }
 
       async function openPdfViewer(pdfUrl, titleText) {
         const safeTitle = titleText || 'LEARNIX Notes';
         document.getElementById('pdfModalTitle').textContent = safeTitle;
         document.getElementById('pdfLoaderScreen').classList.remove('hidden');
         document.getElementById('pdfModalBackdrop').classList.remove('hidden');
-        let proxyDlUrl = `${API_BASE}/api/download-pdf?url=${encodeURIComponent(pdfUrl)}&title=${encodeURIComponent(safeTitle)}`;
-        try { proxyDlUrl += `&t=${encodeURIComponent(await ensureToken(false))}`; } catch {}
+        let dlUrl = `${API_BASE}/api/download-pdf?url=${encodeURIComponent(pdfUrl)}&title=${encodeURIComponent(safeTitle)}`;
+        try { dlUrl += `&t=${encodeURIComponent(await ensureToken(false))}`; } catch {}
         const dlBtn = document.getElementById('pdfDownloadBtn');
-        dlBtn.href = proxyDlUrl; dlBtn.setAttribute('download', cleanFileName(safeTitle, '.pdf'));
-        const frame = document.getElementById('pdfViewerFrame');
-        frame.onload = () => setTimeout(()=>document.getElementById('pdfLoaderScreen').classList.add('hidden'), 350);
-        frame.src = `https://docs.google.com/viewer?url=${encodeURIComponent(pdfUrl)}&embedded=true`;
-        clearTimeout(window.__pdfLoaderTimer); window.__pdfLoaderTimer = setTimeout(()=>document.getElementById('pdfLoaderScreen').classList.add('hidden'), 6000);
+        dlBtn.href = dlUrl; dlBtn.setAttribute('download', cleanFileName(safeTitle, '.pdf'));
+        const f = document.getElementById('pdfViewerFrame');
+        f.onload = () => setTimeout(() => document.getElementById('pdfLoaderScreen').classList.add('hidden'), 350);
+        f.src = `https://docs.google.com/viewer?url=${encodeURIComponent(pdfUrl)}&embedded=true`;
       }
-      document.getElementById('pdfModalCloseBtn').addEventListener('click', ()=>{clearTimeout(window.__pdfLoaderTimer);const f=document.getElementById('pdfViewerFrame');f.onload=null;f.src='about:blank';document.getElementById('pdfModalBackdrop').classList.add('hidden');});
 
-      async function openContentById(contentId, titleText) {
-        showToast('Opening item...');
+      function openLockedIframe(title, url) {
+        if (!url) return showToast('URL unavailable');
+        cleanupPlayer(); lastFrameRequest = { title, url }; lastPlayerArgs = null;
+        document.getElementById('playerFooter').classList.add('hidden');
+        document.getElementById('playerOverlay').classList.remove('hidden');
+        document.getElementById('errorScreen').classList.add('hidden');
+        document.getElementById('loaderScreen').classList.remove('hidden');
+        document.getElementById('videoTitle').textContent = title || 'LEARNIX WITH SK';
+        document.getElementById('qualityBadge').textContent = 'LOCKED';
+        const iframe = document.createElement('iframe');
+        iframe.src = url; iframe.allow = 'autoplay; fullscreen; encrypted-media'; iframe.allowFullscreen = true; iframe.referrerPolicy = 'no-referrer';
+        let done = false;
+        const timer = setTimeout(() => { if (!done) { done = true; document.getElementById('loaderScreen').classList.add('hidden'); } }, 4500);
+        iframe.onload = () => { if (!done) { done = true; clearTimeout(timer); document.getElementById('loaderScreen').classList.add('hidden'); } };
+        document.getElementById('videoWrapper').appendChild(iframe);
+      }
+
+      async function loadNtBatches() {
+        document.getElementById('allGrid').innerHTML = '<div class="empty-state">Loading batches...</div>';
         try {
-          const json = await secureCall('item', { content_id: contentId, course_id: activeCourseId });
-          if (!json.ok) throw new Error('Error');
-          const finalTitle = json.title || titleText || 'LEARNIX Content';
-          if (json.vdc_id) return launchCustomPlayer({ vdcid: json.vdc_id, contentId, title: finalTitle, meta: json });
-          const fileUrl = (json.file_url || '').trim();
-          if (!fileUrl) throw new Error('File URL not found');
-          if (fileUrl.toLowerCase().includes('.m3u8') || fileUrl.toLowerCase().includes('.mp4')) return launchCustomPlayer({ directUrl: fileUrl, contentId, title: finalTitle, meta: json });
-          openPdfViewer(fileUrl, finalTitle);
-        } catch (err) { showToast(`Error: ${err.message}`); }
+          const res = await secureCall('batches');
+          allBatches = Array.isArray(res.batches) ? res.batches.map(b => ({ ...b, id: Number(b.id) })) : [];
+          initBannerSlider(allBatches, false);
+          renderNtGrid(true);
+        } catch (err) { document.getElementById('allGrid').innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`; }
       }
 
-      const playerOverlay = document.getElementById('playerOverlay'), playerRoot = document.getElementById('playerRoot');
-      const videoWrapper = document.getElementById('videoWrapper'), controlsLayer = document.getElementById('controlsLayer');
-      const videoTitle = document.getElementById('videoTitle'), qualityBadge = document.getElementById('qualityBadge');
-      const loaderScreen = document.getElementById('loaderScreen'), errorScreen = document.getElementById('errorScreen');
-      const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
-      let currentSpeed = 1, hlsInstance = null, videoEl = null, activeMediaUrl = '', activeTitle = '', lastPlayerLaunchArgs = null;
-      let isSeeking = false, lastTimeRenderedSec = -1, lastPlayedPct = -1, hideUiTimer = null, lastTapTime = 0;
-
-      function showPlayerError(t, m) { clearTimeout(window.__pwStuckTimer); loaderScreen.classList.add('hidden'); document.getElementById('bufferIndicator').classList.add('hidden'); document.getElementById('errorTitle').textContent = t; document.getElementById('errorMsg').textContent = m; errorScreen.classList.remove('hidden'); }
-      function formatTime(sec) { if (!sec || isNaN(sec) || sec < 0) return '00:00'; const t=Math.floor(sec),h=Math.floor(t/3600),m=Math.floor((t%3600)/60),s=t%60; return h>0?`${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`:`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`; }
-      function updateSeekVisuals(p) { const pp=Math.max(0,Math.min(100,p||0)); if(Math.abs(pp-lastPlayedPct)>=0.05||pp===0){lastPlayedPct=pp;document.getElementById('sliderPlayed').style.transform=`scaleX(${pp/100})`;document.getElementById('sliderThumb').style.left=`${pp}%`;} }
-      function showControls(autoHide=true){ controlsLayer.classList.remove('hidden-ui'); clearTimeout(hideUiTimer); if(autoHide&&videoEl&&!videoEl.paused) hideUiTimer=setTimeout(()=>controlsLayer.classList.add('hidden-ui'),3400); }
-      function flashSkip(txt){ const sf=document.getElementById('skipFeedback'); sf.textContent=txt; sf.classList.add('show'); setTimeout(()=>sf.classList.remove('show'),650); }
-      function cleanupPlayer(){ clearTimeout(hideUiTimer); clearTimeout(window.__pwStuckTimer); if(hlsInstance){hlsInstance.destroy();hlsInstance=null;} videoEl=null; activeMediaUrl=''; videoWrapper.innerHTML=''; document.getElementById('downloadOpenBtn').classList.add('hidden'); document.getElementById('settingsMenu').classList.add('hidden'); document.getElementById('moreMenu').classList.add('hidden'); updateSeekVisuals(0); document.getElementById('seekBar').value=0; document.getElementById('currentTimeText').textContent='00:00'; document.getElementById('durationText').textContent='00:00'; }
-
-      function armPwStuckGuard(title) {
-        clearTimeout(window.__pwStuckTimer);
-        window.__pwStuckTimer = setTimeout(() => {
-          if (currentPlatform !== 'pw') return;
-          if (!videoEl || (videoEl.readyState < 2 && videoEl.currentTime === 0)) {
-            mountPwFallbackFrame(title, window.__pwFallbackQueue || [], 'Stream temporarily unavailable.');
-          }
-        }, 6500);
+      function renderNtGrid(resetLimit = true) {
+        if (resetLimit) ntVisibleLimit = PAGE_SIZE;
+        const q = document.getElementById('searchInput').value.trim().toLowerCase();
+        lastFiltered = allBatches.filter(b => {
+          const t = String(b.title || '').toLowerCase();
+          if (q) return t.includes(q);
+          if (sessionFilter === '2025_2024') return /2025|2024/.test(t);
+          return true;
+        });
+        const source = activeTab === 'my' ? lastFiltered.filter(b => enrolledSet.has(b.id)) : lastFiltered;
+        document.getElementById('allCount').textContent = String(lastFiltered.length);
+        document.getElementById('myCount').textContent = String(lastFiltered.filter(b => enrolledSet.has(b.id)).length);
+        document.getElementById('headerMyCount').textContent = String(allBatches.filter(b => enrolledSet.has(b.id)).length);
+        document.getElementById('drawerMyCount').textContent = String(allBatches.filter(b => enrolledSet.has(b.id)).length);
+        const targetGrid = activeTab === 'my' ? document.getElementById('myGrid') : document.getElementById('allGrid');
+        const lmWrap = document.getElementById('loadMoreWrap');
+        const lmBtn = document.getElementById('loadMoreBtn');
+        const slice = (activeTab === 'all' && !q) ? source.slice(0, ntVisibleLimit) : source;
+        targetGrid.innerHTML = slice.length ? slice.map(b => {
+          const enr = enrolledSet.has(b.id);
+          return `<div class="card">
+            <div class="card-top-header"><div class="card-title">${escapeHtml(b.title)}</div><div class="top-badges">${enr ? '<span class="enrolled-badge">Enrolled</span>' : ''}</div></div>
+            <div class="thumb-wrap">${b.thumbnail ? `<img src="${escapeHtml(b.thumbnail)}" loading="lazy">` : ''}<span class="lang-badge">${escapeHtml(b.language || 'Hinglish')}</span></div>
+            <div class="card-body">
+              <div class="meta-item">Complete Batch Lectures, Notes & DPPs</div>
+              <div class="price-row"><span class="price-free">₹ FREE</span><span class="free-pill">100% Free</span></div>
+              <div class="card-actions">
+                <button class="btn btn-study" onclick="openNtBatch(${b.id},'${escapeHtml(b.title)}')" type="button">Study</button>
+                <button class="btn ${enr ? 'btn-unenroll' : 'btn-enroll'}" onclick="toggleNtEnroll(${b.id})" type="button">${enr ? 'Unenroll' : 'Enroll Now'}</button>
+              </div>
+            </div>
+          </div>`;
+        }).join('') : '<div class="empty-state">No batches found.</div>';
+        if (activeTab === 'all' && !q && ntVisibleLimit < source.length) {
+          lmWrap.classList.remove('hidden');
+          lmBtn.textContent = `+ Load More (${source.length - ntVisibleLimit} remaining)`;
+        } else lmWrap.classList.add('hidden');
       }
 
-      async function launchCustomPlayer(opts) {
-        lastPlayerLaunchArgs = opts; cleanupPlayer();
-        playerOverlay.classList.remove('hidden'); errorScreen.classList.add('hidden'); loaderScreen.classList.remove('hidden'); showControls(false);
-        activeTitle = opts.title || 'LEARNIX WITH SK Lecture'; videoTitle.textContent = activeTitle;
+      window.toggleNtEnroll = (id) => {
+        if (enrolledSet.has(id)) enrolledSet.delete(id); else enrolledSet.add(id);
+        localStorage.setItem(NT_ENROLL_KEY, JSON.stringify([...enrolledSet]));
+        renderNtGrid(false);
+      };
+
+      async function loadNtFolder(folderId, push = true) {
+        const target = String(folderId || '0');
+        if (push && folderStack[folderStack.length - 1] !== target) folderStack.push(target);
+        document.getElementById('folderNavBar').style.display = folderStack.length > 1 ? 'flex' : 'none';
+        const box = document.getElementById('contentBox'); box.innerHTML = '<div class="page-subtitle">Loading items...</div>';
         try {
-          let streamUrl = (opts.directUrl||'').trim();
-          if (!streamUrl && opts.vdcid) { const j = await secureCall('stream',{vdcid:opts.vdcid}); streamUrl = (j.stream_url||'').trim(); }
-          else if (!streamUrl && opts.contentId) { const j = await secureCall('item',{content_id:opts.contentId,course_id:activeCourseId}); streamUrl = j.vdc_id ? ((await secureCall('stream',{vdcid:j.vdc_id})).stream_url||'') : (j.file_url||''); }
-          if (!streamUrl) throw new Error('Stream URL not found');
-          activeMediaUrl = streamUrl;
-          videoEl = document.createElement('video'); videoEl.playsinline = true; videoEl.preload = 'auto'; videoEl.playbackRate = currentSpeed;
-          videoWrapper.appendChild(videoEl);
-          const hideLoader = () => loaderScreen.classList.add('hidden');
-          videoEl.addEventListener('loadeddata', hideLoader, { once:true });
-          videoEl.addEventListener('loadedmetadata', () => { document.getElementById('durationText').textContent = formatTime(videoEl.duration); });
-          videoEl.addEventListener('waiting', () => document.getElementById('bufferIndicator').classList.remove('hidden'));
-          videoEl.addEventListener('playing', () => { clearTimeout(window.__pwStuckTimer); hideLoader(); document.getElementById('bufferIndicator').classList.add('hidden'); showControls(true); });
-          videoEl.addEventListener('timeupdate', () => {
-            if (isSeeking) return;
-            const cur = videoEl.currentTime||0, dur = videoEl.duration||0, sec = Math.floor(cur);
-            if (sec !== lastTimeRenderedSec) { lastTimeRenderedSec = sec; document.getElementById('currentTimeText').textContent = formatTime(cur); }
-            if (dur > 0) { const pct = (cur/dur)*100; document.getElementById('seekBar').value = pct; updateSeekVisuals(pct); }
-          });
-          if (streamUrl.includes('.m3u8')) {
-            if (!window.Hls) await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});
-            if (window.Hls?.isSupported()) {
-              qualityBadge.textContent = 'AUTO'; hlsInstance = new window.Hls({enableWorker:true});
-              hlsInstance.loadSource(streamUrl); hlsInstance.attachMedia(videoEl);
-              if (currentPlatform === 'pw') armPwStuckGuard(activeTitle);
-              hlsInstance.on(window.Hls.Events.MANIFEST_PARSED, ()=>{videoEl.play().catch(hideLoader);});
-              hlsInstance.on(window.Hls.Events.ERROR, (_,err)=>{ if(err.fatal){ if(currentPlatform==='pw'&&window.__pwFallbackQueue?.length) mountPwFallbackFrame(activeTitle,window.__pwFallbackQueue,'Stream busy.'); else showPlayerError('Stream Error','HLS stream load nahi ho pa raha.'); } });
-              return;
-            }
-          }
-          qualityBadge.textContent = 'MP4'; videoEl.src = streamUrl; videoEl.play().catch(hideLoader);
-        } catch (err) {
-          if (currentPlatform === 'pw' && window.__pwFallbackQueue?.length) return mountPwFallbackFrame(activeTitle, window.__pwFallbackQueue, err.message || 'Stream busy.');
-          showPlayerError('Stream Failed', err.message || 'Error');
+          const json = await secureCall('content', { course_id: activeCourseId, folder_id: target, page: '1', limit: '100', tab_id: activeTabId || 'auto', tab_type: 'content' });
+          if (json.tab_id_used) activeTabId = String(json.tab_id_used);
+          const items = json.content?.data || [];
+          box.innerHTML = `<div class="content-list">` + (items.length ? items.map(it => {
+            const title = escapeHtml(it.title || it.data?.title || 'Untitled');
+            const isFolder = String(it.type || '').toLowerCase() === 'folder';
+            const eid = escapeHtml(it.entity_id || it.data?.id || it.id || '');
+            const vdc = escapeHtml(it.data?.vdc_id || it.vdc_id || '');
+            const kind = isFolder ? 'folder' : (vdc ? 'lecture' : 'pdf');
+            const attrs = isFolder && eid ? `data-action="folder" data-folder="${eid}"` : (vdc ? `data-action="video" data-vdcid="${vdc}" data-content-id="${eid}" data-title="${title}"` : (eid ? `data-action="item" data-content-id="${eid}" data-title="${title}"` : ''));
+            return `<div class="rich-item-card" ${attrs}><div class="type-badge-box ${kind}">${kind}</div><div class="rich-item-info"><div class="rich-item-title">${title}</div></div><div class="rich-item-arrow">›</div></div>`;
+          }).join('') : '<div class="empty-state">No items found.</div>') + `</div>`;
+        } catch (err) { box.innerHTML = `<div class="page-subtitle">${escapeHtml(err.message)}</div>`; }
+      }
+
+      async function loadNtLive() {
+        const box = document.getElementById('liveBox');
+        try {
+          const json = await secureCall('live', { course_id: activeCourseId });
+          const list = Array.isArray(json.data) ? json.data : [];
+          box.innerHTML = list.length ? `<div class="content-list">` + list.map(it => `<div class="rich-item-card" data-live-url="${escapeHtml(it.url||'')}" data-title="${escapeHtml(it.title||'Live Lecture')}"><div class="type-badge-box lecture">Live</div><div class="rich-item-info"><div class="rich-item-title">${escapeHtml(it.title||'Live Lecture')}</div></div><div class="rich-item-arrow">›</div></div>`).join('') + `</div>` : '<div class="empty-state">No live classes active.</div>';
+        } catch { box.innerHTML = '<div class="empty-state">Could not load live classes.</div>'; }
+      }
+
+      window.openNtBatch = async (courseId, title) => {
+        currentPlatform = 'nt'; syncPlatformChrome(); activeCourseId = String(courseId); activeBatchObj = allBatches.find(b => String(b.id) === activeCourseId) || null;
+        activeTabId = 'auto'; folderStack = ['0'];
+        document.getElementById('batchListSection').classList.add('hidden');
+        document.getElementById('batchContentSection').classList.remove('hidden');
+        document.getElementById('activeBatchTitle').textContent = title;
+        const poster = document.getElementById('batchPosterCard');
+        if (activeBatchObj?.thumbnail) { document.getElementById('activeBatchThumb').src = activeBatchObj.thumbnail; document.getElementById('batchPosterCaption').textContent = title; poster.classList.remove('hidden'); } else poster.classList.add('hidden');
+        switchSubtab('overview');
+        try {
+          const det = await secureCall('details', { course_id: activeCourseId, parent_id: '0' });
+          if (det.content_tab_id) activeTabId = String(det.content_tab_id);
+          document.getElementById('overviewBox').textContent = 'Complete batch lectures, PDFs & DPPs.';
+          const imgs = det.timetable_images || [];
+          document.getElementById('timetableBox').innerHTML = imgs.length ? `<div class="tt-grid">${imgs.map(u => `<img class="tt-img" src="${escapeHtml(u)}" loading="lazy">`).join('')}</div>` : '<div class="empty-state">No timetable found.</div>';
+        } catch { document.getElementById('overviewBox').textContent = 'Complete batch lectures, PDFs & DPPs.'; }
+        loadNtFolder('0', false);
+        loadNtLive();
+      };
+
+      document.getElementById('contentBox').addEventListener('click', async (e) => {
+        const frameCard = e.target.closest('[data-frame-url]');
+        if (frameCard) return openLockedIframe(frameCard.dataset.frameTitle, frameCard.dataset.frameUrl);
+        const c = e.target.closest('.rich-item-card');
+        if (!c || !c.dataset.action) return;
+        const a = c.dataset.action;
+        if (a === 'folder') loadNtFolder(c.dataset.folder, true);
+        else if (a === 'video') launchCustomPlayer({ vdcid: c.dataset.vdcid, contentId: c.dataset.contentId, title: c.dataset.title });
+        else if (a === 'item') {
+          try {
+            const j = await secureCall('item', { content_id: c.dataset.contentId, course_id: activeCourseId });
+            if (j.vdc_id) return launchCustomPlayer({ vdcid: j.vdc_id, contentId: c.dataset.contentId, title: j.title || c.dataset.title });
+            if (j.file_url && /\.(m3u8|mp4)/i.test(j.file_url)) return launchCustomPlayer({ directUrl: j.file_url, title: j.title || c.dataset.title });
+            if (j.file_url) openPdfViewer(j.file_url, j.title || c.dataset.title);
+          } catch (err) { showToast(err.message); }
         }
+      });
+      document.getElementById('khazanaBox').addEventListener('click', (e) => { const c = e.target.closest('[data-frame-url]'); if (c) openLockedIframe(c.dataset.frameTitle, c.dataset.frameUrl); });
+      document.getElementById('liveBox').addEventListener('click', (e) => { const c = e.target.closest('[data-live-url]'); if (c && c.dataset.liveUrl) launchCustomPlayer({ directUrl: c.dataset.liveUrl, title: c.dataset.title }); });
+      document.getElementById('folderBackBtn').addEventListener('click', () => { if (folderStack.length > 1) { folderStack.pop(); loadNtFolder(folderStack[folderStack.length - 1], false); } });
+      document.getElementById('folderRootBtn').addEventListener('click', () => { folderStack = ['0']; loadNtFolder('0', false); });
+
+      function switchSubtab(name) {
+        document.querySelectorAll('.subtab-btn').forEach(b => b.classList.toggle('active', b.dataset.subtab === name));
+        ['overview', 'timetable', 'content', 'khazana', 'live', 'tests'].forEach(k => document.getElementById('subtab' + k[0].toUpperCase() + k.slice(1)).classList.toggle('hidden', k !== name));
+      }
+      document.getElementById('batchSubtabs').addEventListener('click', (e) => { const b = e.target.closest('[data-subtab]'); if (b) switchSubtab(b.dataset.subtab); });
+
+      function openNtHub() {
+        closeDrawer(); currentPlatform = 'nt'; syncPlatformChrome();
+        document.getElementById('homeView').classList.add('hidden');
+        document.getElementById('batchesView').classList.remove('hidden');
+        document.getElementById('batchContentSection').classList.add('hidden');
+        document.getElementById('batchListSection').classList.remove('hidden');
+        document.getElementById('mainHeading').textContent = activeTab === 'my' ? 'My Batches' : 'Next Topper Batches';
+        if (!allBatches.length) loadNtBatches(); else { initBannerSlider(allBatches, false); renderNtGrid(true); }
       }
 
-      document.getElementById('backBtn').addEventListener('click', ()=>{cleanupPlayer();playerOverlay.classList.add('hidden');});
-      document.getElementById('errorBackBtn').addEventListener('click', ()=>{cleanupPlayer();playerOverlay.classList.add('hidden');});
-      document.getElementById('retryBtn').addEventListener('click', ()=>{if(currentPlatform==='pw'&&lastPwItem)window.__playPwItem(lastPwItem);else if(lastPlayerLaunchArgs)launchCustomPlayer(lastPlayerLaunchArgs);});
-      document.getElementById('centerPlayBtn').addEventListener('click', ()=>{if(videoEl)videoEl.paused?videoEl.play().catch(()=>{}):videoEl.pause();});
-      document.getElementById('bottomPlayBtn').addEventListener('click', ()=>{if(videoEl)videoEl.paused?videoEl.play().catch(()=>{}):videoEl.pause();});
-      document.getElementById('rewindBtn').addEventListener('click', ()=>{if(videoEl){videoEl.currentTime=Math.max(0,(videoEl.currentTime||0)-10);flashSkip('-10s');}});
-      document.getElementById('forwardBtn').addEventListener('click', ()=>{if(videoEl){videoEl.currentTime=(videoEl.currentTime||0)+10;flashSkip('+10s');}});
-      document.getElementById('muteBtn').addEventListener('click', ()=>{if(videoEl)videoEl.muted=!videoEl.muted;});
-      document.getElementById('volumeSlider').addEventListener('input', (e)=>{if(videoEl){const v=parseFloat(e.target.value);videoEl.volume=v;videoEl.muted=v===0;}});
-      document.getElementById('speedPill').addEventListener('click', ()=>{currentSpeed=SPEEDS[(SPEEDS.indexOf(currentSpeed)+1)%SPEEDS.length];document.getElementById('speedPill').textContent=`${currentSpeed}x`;if(videoEl)videoEl.playbackRate=currentSpeed;});
-      document.getElementById('fullscreenBtn').addEventListener('click', ()=>{if(!document.fullscreenElement)playerRoot.requestFullscreen?.().catch(()=>{});else document.exitFullscreen?.().catch(()=>{});});
-      document.getElementById('tapWakeLayer').addEventListener('click', ()=>controlsLayer.classList.contains('hidden-ui')?showControls(true):controlsLayer.classList.add('hidden-ui'));
-      document.getElementById('centerControls').addEventListener('click', (e)=>{if(e.target.closest('#centerPlayBtn'))return;const now=Date.now();if(now-lastTapTime<260){const r=e.currentTarget.getBoundingClientRect();const d=e.clientX-r.left<r.width*0.35?-10:10;if(videoEl)videoEl.currentTime=Math.max(0,(videoEl.currentTime||0)+d);flashSkip(d>0?'+10s':'-10s');lastTapTime=0;return;}lastTapTime=now;controlsLayer.classList.add('hidden-ui');});
-      document.getElementById('seekBar').addEventListener('input', (e)=>{isSeeking=true;const pct=parseFloat(e.target.value);updateSeekVisuals(pct);if(videoEl?.duration){const t=formatTime((pct/100)*videoEl.duration);document.getElementById('currentTimeText').textContent=t;document.getElementById('seekTooltipText').textContent=t;}});
-      document.getElementById('seekBar').addEventListener('change', (e)=>{if(videoEl?.duration)videoEl.currentTime=(parseFloat(e.target.value)/100)*videoEl.duration;isSeeking=false;});
-      document.getElementById('settingsBtn').addEventListener('click', ()=>{const m=document.getElementById('settingsMenu');m.innerHTML=`<div class="settings-card">${SPEEDS.map(s=>`<div class="settings-radio-row ${currentSpeed===s?'active':''}" data-s="${s}"><span>${s}x</span></div>`).join('')}</div>`;m.classList.toggle('hidden');m.querySelectorAll('[data-s]').forEach(r=>r.onclick=()=>{currentSpeed=parseFloat(r.dataset.s);document.getElementById('speedPill').textContent=`${currentSpeed}x`;if(videoEl)videoEl.playbackRate=currentSpeed;m.classList.add('hidden');});});
-      document.getElementById('moreBtn').addEventListener('click', ()=>{const m=document.getElementById('moreMenu');m.innerHTML=`<div class="more-menu-card"><button class="more-menu-item" id="reloadStreamItem" type="button">Reload Stream</button></div>`;m.classList.toggle('hidden');document.getElementById('reloadStreamItem').onclick=()=>{m.classList.add('hidden');if(lastPlayerLaunchArgs)launchCustomPlayer(lastPlayerLaunchArgs);};});
-      document.getElementById('downloadOpenBtn').addEventListener('click', ()=>{document.getElementById('dlVideoName').textContent=`File Name: ${cleanFileName(activeTitle,'.mp4')}`;document.getElementById('dlQualitySelect').innerHTML=`<option value="${activeMediaUrl}">Best Quality (MP4)</option>`;document.getElementById('downloadModal').classList.remove('hidden');});
-      document.getElementById('closeDlModalBtn').addEventListener('click', ()=>document.getElementById('downloadModal').classList.add('hidden'));
-      document.getElementById('startDlBtn').addEventListener('click', async ()=>{if(!activeMediaUrl)return;const res=await fetch(activeMediaUrl);const blob=await res.blob();const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=cleanFileName(activeTitle,'.mp4');document.body.appendChild(a);a.click();a.remove();});
+      document.getElementById('openNextTopperBtn').addEventListener('click', openNtHub);
+      document.getElementById('openPwHubBtn').addEventListener('click', openPwHub);
+      document.getElementById('drawerBatchesBtn').addEventListener('click', openNtHub);
+      document.getElementById('drawerPwBtn').addEventListener('click', openPwHub);
+      document.getElementById('tabAll').addEventListener('click', () => { activeTab = 'all'; document.getElementById('tabAll').classList.add('active'); document.getElementById('tabMy').classList.remove('active'); document.getElementById('allSection').classList.remove('hidden'); document.getElementById('mySection').classList.add('hidden'); if (currentPlatform === 'pw') renderPwGrid(true); else renderNtGrid(true); });
+      document.getElementById('tabMy').addEventListener('click', () => { activeTab = 'my'; document.getElementById('tabMy').classList.add('active'); document.getElementById('tabAll').classList.remove('active'); document.getElementById('mySection').classList.remove('hidden'); document.getElementById('allSection').classList.add('hidden'); if (currentPlatform === 'pw') renderPwGrid(true); else renderNtGrid(true); });
+      document.getElementById('headerMyBatchesBtn').addEventListener('click', () => { activeTab = 'my'; if (currentPlatform === 'pw') openPwHub(); else openNtHub(); document.getElementById('tabMy').click(); });
+      document.getElementById('sessionFilterBar').addEventListener('click', (e) => { const p = e.target.closest('[data-filter]'); if (!p) return; sessionFilter = p.dataset.filter; document.querySelectorAll('.filter-pill').forEach(x => x.classList.toggle('active', x === p)); if (currentPlatform === 'pw') renderPwGrid(true); else renderNtGrid(true); });
+      document.getElementById('searchInput').addEventListener('input', () => { if (currentPlatform === 'pw') renderPwGrid(true); else renderNtGrid(true); });
+      document.getElementById('searchBtn').addEventListener('click', () => { if (currentPlatform === 'pw') renderPwGrid(true); else renderNtGrid(true); });
+      document.getElementById('loadMoreBtn').addEventListener('click', () => { if (currentPlatform === 'pw') { pwVisibleLimit += PAGE_SIZE; renderPwGrid(false); } else { ntVisibleLimit += PAGE_SIZE; renderNtGrid(false); } });
+      document.getElementById('backToBatchesBtn').addEventListener('click', () => { document.getElementById('batchContentSection').classList.add('hidden'); document.getElementById('batchListSection').classList.remove('hidden'); });
+      document.getElementById('backBtn').addEventListener('click', () => { cleanupPlayer(); document.getElementById('playerOverlay').classList.add('hidden'); });
+      document.getElementById('retryBtn').addEventListener('click', () => { if (lastFrameRequest) openLockedIframe(lastFrameRequest.title, lastFrameRequest.url); else if (lastPlayerArgs) launchCustomPlayer(lastPlayerArgs); });
+      document.getElementById('playPauseBtn').addEventListener('click', () => { if (videoEl) videoEl.paused ? videoEl.play().catch(()=>{}) : videoEl.pause(); });
+      document.getElementById('speedBtn').addEventListener('click', () => { speedIdx = (speedIdx + 1) % SPEEDS.length; document.getElementById('speedBtn').textContent = `${SPEEDS[speedIdx]}x`; if (videoEl) videoEl.playbackRate = SPEEDS[speedIdx]; });
+      document.getElementById('seekBar').addEventListener('change', (e) => { if (videoEl?.duration) videoEl.currentTime = (parseFloat(e.target.value) / 100) * videoEl.duration; });
+      document.getElementById('fsBtn').addEventListener('click', () => { const r = document.querySelector('#playerOverlay .player-root'); if (!document.fullscreenElement) r.requestFullscreen?.().catch(()=>{}); else document.exitFullscreen?.().catch(()=>{}); });
+      document.getElementById('pdfModalCloseBtn').addEventListener('click', () => { document.getElementById('pdfViewerFrame').src = 'about:blank'; document.getElementById('pdfModalBackdrop').classList.add('hidden'); });
 
       (function initLeaves() {
         const canvas = document.getElementById('leavesCanvas'); if (!canvas) return;
