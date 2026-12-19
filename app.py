@@ -324,6 +324,10 @@ def handle_pw_contents(body):
             "thumbnail": vdetails.get("image") or row.get("teacherImage") or "",
             "duration": vdetails.get("duration") or "",
             "video_url": safe_url,
+            "video_id": vdetails.get("videoId") or row.get("_id") or "",
+            "subject_id": row.get("subjectId") or "",
+            "topic_id": row.get("topicId") or "",
+            "type_id": row.get("typeId") or "",
             "drm_protected": bool(vdetails.get("drmProtected", False)),
             "pdfs": pdfs,
         })
@@ -335,9 +339,24 @@ def handle_pw_resolve_stream(body):
     target_url = str(body.get("url") or "").strip()
     if not target_url or "/watch/" in target_url:
         return {"ok": False, "error": "Invalid stream url", "fallback_players": {}, "fallback_url": ""}
-    r = requests.get(f"{STUDYACE_BASE}/resolve-stream", params={"url": target_url}, headers=PW_HEADERS, timeout=16)
-    r.raise_for_status()
-    payload = r.json() or {}
+    try:
+        r = requests.get(
+            f"{STUDYACE_BASE}/resolve-stream",
+            params={"url": target_url},
+            headers=PW_HEADERS,
+            timeout=16,
+        )
+        if r.status_code == 400:
+            return {
+                "ok": False,
+                "error": "Upstream 400 (MPD/URL)",
+                "fallback_players": {},
+                "fallback_url": "",
+            }
+        r.raise_for_status()
+        payload = r.json() or {}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc), "fallback_players": {}, "fallback_url": ""}
 
     manifest_url = payload.get("manifestUrl") or ""
     fallback_url = payload.get("fallbackManifestUrl") or ""
