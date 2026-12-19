@@ -17,10 +17,6 @@ ALLOWED_ORIGINS = {
     "https://sk-official.github.io",
     "https://listen-with-sk-official.github.io",
 }
-ALLOWED_REFERER_PREFIXES = (
-    "https://sk-official.github.io/",
-    "https://listen-with-sk-official.github.io/",
-)
 APP_SECRET = os.environ.get("LERNIX_SECRET_KEY", "LX_SK_99482_SUHAIL_KHAN_2026_SECURE_KEY")
 
 CORS(
@@ -143,22 +139,16 @@ def extract_content_tab_id(details_json):
 def extract_timetable_images(payload_obj):
     raw_str = json.dumps(payload_obj)
     urls = set(re.findall(r'https?://[^"\\\s]+\.(?:png|jpg|jpeg|webp)', raw_str, flags=re.IGNORECASE))
-    matched = []
-    for u in urls:
-        if re.search(r'time|table|planner|schedule|routine', u, flags=re.IGNORECASE):
-            matched.append(u)
-    return matched
+    return [u for u in urls if re.search(r'time|table|planner|schedule|routine', u, flags=re.IGNORECASE)]
 
 
 def handle_batches():
     now = time.time()
     if batches_cache["data"] is not None and (now - batches_cache["updated_at"]) < TTL_SECONDS:
         return {"ok": True, "batches": batches_cache["data"]}
-
     r = requests.get(BATCHES_URL, headers=HEADERS, timeout=14)
     r.raise_for_status()
     raw = r.json()
-
     merged = []
     seen_ids = set()
     sources = [raw] if isinstance(raw, list) else ([v for v in raw.values() if isinstance(v, list)] if isinstance(raw, dict) else [])
@@ -172,7 +162,6 @@ def handle_batches():
             if bid is not None:
                 seen_ids.add(bid)
             merged.append(item)
-
     batches_cache["data"] = merged
     batches_cache["updated_at"] = now
     return {"ok": True, "batches": merged}
@@ -182,8 +171,7 @@ def handle_course_details(body):
     course_id = str(body.get("course_id") or "").strip()
     parent_id = str(body.get("parent_id") or "0").strip()
     data = fetch_course_details_cached(course_id, parent_id)
-    tt_imgs = extract_timetable_images(data)
-    return {"ok": True, "details": data, "content_tab_id": extract_content_tab_id(data), "timetable_images": tt_imgs}
+    return {"ok": True, "details": data, "content_tab_id": extract_content_tab_id(data), "timetable_images": extract_timetable_images(data)}
 
 
 def handle_all_content(body):
@@ -195,7 +183,6 @@ def handle_all_content(body):
     candidate_tabs = []
     if requested_tab_id and requested_tab_id != "auto":
         candidate_tabs.append(requested_tab_id)
-
     try:
         details_data = fetch_course_details_cached(course_id, "0")
         detected = extract_content_tab_id(details_data)
@@ -203,7 +190,6 @@ def handle_all_content(body):
             candidate_tabs.append(detected)
     except Exception:
         pass
-
     for fallback_tid in ["269", "118", "275", ""]:
         if fallback_tid not in candidate_tabs:
             candidate_tabs.append(fallback_tid)
@@ -230,7 +216,6 @@ def handle_all_content(body):
                 return {"ok": True, "tab_id_used": tid, "content": cached["data"], "timetable_images": extract_timetable_images(cached["data"])}
             last_data = cached["data"]
             continue
-
         try:
             data = post_upstream(ALL_CONTENT_URL, payload)
             last_data = data
@@ -279,12 +264,7 @@ def handle_content_details(body):
 
 def handle_live(body):
     course_id = str(body.get("course_id") or "").strip()
-    r = requests.get(
-        LIVE_UPSTREAM_URL,
-        params={"course_id": course_id},
-        headers={"Accept": "application/json, text/plain, */*", "User-Agent": HEADERS["User-Agent"]},
-        timeout=14,
-    )
+    r = requests.get(LIVE_UPSTREAM_URL, params={"course_id": course_id}, headers={"Accept": "application/json, text/plain, */*", "User-Agent": HEADERS["User-Agent"]}, timeout=14)
     r.raise_for_status()
     data = r.json()
     items = data.get("data") if isinstance(data, dict) else []
@@ -308,11 +288,10 @@ def pw_get_cached(path, params=None, ttl=TTL_SECONDS):
 def handle_pw_batches(body):
     page = str(body.get("page") or "1").strip()
     search = str(body.get("search") or "").strip()
-    params = {"page": page}
     if search:
-        params["search"] = search
-        params["query"] = search
-    raw = pw_get_cached("/api/AllBatches", params)
+        raw = pw_get_cached("/api/searchBatch", {"name": search, "page": page})
+    else:
+        raw = pw_get_cached("/api/AllBatches", {"page": page})
     return {
         "ok": True,
         "data": raw.get("data") or [],
@@ -333,11 +312,7 @@ def handle_pw_subject(body):
     subject_id = str(body.get("subject_id") or "").strip()
     page = str(body.get("page") or "1").strip()
     raw = pw_get_cached("/api/SubjectInfo", {"BatchId": batch_id, "SubjectId": subject_id, "page": page})
-    return {
-        "ok": True,
-        "subjectName": raw.get("subjectName") or "",
-        "data": raw.get("data") or [],
-    }
+    return {"ok": True, "subjectName": raw.get("subjectName") or "", "data": raw.get("data") or []}
 
 
 def handle_pw_topic(body):
@@ -348,19 +323,30 @@ def handle_pw_topic(body):
     page = str(body.get("page") or "1").strip()
     raw = pw_get_cached(
         "/api/TopicInfo",
-        {
-            "BatchId": batch_id,
-            "SubjectId": subject_id,
-            "TopicId": topic_id,
-            "ContentType": content_type,
-            "page": page,
-        },
+        {"BatchId": batch_id, "SubjectId": subject_id, "TopicId": topic_id, "ContentType": content_type, "page": page},
     )
+    return {"ok": True, "topicTitle": raw.get("topicTitle") or "", "data": raw.get("data") or []}
+
+
+def handle_pw_live(body):
+    batch_id = str(body.get("batch_id") or "").strip()
+    raw = pw_get_cached("/api/live-classes", {"batchId": batch_id}, ttl=90)
     return {
         "ok": True,
-        "topicTitle": raw.get("topicTitle") or "",
-        "data": raw.get("data") or [],
+        "date": raw.get("date") or "",
+        "todayClasses": raw.get("todayClasses") or [],
+        "weeklyClasses": raw.get("weeklyClasses") or [],
     }
+
+
+def handle_pw_announcements(body):
+    batch_id = str(body.get("batch_id") or "").strip()
+    page = str(body.get("page") or "1").strip()
+    raw = pw_get_cached("/api/BatchInfo", {"BatchId": batch_id, "Type": "announcement", "page": page}, ttl=120)
+    data = raw.get("data")
+    if not isinstance(data, list):
+        data = [data] if isinstance(data, dict) else []
+    return {"ok": True, "data": data}
 
 
 def handle_pw_schedule(body):
@@ -370,12 +356,7 @@ def handle_pw_schedule(body):
     parent_id = str(body.get("parent_id") or subject_id).strip()
     folder_id = str(body.get("folder_id") or "").strip()
 
-    params = {
-        "BatchId": batch_id,
-        "SubjectId": subject_id,
-        "ContentId": content_id,
-        "parentId": parent_id,
-    }
+    params = {"BatchId": batch_id, "SubjectId": subject_id, "ContentId": content_id, "parentId": parent_id}
     if folder_id:
         params["folderId"] = folder_id
 
@@ -404,14 +385,7 @@ def handle_pw_schedule(body):
         f"&folderId={quote(folder_id)}"
         f"&Type=hls"
     )
-
-    return {
-        "ok": True,
-        "urlType": d.get("urlType") or "hls",
-        "raw_url": raw_m3u8,
-        "watch_url": watch_url,
-        "attachments": attachments,
-    }
+    return {"ok": True, "urlType": d.get("urlType") or "hls", "raw_url": raw_m3u8, "watch_url": watch_url, "attachments": attachments}
 
 
 def build_pw_proxy_url(target_url):
@@ -447,32 +421,24 @@ def secure_gateway():
         action = inner.get("a")
         params = inner.get("d") or {}
 
-        if action == "batches":
-            res_obj = handle_batches()
-        elif action == "details":
-            res_obj = handle_course_details(params)
-        elif action == "content":
-            res_obj = handle_all_content(params)
-        elif action == "stream":
-            res_obj = handle_get_url(params)
-        elif action == "item":
-            res_obj = handle_content_details(params)
-        elif action == "live":
-            res_obj = handle_live(params)
-        elif action == "pw_batches":
-            res_obj = handle_pw_batches(params)
-        elif action == "pw_batch":
-            res_obj = handle_pw_batch(params)
-        elif action == "pw_subject":
-            res_obj = handle_pw_subject(params)
-        elif action == "pw_topic":
-            res_obj = handle_pw_topic(params)
-        elif action == "pw_schedule":
-            res_obj = handle_pw_schedule(params)
-        else:
+        dispatch = {
+            "batches": lambda: handle_batches(),
+            "details": lambda: handle_course_details(params),
+            "content": lambda: handle_all_content(params),
+            "stream": lambda: handle_get_url(params),
+            "item": lambda: handle_content_details(params),
+            "live": lambda: handle_live(params),
+            "pw_batches": lambda: handle_pw_batches(params),
+            "pw_batch": lambda: handle_pw_batch(params),
+            "pw_subject": lambda: handle_pw_subject(params),
+            "pw_topic": lambda: handle_pw_topic(params),
+            "pw_live": lambda: handle_pw_live(params),
+            "pw_announcements": lambda: handle_pw_announcements(params),
+            "pw_schedule": lambda: handle_pw_schedule(params),
+        }
+        if action not in dispatch:
             return jsonify({"error": "Unknown action"}), 400
-
-        return jsonify({"r": encrypt_envelope(res_obj, token_str, ts_str, nonce)})
+        return jsonify({"r": encrypt_envelope(dispatch[action](), token_str, ts_str, nonce)})
     except Exception as exc:
         app.logger.exception("GATEWAY_ERR: %s", exc)
         return jsonify({"error": str(exc)}), 500
@@ -501,15 +467,16 @@ def proxy_pw_hls():
                     continue
                 if stripped.startswith("#"):
                     if 'URI="' in stripped:
-                        def _rw(m):
-                            return f'URI="{build_pw_proxy_url(urljoin(target_url, m.group(1)))}"'
-                        stripped = re.sub(r'URI="([^"]+)"', _rw, stripped)
+                        stripped = re.sub(
+                            r'URI="([^"]+)"',
+                            lambda m: f'URI="{build_pw_proxy_url(urljoin(target_url, m.group(1)))}"',
+                            stripped,
+                        )
                     lines.append(stripped)
                 else:
                     lines.append(build_pw_proxy_url(urljoin(target_url, stripped)))
-            rewritten = "\n".join(lines) + "\n"
             return Response(
-                rewritten,
+                "\n".join(lines) + "\n",
                 status=200,
                 headers={
                     "Content-Type": "application/vnd.apple.mpegurl",
