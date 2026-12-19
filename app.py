@@ -6,6 +6,7 @@ import os
 import re
 import secrets
 import time
+from urllib.parse import quote, urljoin, urlparse
 from flask import Flask, Response, jsonify, request, stream_with_context
 from flask_cors import CORS
 import requests
@@ -29,12 +30,17 @@ CORS(
     methods=["GET", "POST", "OPTIONS"],
 )
 
+# ================= NEXT TOPPER UPSTREAMS (UNCHANGED) =================
 BATCHES_URL = "https://learntopper.pages.dev/api/nt/batches.json"
 COURSE_DETAILS_URL = "https://nt.learn-topper.workers.dev/course/course-details"
 ALL_CONTENT_URL = "https://nt.learn-topper.workers.dev/course/all-content"
 GET_URL_ENDPOINT = "https://nt.learn-topper.workers.dev/get-url"
 CONTENT_DETAILS_ENDPOINT = "https://nt.learn-topper.workers.dev/content-details"
 LIVE_UPSTREAM_URL = "https://nt.studybeepro.site/live.php"
+
+# ================= PW (STUDYHULKXPW) UPSTREAMS =================
+PW_BASE = "https://studyhulkxpw.ai.studio"
+PW_ALLOWED_HOSTS = {"studyhulkxpw.ai.studio"}
 
 HEADERS = {
     "Accept": "application/json, text/plain, */*",
@@ -43,10 +49,20 @@ HEADERS = {
     "User-Agent": "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36",
 }
 
+PW_HEADERS = {
+    "Accept": "application/json, text/plain, */*",
+    "Origin": PW_BASE,
+    "Referer": f"{PW_BASE}/",
+    "User-Agent": HEADERS["User-Agent"],
+}
+
 TTL_SECONDS = 300
 batches_cache = {"data": None, "updated_at": 0}
 details_cache = {}
 content_cache = {}
+pw_cache = {}
+pw_session = requests.Session()
+pw_session.headers.update(PW_HEADERS)
 
 
 def issue_session_token(origin):
@@ -95,6 +111,7 @@ def sanitize_filename(name, ext=".pdf"):
     return clean
 
 
+# ================= NEXT TOPPER HANDLERS =================
 def fetch_course_details_cached(course_id, parent_id="0"):
     key = f"{course_id}_{parent_id}"
     now = time.time()
@@ -274,6 +291,133 @@ def handle_live(body):
     return {"ok": True, "data": items or []}
 
 
+# ================= PW (STUDYHULKXPW) HANDLERS =================
+def pw_get_cached(path, params=None, ttl=TTL_SECONDS):
+    cache_key = f"pw:{path}:{json.dumps(params or {}, sort_keys=True)}"
+    now = time.time()
+    cached = pw_cache.get(cache_key)
+    if cached and (now - cached["updated_at"]) < ttl:
+        return cached["data"]
+    r = pw_session.get(f"{PW_BASE}{path}", params=params, timeout=16)
+    r.raise_for_status()
+    data = r.json()
+    pw_cache[cache_key] = {"data": data, "updated_at": now}
+    return data
+
+
+def handle_pw_batches(body):
+    page = str(body.get("page") or "1").strip()
+    search = str(body.get("search") or "").strip()
+    params = {"page": page}
+    if search:
+        params["search"] = search
+        params["query"] = search
+    raw = pw_get_cached("/api/AllBatches", params)
+    return {
+        "ok": True,
+        "data": raw.get("data") or [],
+        "currentPage": int(raw.get("currentPage") or page),
+        "totalPages": int(raw.get("totalPages") or 1),
+        "totalItems": int(raw.get("totalItems") or len(raw.get("data") or [])),
+    }
+
+
+def handle_pw_batch(body):
+    batch_id = str(body.get("batch_id") or "").strip()
+    raw = pw_get_cached("/api/BatchInfo", {"BatchId": batch_id, "Type": "details"})
+    return {"ok": True, "data": raw.get("data") or {}}
+
+
+def handle_pw_subject(body):
+    batch_id = str(body.get("batch_id") or "").strip()
+    subject_id = str(body.get("subject_id") or "").strip()
+    page = str(body.get("page") or "1").strip()
+    raw = pw_get_cached("/api/SubjectInfo", {"BatchId": batch_id, "SubjectId": subject_id, "page": page})
+    return {
+        "ok": True,
+        "subjectName": raw.get("subjectName") or "",
+        "data": raw.get("data") or [],
+    }
+
+
+def handle_pw_topic(body):
+    batch_id = str(body.get("batch_id") or "").strip()
+    subject_id = str(body.get("subject_id") or "").strip()
+    topic_id = str(body.get("topic_id") or "").strip()
+    content_type = str(body.get("content_type") or "videos").strip()
+    page = str(body.get("page") or "1").strip()
+    raw = pw_get_cached(
+        "/api/TopicInfo",
+        {
+            "BatchId": batch_id,
+            "SubjectId": subject_id,
+            "TopicId": topic_id,
+            "ContentType": content_type,
+            "page": page,
+        },
+    )
+    return {
+        "ok": True,
+        "topicTitle": raw.get("topicTitle") or "",
+        "data": raw.get("data") or [],
+    }
+
+
+def handle_pw_schedule(body):
+    batch_id = str(body.get("batch_id") or "").strip()
+    subject_id = str(body.get("subject_id") or "").strip()
+    content_id = str(body.get("content_id") or "").strip()
+    parent_id = str(body.get("parent_id") or subject_id).strip()
+    folder_id = str(body.get("folder_id") or "").strip()
+
+    params = {
+        "BatchId": batch_id,
+        "SubjectId": subject_id,
+        "ContentId": content_id,
+        "parentId": parent_id,
+    }
+    if folder_id:
+        params["folderId"] = folder_id
+
+    r = pw_session.get(f"{PW_BASE}/api/Schedule", params=params, timeout=16)
+    r.raise_for_status()
+    raw = r.json()
+    d = raw.get("data") or {}
+    raw_m3u8 = str(d.get("url") or "").strip()
+
+    attachments = []
+    for hw in d.get("homeworkIds") or []:
+        for att in (hw or {}).get("attachmentIds") or []:
+            b_url = str((att or {}).get("baseUrl") or "").strip()
+            key = str((att or {}).get("key") or "").strip()
+            name = str((att or {}).get("name") or (hw or {}).get("topic") or "DPP Notes").strip()
+            full_u = b_url if not key else f"{b_url.rstrip('/')}/{key.lstrip('/')}"
+            if full_u:
+                attachments.append({"name": name, "url": full_u})
+
+    watch_url = (
+        f"{PW_BASE}/watch?batchId={quote(batch_id)}"
+        f"&SubjectId={quote(subject_id)}"
+        f"&ChildId={quote(content_id)}"
+        f"&ContentId={quote(content_id)}"
+        f"&parentId={quote(parent_id)}"
+        f"&folderId={quote(folder_id)}"
+        f"&Type=hls"
+    )
+
+    return {
+        "ok": True,
+        "urlType": d.get("urlType") or "hls",
+        "raw_url": raw_m3u8,
+        "watch_url": watch_url,
+        "attachments": attachments,
+    }
+
+
+def build_pw_proxy_url(target_url):
+    return f"/api/pw-hls?url={quote(target_url, safe='')}"
+
+
 @app.route("/", defaults={"path": ""}, methods=["GET", "POST", "OPTIONS"])
 @app.route("/<path:path>", methods=["GET", "POST", "OPTIONS"])
 def catch_all_guard(path):
@@ -286,6 +430,8 @@ def catch_all_guard(path):
         return secure_gateway()
     if path == "api/download-pdf" and request.method == "GET":
         return download_pdf_with_title()
+    if path == "api/pw-hls" and request.method == "GET":
+        return proxy_pw_hls()
     return jsonify({"error": "Error"}), 404
 
 
@@ -313,6 +459,16 @@ def secure_gateway():
             res_obj = handle_content_details(params)
         elif action == "live":
             res_obj = handle_live(params)
+        elif action == "pw_batches":
+            res_obj = handle_pw_batches(params)
+        elif action == "pw_batch":
+            res_obj = handle_pw_batch(params)
+        elif action == "pw_subject":
+            res_obj = handle_pw_subject(params)
+        elif action == "pw_topic":
+            res_obj = handle_pw_topic(params)
+        elif action == "pw_schedule":
+            res_obj = handle_pw_schedule(params)
         else:
             return jsonify({"error": "Unknown action"}), 400
 
@@ -322,14 +478,69 @@ def secure_gateway():
         return jsonify({"error": str(exc)}), 500
 
 
+def proxy_pw_hls():
+    target_url = str(request.args.get("url") or "").strip()
+    parsed = urlparse(target_url)
+    if parsed.scheme not in ("http", "https") or (parsed.hostname or "").lower() not in PW_ALLOWED_HOSTS:
+        return jsonify({"error": "Error"}), 403
+
+    origin = (request.headers.get("Origin") or "").strip().rstrip("/")
+    cors_origin = origin if origin in ALLOWED_ORIGINS else "https://listen-with-sk-official.github.io"
+
+    try:
+        upstream = pw_session.get(target_url, stream=True, timeout=22)
+        upstream.raise_for_status()
+        content_type = upstream.headers.get("Content-Type", "application/octet-stream")
+
+        if ".m3u8" in target_url.lower() or "mpegurl" in content_type.lower():
+            lines = []
+            for raw_line in upstream.text.splitlines():
+                stripped = raw_line.strip()
+                if not stripped:
+                    lines.append(raw_line)
+                    continue
+                if stripped.startswith("#"):
+                    if 'URI="' in stripped:
+                        def _rw(m):
+                            return f'URI="{build_pw_proxy_url(urljoin(target_url, m.group(1)))}"'
+                        stripped = re.sub(r'URI="([^"]+)"', _rw, stripped)
+                    lines.append(stripped)
+                else:
+                    lines.append(build_pw_proxy_url(urljoin(target_url, stripped)))
+            rewritten = "\n".join(lines) + "\n"
+            return Response(
+                rewritten,
+                status=200,
+                headers={
+                    "Content-Type": "application/vnd.apple.mpegurl",
+                    "Access-Control-Allow-Origin": cors_origin,
+                    "Cache-Control": "no-store",
+                },
+            )
+
+        resp_headers = {
+            "Content-Type": content_type,
+            "Access-Control-Allow-Origin": cors_origin,
+            "Cache-Control": "no-cache",
+        }
+        if upstream.headers.get("Content-Length"):
+            resp_headers["Content-Length"] = upstream.headers["Content-Length"]
+        return Response(stream_with_context(upstream.iter_content(chunk_size=65536)), headers=resp_headers, status=200)
+    except Exception:
+        return jsonify({"error": "Error"}), 502
+
+
 def download_pdf_with_title():
     file_url = str(request.args.get("url") or "").strip()
     title = str(request.args.get("title") or "LERNIX_Notes").strip()
     if not file_url.startswith(("http://", "https://")):
         return jsonify({"error": "Error"}), 400
     filename = sanitize_filename(title, ".pdf")
+    is_pw = (urlparse(file_url).hostname or "").lower() in PW_ALLOWED_HOSTS
+    sess = pw_session if is_pw else requests
+    req_headers = PW_HEADERS if is_pw else HEADERS
     try:
-        upstream = requests.get(file_url, headers=HEADERS, stream=True, timeout=20)
+        upstream = sess.get(file_url, headers=req_headers, stream=True, timeout=20)
         upstream.raise_for_status()
         resp_headers = {
             "Content-Type": upstream.headers.get("Content-Type", "application/pdf"),
