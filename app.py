@@ -6,7 +6,6 @@ import os
 import re
 import secrets
 import time
-from urllib.parse import quote, urljoin, urlparse
 from flask import Flask, Response, jsonify, request, stream_with_context
 from flask_cors import CORS
 import requests
@@ -37,18 +36,6 @@ GET_URL_ENDPOINT = "https://nt.learn-topper.workers.dev/get-url"
 CONTENT_DETAILS_ENDPOINT = "https://nt.learn-topper.workers.dev/content-details"
 LIVE_UPSTREAM_URL = "https://nt.studybeepro.site/live.php"
 
-PW_BATCHES_JSON_URL = "https://semfy-gros.github.io/batches/batcha.json?v=1797686549682"
-SAMFYGROS_ORIGIN = "https://s4-cdn.samfygros.com"
-SAMFYGROS_API_BASE = f"{SAMFYGROS_ORIGIN}/armani6"
-DEFAULT_PW_BATCH_ID = "65d862392b1da90018ad8f3b"
-
-ALLOWED_PROXY_HOSTS = {
-    "d1d34p8vz63oiq.cloudfront.net",
-    "d2bps9p1kiy4ka.cloudfront.net",
-    "static.pw.live",
-    "semfy-gros.github.io",
-}
-
 HEADERS = {
     "Accept": "application/json, text/plain, */*",
     "Origin": "https://nt.lrnt.ccwu.cc",
@@ -56,28 +43,10 @@ HEADERS = {
     "User-Agent": "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36",
 }
 
-PW_HEADERS = {
-    "Accept": "application/json, text/plain, */*",
-    "Origin": SAMFYGROS_ORIGIN,
-    "Referer": f"{SAMFYGROS_ORIGIN}/",
-    "User-Agent": HEADERS["User-Agent"],
-}
-
 TTL_SECONDS = 300
 batches_cache = {"data": None, "updated_at": 0}
 details_cache = {}
 content_cache = {}
-pw_cache = {}
-
-
-def is_origin_allowed(req):
-    origin = (req.headers.get("Origin") or "").strip().rstrip("/")
-    referer = (req.headers.get("Referer") or "").strip()
-    if origin not in ALLOWED_ORIGINS:
-        return False
-    if referer and not any(referer.startswith(p) for p in ALLOWED_REFERER_PREFIXES):
-        return False
-    return True
 
 
 def issue_session_token(origin):
@@ -87,21 +56,6 @@ def issue_session_token(origin):
     payload = f"{tok}:{origin}:{exp}"
     sig = hmac.new(APP_SECRET.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
     return f"{tok}.{exp}.{sig}"
-
-
-def verify_session_token(full_token, origin):
-    if not full_token or full_token.count(".") != 2:
-        return False
-    tok, exp_str, sig = full_token.split(".")
-    try:
-        exp = int(exp_str)
-    except ValueError:
-        return False
-    if exp < int(time.time()):
-        return False
-    payload = f"{tok}:{origin}:{exp}"
-    expected = hmac.new(APP_SECRET.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, sig)
 
 
 def derive_stream_key(token_str, ts_str, nonce_str):
@@ -177,61 +131,6 @@ def extract_timetable_images(payload_obj):
         if re.search(r'time|table|planner|schedule|routine', u, flags=re.IGNORECASE):
             matched.append(u)
     return matched
-
-
-def samfygros_get_cached(path, params=None):
-    cache_key = f"sg:{path}:{json.dumps(params or {}, sort_keys=True)}"
-    now = time.time()
-    cached = pw_cache.get(cache_key)
-    if cached and (now - cached["updated_at"]) < TTL_SECONDS:
-        return cached["data"]
-    r = requests.get(f"{SAMFYGROS_API_BASE}{path}", params=params, headers=PW_HEADERS, timeout=16)
-    r.raise_for_status()
-    data = r.json()
-    pw_cache[cache_key] = {"data": data, "updated_at": now}
-    return data
-
-
-def handle_pw_batches():
-    cache_key = "pw_batcha_payload"
-    now = time.time()
-    cached = pw_cache.get(cache_key)
-    if cached and (now - cached["updated_at"]) < TTL_SECONDS:
-        rows = cached["data"]
-    else:
-        r = requests.get(PW_BATCHES_JSON_URL, headers={"User-Agent": HEADERS["User-Agent"]}, timeout=16)
-        r.raise_for_status()
-        payload = r.json() or {}
-        if isinstance(payload, dict):
-            rows = payload.get("batches") or []
-        elif isinstance(payload, list):
-            rows = payload
-        else:
-            rows = []
-        pw_cache[cache_key] = {"data": rows, "updated_at": now}
-    return {"ok": True, "data": rows, "hasMore": False}
-
-
-def handle_pw_batch(body):
-    batch_id = str(body.get("batch_id") or DEFAULT_PW_BATCH_ID).strip()
-    data = samfygros_get_cached(f"/v2/batches/{batch_id}/details")
-    detail = data.get("data") if isinstance(data, dict) else data
-    return {"ok": True, "data": detail or {}}
-
-
-def handle_pw_schedule(body):
-    batch_id = str(body.get("batch_id") or DEFAULT_PW_BATCH_ID).strip()
-    page = str(body.get("page") or "1").strip()
-    data = samfygros_get_cached(f"/v1/batches/{batch_id}/announcement", {"page": page})
-    items = data.get("data") if isinstance(data, dict) else []
-    return {"ok": True, "data": items or []}
-
-
-def handle_pw_tests(body):
-    batch_id = str(body.get("batch_id") or DEFAULT_PW_BATCH_ID).strip()
-    data = samfygros_get_cached("/v2/test-service/tests/filters", {"batchId": batch_id})
-    tests_data = data.get("data") if isinstance(data, dict) else {}
-    return {"ok": True, "data": tests_data or {}}
 
 
 def handle_batches():
@@ -363,26 +262,16 @@ def handle_content_details(body):
 
 def handle_live(body):
     course_id = str(body.get("course_id") or "").strip()
-    r = requests.get(LIVE_UPSTREAM_URL, params={"course_id": course_id}, headers={"Accept": "application/json, text/plain, */*", "User-Agent": HEADERS["User-Agent"]}, timeout=14)
+    r = requests.get(
+        LIVE_UPSTREAM_URL,
+        params={"course_id": course_id},
+        headers={"Accept": "application/json, text/plain, */*", "User-Agent": HEADERS["User-Agent"]},
+        timeout=14,
+    )
     r.raise_for_status()
     data = r.json()
     items = data.get("data") if isinstance(data, dict) else []
     return {"ok": True, "data": items or []}
-
-
-def is_proxy_host_allowed(target_url):
-    try:
-        host = (urlparse(target_url).hostname or "").lower()
-        return host in ALLOWED_PROXY_HOSTS
-    except Exception:
-        return False
-
-
-def build_proxy_url(target_url, referer=""):
-    q = f"url={quote(target_url, safe='')}"
-    if referer:
-        q += f"&referer={quote(referer, safe='')}"
-    return f"/api/hls-segment?{q}"
 
 
 @app.route("/", defaults={"path": ""}, methods=["GET", "POST", "OPTIONS"])
@@ -397,8 +286,6 @@ def catch_all_guard(path):
         return secure_gateway()
     if path == "api/download-pdf" and request.method == "GET":
         return download_pdf_with_title()
-    if path == "api/hls-segment" and request.method == "GET":
-        return proxy_hls_segment()
     return jsonify({"error": "Error"}), 404
 
 
@@ -426,14 +313,6 @@ def secure_gateway():
             res_obj = handle_content_details(params)
         elif action == "live":
             res_obj = handle_live(params)
-        elif action == "pw_batches":
-            res_obj = handle_pw_batches()
-        elif action == "pw_batch":
-            res_obj = handle_pw_batch(params)
-        elif action == "pw_schedule":
-            res_obj = handle_pw_schedule(params)
-        elif action == "pw_tests":
-            res_obj = handle_pw_tests(params)
         else:
             return jsonify({"error": "Unknown action"}), 400
 
@@ -441,66 +320,6 @@ def secure_gateway():
     except Exception as exc:
         app.logger.exception("GATEWAY_ERR: %s", exc)
         return jsonify({"error": str(exc)}), 500
-
-
-def proxy_hls_segment():
-    target_url = str(request.args.get("url") or "").strip()
-    referer = str(request.args.get("referer") or f"{SAMFYGROS_ORIGIN}/").strip()
-    if not target_url.startswith(("http://", "https://")) or not is_proxy_host_allowed(target_url):
-        return jsonify({"error": "Error"}), 403
-
-    origin = (request.headers.get("Origin") or "").strip().rstrip("/")
-    cors_origin = origin if origin in ALLOWED_ORIGINS else "https://listen-with-sk-official.github.io"
-    upstream_headers = {
-        "User-Agent": HEADERS["User-Agent"],
-        "Referer": referer,
-    }
-
-    try:
-        upstream = requests.get(target_url, headers=upstream_headers, stream=True, timeout=20)
-        upstream.raise_for_status()
-        content_type = upstream.headers.get("Content-Type", "application/octet-stream")
-
-        if ".m3u8" in target_url.lower() or "mpegurl" in content_type.lower():
-            lines = []
-            for raw_line in upstream.text.splitlines():
-                stripped = raw_line.strip()
-                if not stripped:
-                    lines.append(raw_line)
-                    continue
-                if stripped.startswith("#"):
-                    if 'URI="' in stripped:
-                        def _rewrite_uri(match):
-                            abs_uri = urljoin(target_url, match.group(1))
-                            return f'URI="{build_proxy_url(abs_uri, referer)}"'
-                        stripped = re.sub(r'URI="([^"]+)"', _rewrite_uri, stripped)
-                    lines.append(stripped)
-                else:
-                    abs_seg = urljoin(target_url, stripped)
-                    lines.append(build_proxy_url(abs_seg, referer))
-            rewritten = "\n".join(lines) + "\n"
-            return Response(
-                rewritten,
-                status=200,
-                headers={
-                    "Content-Type": "application/vnd.apple.mpegurl",
-                    "Access-Control-Allow-Origin": cors_origin,
-                    "X-Content-Type-Options": "nosniff",
-                    "Cache-Control": "no-store",
-                },
-            )
-
-        resp_headers = {
-            "Content-Type": content_type,
-            "Access-Control-Allow-Origin": cors_origin,
-            "X-Content-Type-Options": "nosniff",
-            "Cache-Control": "no-cache",
-        }
-        if upstream.headers.get("Content-Length"):
-            resp_headers["Content-Length"] = upstream.headers["Content-Length"]
-        return Response(stream_with_context(upstream.iter_content(chunk_size=65536)), headers=resp_headers, status=200)
-    except Exception:
-        return jsonify({"error": "Error"}), 502
 
 
 def download_pdf_with_title():
