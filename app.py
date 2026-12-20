@@ -13,7 +13,12 @@ from flask import Flask, request, jsonify, Response, send_from_directory
 from flask_cors import CORS
 
 app = Flask(__name__, static_folder=".", static_url_path="")
-CORS(app)
+CORS(
+    app,
+    resources={r"/*": {"origins": "*"}},
+    allow_headers=["Content-Type", "Authorization", "X-LX-Token", "X-LX-Ts", "X-LX-Nonce", "X-LX-Sig"],
+    expose_headers=["Content-Disposition", "Content-Type"],
+)
 
 # ==============================================================================
 # SECURITY & UPSTREAM CONFIGURATION
@@ -82,7 +87,7 @@ nt_session.headers.update({
         "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 "
         "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
     ),
-    "Accept": "application/json, text/plain, */*",
+    "Accept": "*/*",
     "Referer": f"{NT_WORKER_BASE}/",
 })
 
@@ -127,19 +132,22 @@ def xor_bytes(raw_bytes, key_bytes):
 def encode_proxy_token(raw_url):
     key_bytes = hashlib.sha256(SECRET_KEY.encode("utf-8")).digest()
     xored = xor_bytes(raw_url.encode("utf-8"), key_bytes)
-    return base64.urlsafe_b64encode(xored).decode("ascii")
+    return base64.urlsafe_b64encode(xored).decode("ascii").rstrip("=")
 
 
 def decode_proxy_token(token):
     try:
+        tok = unquote(str(token or "")).strip()
+        if not tok:
+            return None
         key_bytes = hashlib.sha256(SECRET_KEY.encode("utf-8")).digest()
-        padded = token + "=" * (-len(token) % 4)
+        padded = tok + "=" * (-len(tok) % 4)
         enc = base64.urlsafe_b64decode(padded.encode("ascii"))
         decoded = xor_bytes(enc, key_bytes).decode("utf-8")
         if decoded.startswith(("http://", "https://", "/")):
             return decoded
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"[TOKEN_DECODE_ERR] {exc}")
     return None
 
 
@@ -216,7 +224,7 @@ def normalize_upstream_url(raw):
 
 def is_allowed_media_url(url):
     try:
-        parsed = urlparse(url)
+        parsed = urlparse(str(url or ""))
         host = (parsed.hostname or "").lower()
         return parsed.scheme in ("http", "https") and (
             host in ALLOWED_MEDIA_HOSTS or host.endswith(".cloudfront.net")
@@ -225,9 +233,31 @@ def is_allowed_media_url(url):
         return False
 
 
+def is_nt_media_url(url):
+    try:
+        host = (urlparse(str(url or "")).hostname or "").lower()
+        return host in ALLOWED_MEDIA_HOSTS or host.endswith(".cloudfront.net")
+    except Exception:
+        return False
+
+
 def clean_course_id(val):
     s = str(val or "").strip()
     return re.sub(r"^nt[-_:]?", "", s, flags=re.I)
+
+
+def unwrap_hls_target(raw_url):
+    if not raw_url:
+        return ""
+    if raw_url.startswith("/"):
+        raw_url = f"{NT_THUMB_LIVE_BASE}{raw_url}"
+    parsed = urlparse(raw_url)
+    if parsed.path.endswith("/api/nt/hls"):
+        qs = parse_qs(parsed.query)
+        inner = (qs.get("url") or [""])[0]
+        if inner:
+            return unquote(inner)
+    return raw_url
 
 
 def nt_post_worker(path, payload):
@@ -299,18 +329,26 @@ def fetch_studyhulk_subject_thumbs(course_id):
 def _extract_pdf_url_from_item(item, nested):
     for cand in [
         item.get("pdf_url"),
+        item.get("pdfUrl"),
         item.get("file_url"),
+        item.get("fileUrl"),
         item.get("url"),
         nested.get("pdf_url"),
         nested.get("file_url"),
         nested.get("url"),
     ]:
         s = str(cand or "").strip()
-        if s.lower().endswith(".pdf") or ".pdf?" in s.lower():
-            if s.startswith("/"):
-                s = f"{NT_WORKER_BASE}{s}"
-            if is_allowed_media_url(s):
-                return s
+        if not s:
+            continue
+        if "url=" in s:
+            qs = parse_qs(urlparse(s).query)
+            inner = unquote((qs.get("url") or [""])[0])
+            if is_allowed_media_url(inner):
+                return inner
+        if s.startswith("/"):
+            s = f"{NT_WORKER_BASE}{s}"
+        if is_allowed_media_url(s) and (".pdf" in s.lower() or "pdf" in s.lower()):
+            return s
     return ""
 
 
@@ -334,12 +372,10 @@ def normalize_nt_content_item(item, course_id, parent_folder_id="0", subj_thumbs
     is_folder = (itype == "folder" or file_type == 1)
     if is_folder:
         if str(parent_folder_id) == "0":
-            # Subject level: Learn Topper thumb -> fallback to Study Hulk subject thumbnail
             if not thumb and subj_thumbs:
                 thumb = subj_thumbs.get(title.strip().lower(), "")
             display_thumb = thumb or YELLOW_FOLDER_ICON
         else:
-            # Sub-folders (Worksheet, Schedule, Lecture, Notes, Test, DPP): yellow folder
             display_thumb = YELLOW_FOLDER_ICON
         folder_icon = YELLOW_FOLDER_ICON
     else:
@@ -376,7 +412,6 @@ def fetch_learntopper_batches():
     batches = []
     seen = set()
 
-    # Primary: learntopper.pages.dev/api/nt/batches.json
     if NT_BATCHES_FALLBACK_URL:
         try:
             resp = nt_session.get(NT_BATCHES_FALLBACK_URL, timeout=16)
@@ -416,7 +451,6 @@ def fetch_nt_overview(course_id):
 
 
 def fetch_nt_live(course_id):
-    # Study Hulk ONLY for live classes
     cid = clean_course_id(course_id)
     try:
         resp = nt_session.get(f"{NT_THUMB_LIVE_BASE}/api/nt/live", params={"course_id": cid}, timeout=15)
@@ -464,6 +498,19 @@ def fetch_nt_content(course_id, folder_id="0", limit=100, tab_id="275", tab_type
     return []
 
 
+def _find_content_item(course_id, content_id, folder_id="0"):
+    cid = clean_course_id(course_id)
+    target_id = str(content_id or "").strip()
+    if not cid or not target_id:
+        return None
+    for fid in list(dict.fromkeys([str(folder_id or "0"), "0"])):
+        items = fetch_nt_content(cid, folder_id=fid, limit=100)
+        for it in items:
+            if str(it.get("id")) == target_id or str(it.get("entity_id")) == target_id:
+                return it
+    return None
+
+
 def resolve_nt_pdf(params):
     raw_url = str(params.get("pdf_url") or params.get("fileUrl") or params.get("url") or "").strip()
     title = str(params.get("title") or "Document").strip()
@@ -472,19 +519,33 @@ def resolve_nt_pdf(params):
     folder_id = str(params.get("folder_id") or "0").strip()
 
     if not raw_url and course_id and content_id:
-        for fid in list(dict.fromkeys([folder_id, "0"])):
-            items = fetch_nt_content(course_id, folder_id=fid, limit=100)
-            for it in items:
-                if str(it.get("id")) == content_id and it.get("pdf_url"):
-                    raw_url = it["pdf_url"]
-                    title = it.get("title") or title
-                    break
-            if raw_url:
-                break
+        found = _find_content_item(course_id, content_id, folder_id=folder_id)
+        if found:
+            raw_url = str(found.get("pdf_url") or "").strip()
+            title = found.get("title") or title
+
+    if not raw_url and course_id and content_id:
+        try:
+            resp = nt_session.get(
+                f"{NT_THUMB_LIVE_BASE}/api/nt/content",
+                params={"course_id": course_id, "content_id": content_id, "folder_id": folder_id},
+                timeout=12,
+            )
+            if resp.ok:
+                data = sanitize_obj(resp.json())
+                title = data.get("title") or title
+                cand = data.get("fileUrl") or data.get("directUrl") or data.get("streamUrl") or ""
+                if "url=" in cand:
+                    qs = parse_qs(urlparse(cand).query)
+                    raw_url = unquote((qs.get("url") or [""])[0])
+                elif is_allowed_media_url(cand):
+                    raw_url = cand
+        except Exception as exc:
+            print(f"[SH_PDF_FALLBACK_ERR] cid={course_id} content_id={content_id} err={exc}")
 
     if not raw_url or not is_allowed_media_url(raw_url):
         print(f"[NT_PDF_MISS] cid={course_id} fid={folder_id} content_id={content_id} raw_url={raw_url}")
-        return {"ok": False, "error": "PDF URL not found"}
+        return {"ok": False, "success": False, "error": "PDF URL not found"}
 
     token = encode_proxy_token(raw_url)
     proxied_inline = f"/api/protected/pdf/{token}?name={quote(title)}"
@@ -505,8 +566,12 @@ def resolve_nt_pdf(params):
 def resolve_nt_stream(params):
     vdc_id = str(params.get("vdc_id") or params.get("vdcId") or "").strip()
     youtube_id = str(params.get("youtube_id") or params.get("youtubeId") or "").strip()
-    course_id = clean_course_id(params.get("batch_id") or params.get("course_id") or "")
+    batch_id = str(params.get("batch_id") or params.get("course_id") or "").strip()
+    course_id = clean_course_id(batch_id)
+    nt_batch_id = batch_id if batch_id.startswith("nt-") else (f"nt-{course_id}" if course_id else "")
+    subject_id = str(params.get("subject_id") or params.get("parent_id") or params.get("folder_id") or "0")
     content_id = str(params.get("content_id") or params.get("vid") or "").strip()
+    parent_id = str(params.get("parent_id") or params.get("folder_id") or "0")
     folder_id = str(params.get("folder_id") or "0").strip()
 
     if youtube_id:
@@ -518,16 +583,11 @@ def resolve_nt_stream(params):
             "url": f"https://www.youtube.com/watch?v={youtube_id}",
         }
 
-    if not vdc_id and course_id and content_id:
-        for fid in list(dict.fromkeys([folder_id, "0"])):
-            items = fetch_nt_content(course_id, folder_id=fid, limit=100)
-            for it in items:
-                if str(it.get("id")) == content_id:
-                    vdc_id = str(it.get("vdc_id") or "").strip()
-                    youtube_id = str(it.get("youtube_id") or "").strip()
-                    break
-            if vdc_id or youtube_id:
-                break
+    if (not vdc_id or not youtube_id) and course_id and content_id:
+        found = _find_content_item(course_id, content_id, folder_id=folder_id)
+        if found:
+            vdc_id = vdc_id or str(found.get("vdc_id") or "").strip()
+            youtube_id = youtube_id or str(found.get("youtube_id") or "").strip()
 
     if youtube_id:
         return {
@@ -552,6 +612,25 @@ def resolve_nt_stream(params):
             )
         except Exception as exc:
             print(f"[LT_GET_URL_ERR] vdc_id={vdc_id} err={exc}")
+
+    if not hls_url and content_id and nt_batch_id:
+        try:
+            sresp = nt_session.get(
+                f"{NT_THUMB_LIVE_BASE}/api/Schedule",
+                params={
+                    "BatchId": nt_batch_id,
+                    "SubjectId": subject_id,
+                    "ContentId": content_id,
+                    "parentId": parent_id,
+                    "folderId": folder_id,
+                },
+                timeout=15,
+            )
+            if sresp.ok:
+                sdata = (sanitize_obj(sresp.json()) or {}).get("data") or {}
+                hls_url = unwrap_hls_target(sdata.get("url") or sdata.get("file_url") or "")
+        except Exception as exc:
+            print(f"[SH_SCHEDULE_ERR] cid={course_id} vid={content_id} err={exc}")
 
     if hls_url and is_allowed_media_url(hls_url):
         token = encode_proxy_token(hls_url)
@@ -945,9 +1024,12 @@ def proxy_protected_playlist(token):
         return Response("Invalid stream token", status=400)
 
     try:
-        client = nt_session if is_allowed_media_url(target_url) and "studyhulk" not in target_url else pw_session
+        client = nt_session if is_nt_media_url(target_url) else pw_session
         upstream = client.get(target_url, timeout=20)
-        upstream.raise_for_status()
+        if not upstream.ok:
+            print(f"[HLS_UPSTREAM_ERR] status={upstream.status_code} host={urlparse(target_url).netloc}")
+            return Response(f"Upstream HLS {upstream.status_code}", status=502)
+
         body = upstream.text
         base_url = upstream.url
 
@@ -986,6 +1068,7 @@ def proxy_protected_playlist(token):
             },
         )
     except Exception as exc:
+        print(f"[HLS_PROXY_ERR] {exc}")
         return Response(f"Stream proxy error: {str(exc)}", status=502)
 
 
@@ -996,9 +1079,12 @@ def proxy_protected_segment(token):
         return Response("Invalid segment token", status=400)
 
     try:
-        client = nt_session if is_allowed_media_url(target_url) and "studyhulk" not in target_url else pw_session
+        client = nt_session if is_nt_media_url(target_url) else pw_session
         upstream = client.get(target_url, stream=True, timeout=25)
-        upstream.raise_for_status()
+        if not upstream.ok:
+            print(f"[SEG_UPSTREAM_ERR] status={upstream.status_code} host={urlparse(target_url).netloc}")
+            return Response(f"Upstream segment {upstream.status_code}", status=502)
+
         ctype = upstream.headers.get("Content-Type", "video/mp2t")
 
         def generate():
@@ -1016,6 +1102,7 @@ def proxy_protected_segment(token):
             },
         )
     except Exception as exc:
+        print(f"[SEG_PROXY_ERR] {exc}")
         return Response(f"Segment error: {str(exc)}", status=502)
 
 
@@ -1032,9 +1119,12 @@ def proxy_protected_pdf(token):
         safe_name += ".pdf"
 
     try:
-        client = nt_session if is_allowed_media_url(target_url) else pw_session
+        client = nt_session if is_nt_media_url(target_url) else pw_session
         upstream = client.get(target_url, stream=True, timeout=30)
-        upstream.raise_for_status()
+        if not upstream.ok:
+            print(f"[PDF_UPSTREAM_ERR] status={upstream.status_code} host={urlparse(target_url).netloc}")
+            return Response(f"Upstream PDF {upstream.status_code}", status=502)
+
         disp = (
             f'attachment; filename="{safe_name}"'
             if as_download
@@ -1054,10 +1144,10 @@ def proxy_protected_pdf(token):
                 "Content-Disposition": disp,
                 "Cache-Control": "private, no-store, must-revalidate",
                 "X-Content-Type-Options": "nosniff",
-                "X-Frame-Options": "SAMEORIGIN",
             },
         )
     except Exception as exc:
+        print(f"[PDF_PROXY_ERR] {exc}")
         return Response(f"PDF proxy error: {str(exc)}", status=502)
 
 
