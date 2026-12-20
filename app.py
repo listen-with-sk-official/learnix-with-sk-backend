@@ -6,6 +6,7 @@ import hashlib
 import base64
 import json
 import secrets
+import html as py_html
 from urllib.parse import urljoin, quote, unquote, urlparse, parse_qs
 
 import requests
@@ -70,6 +71,8 @@ YELLOW_FOLDER_ICON = (
     "<path fill='%23ffd43b' d='M6 23h52v22c0 2.8-2.2 5-5 5H11c-2.8 0-5-2.2-5-5V23z'/>"
     "</svg>"
 )
+
+_INVALID_VALS = {"", "null", "undefined", "none", "nan"}
 
 pw_headers = {
     "User-Agent": (
@@ -252,6 +255,13 @@ def clean_course_id(val):
     return re.sub(r"^nt[-_:]?", "", s, flags=re.I)
 
 
+def clean_pdf_label(raw_name):
+    s = unquote(str(raw_name or "LEARNIX_WITH_SK_Document")).strip()
+    s = re.sub(r"\.pdf$", "", s, flags=re.I)
+    s = re.sub(r"[\r\n\t\"\\]+", " ", s).strip()
+    return s or "LEARNIX_WITH_SK_Document"
+
+
 def backend_origin():
     try:
         proto = request.headers.get("X-Forwarded-Proto", "").split(",")[0].strip()
@@ -270,8 +280,10 @@ def _pick_nested(d, keys):
         return ""
     for k in keys:
         v = d.get(k)
-        if v not in (None, "", []):
-            return str(v).strip()
+        if v not in (None, [], {}):
+            s = str(v).strip()
+            if s.lower() not in _INVALID_VALS:
+                return s
     for sub in ("params", "data", "item", "lecture", "payload"):
         sd = d.get(sub)
         if isinstance(sd, dict):
@@ -285,6 +297,8 @@ def _add_cors_media_headers(headers_dict):
     headers_dict["Access-Control-Allow-Origin"] = "*"
     headers_dict["Cross-Origin-Resource-Policy"] = "cross-origin"
     headers_dict["Content-Security-Policy"] = "frame-ancestors *"
+    headers_dict["Referrer-Policy"] = "no-referrer"
+    headers_dict["X-Robots-Tag"] = "noindex, nofollow, noarchive"
     return headers_dict
 
 
@@ -581,7 +595,7 @@ def _find_vdc_in_folders(course_id, content_id, start_folder_id="0", depth=0):
 def resolve_nt_pdf(params):
     p = params if isinstance(params, dict) else {}
     raw_url = _pick_nested(p, ["pdf_url", "pdfUrl", "fileUrl", "file_url", "url", "direct_link"])
-    title = _pick_nested(p, ["title", "name"]) or "Document"
+    label = clean_pdf_label(_pick_nested(p, ["title", "name"]) or "LEARNIX_WITH_SK_Document")
     course_id = clean_course_id(_pick_nested(p, ["course_id", "courseId", "batch_id", "batchId", "cid"]))
     content_id = _pick_nested(p, ["content_id", "contentId", "entity_id", "entityId", "id"])
 
@@ -589,7 +603,7 @@ def resolve_nt_pdf(params):
         cd = nt_get_worker_content_details(course_id, content_id)
         if cd:
             dec = cd.get("decrypted_data") if isinstance(cd.get("decrypted_data"), dict) else {}
-            title = dec.get("title") or cd.get("title") or title
+            label = clean_pdf_label(dec.get("title") or cd.get("title") or label)
             raw_url = _extract_pdf_url_from_any(cd, dec)
 
     if not raw_url or not is_allowed_media_url(raw_url):
@@ -597,7 +611,7 @@ def resolve_nt_pdf(params):
         return {"ok": False, "success": False, "error": "PDF URL not found"}
 
     token = encode_proxy_token(raw_url)
-    q_name = quote(str(title))
+    q_name = quote(label)
     rel_viewer = f"/api/protected/pdf/{token}?viewer=1&name={q_name}"
     rel_inline = f"/api/protected/pdf/{token}?name={q_name}"
     rel_dl = f"/api/protected/pdf/{token}?name={q_name}&download=1"
@@ -609,7 +623,8 @@ def resolve_nt_pdf(params):
     return {
         "ok": True,
         "success": True,
-        "title": title,
+        "title": label,
+        "name": label,
         "streamType": "pdf",
         "viewerUrl": full_viewer,
         "url": full_inline,
@@ -625,7 +640,7 @@ def resolve_nt_pdf(params):
 
 def resolve_nt_stream(params):
     p = params if isinstance(params, dict) else {}
-    vdc_id = _pick_nested(p, ["vdc_id", "vdcId", "vdc"])
+    vdc_id = _pick_nested(p, ["vdc_id", "vdcId", "vdcid", "vdc"])
     youtube_id = _pick_nested(p, ["youtube_id", "youtubeId", "yt_id", "ytId"])
     batch_raw = _pick_nested(p, ["batch_id", "batchId", "course_id", "courseId", "cid", "BatchId"])
     course_id = clean_course_id(batch_raw)
@@ -636,7 +651,7 @@ def resolve_nt_stream(params):
         cd = nt_get_worker_content_details(course_id, content_id)
         if cd:
             dec = cd.get("decrypted_data") if isinstance(cd.get("decrypted_data"), dict) else {}
-            vdc_id = str(dec.get("vdc_id") or cd.get("vdc_id") or "").strip()
+            vdc_id = _pick_nested(dec, ["vdc_id", "vdcId", "vdcid"]) or _pick_nested(cd, ["vdc_id", "vdcId", "vdcid"])
             f_url = str(dec.get("file_url") or cd.get("direct_link") or "").strip()
             if not vdc_id and f_url and not f_url.startswith("http"):
                 youtube_id = f_url
@@ -1017,10 +1032,12 @@ def dispatch_gateway_action(action, params):
                 if raw_pdf:
                     norm_pdf = normalize_upstream_url(raw_pdf)
                     ptok = encode_proxy_token(norm_pdf)
-                    att_title = quote(str(att.get("title") or lec.get("title") or "Document"))
+                    att_label = clean_pdf_label(att.get("title") or lec.get("title") or "LEARNIX_WITH_SK_Document")
+                    att_title = quote(att_label)
                     rel_viewer = f"/api/protected/pdf/{ptok}?viewer=1&name={att_title}"
                     rel_view = f"/api/protected/pdf/{ptok}?name={att_title}"
                     rel_dl = f"/api/protected/pdf/{ptok}?name={att_title}&download=1"
+                    att["title"] = att_label
                     att["protectedPdfToken"] = ptok
                     att["viewerUrl"] = f"{origin}{rel_viewer}" if origin else rel_viewer
                     att["viewUrl"] = f"{origin}{rel_view}" if origin else rel_view
@@ -1080,11 +1097,11 @@ def dispatch_gateway_action(action, params):
         if course_id and content_id:
             cd = nt_get_worker_content_details(course_id, content_id)
             dec = cd.get("decrypted_data") if isinstance(cd.get("decrypted_data"), dict) else {}
-            vdc = str(dec.get("vdc_id") or cd.get("vdc_id") or _pick_nested(params, ["vdc_id", "vdcId"]) or "").strip()
+            vdc = _pick_nested(dec, ["vdc_id", "vdcId", "vdcid"]) or _pick_nested(params, ["vdc_id", "vdcId", "vdcid"])
             if vdc:
                 merged_params = {**params, "vdc_id": vdc, "content_id": content_id, "course_id": course_id}
                 st = resolve_nt_stream(merged_params)
-                st["title"] = dec.get("title") or cd.get("title") or params.get("title") or "Lecture"
+                st["title"] = clean_pdf_label(dec.get("title") or cd.get("title") or params.get("title") or "Lecture")
                 return st
         return resolve_nt_pdf(params)
 
@@ -1201,43 +1218,49 @@ def proxy_protected_pdf(token):
 
     as_download = request.args.get("download", "0") == "1"
     as_viewer = request.args.get("viewer", "0") == "1"
-    raw_name = request.args.get("name", "LEARNIX_WITH_SK_Document.pdf")
-    safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", raw_name)
-    if not safe_name.lower().endswith(".pdf"):
-        safe_name += ".pdf"
+    label = clean_pdf_label(request.args.get("name", "LEARNIX_WITH_SK_Document"))
+    safe_file = f"{re.sub(r'[^A-Za-z0-9._-]+', '_', label)}.pdf"
+    escaped_label = py_html.escape(label)
 
-    # Same-tab/in-modal View PDF + Download page (no external tab jump needed)
     if as_viewer and not as_download and request.method == "GET":
         origin = backend_origin()
-        inline_url = f"{origin}/api/protected/pdf/{quote(token)}?name={quote(safe_name)}"
-        dl_url = f"{origin}/api/protected/pdf/{quote(token)}?name={quote(safe_name)}&download=1"
+        inline_url = f"{origin}/api/protected/pdf/{quote(token)}?name={quote(label)}"
+        dl_url = f"{origin}/api/protected/pdf/{quote(token)}?name={quote(label)}&download=1"
         html = f"""<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{safe_name}</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>{escaped_label}</title>
 <style>
-  body{{margin:0;background:#0b0f19;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;height:100vh}}
+  *{{box-sizing:border-box}}
+  body{{margin:0;background:#0b0f19;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;height:100vh;user-select:none;-webkit-user-select:none}}
   .bar{{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;background:#131a2a;border-bottom:1px solid #25304a}}
   .title{{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
   .btn{{padding:8px 12px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:600;color:#fff;background:#16a34a;white-space:nowrap}}
   iframe{{flex:1;width:100%;border:0;background:#111}}
 </style></head>
-<body>
+<body oncontextmenu="return false">
   <div class="bar">
-    <div class="title">{safe_name}</div>
-    <a class="btn" href="{dl_url}" download="{safe_name}">Download</a>
+    <div class="title">{escaped_label}</div>
+    <a class="btn" href="{dl_url}" download="{py_html.escape(safe_file)}">Download</a>
   </div>
   <iframe src="{inline_url}" allow="autoplay"></iframe>
 </body></html>"""
-        return Response(html, status=200, content_type="text/html", headers=_add_cors_media_headers({"Cache-Control": "no-store"}))
+        return Response(
+            html,
+            status=200,
+            content_type="text/html; charset=utf-8",
+            headers=_add_cors_media_headers({"Cache-Control": "private, no-store, no-cache, must-revalidate"}),
+        )
 
     disp = (
-        f'attachment; filename="{safe_name}"'
+        f'attachment; filename="{safe_file}"'
         if as_download
-        else f'inline; filename="{safe_name}"'
+        else f'inline; filename="{safe_file}"'
     )
     base_headers = _add_cors_media_headers({
         "Content-Disposition": disp,
-        "Cache-Control": "private, no-store, must-revalidate",
+        "Cache-Control": "private, no-store, no-cache, must-revalidate",
+        "Pragma": "no-cache",
         "X-Content-Type-Options": "nosniff",
         "Accept-Ranges": "bytes",
     })
@@ -1269,12 +1292,10 @@ def proxy_protected_pdf(token):
 @app.route("/api/download-pdf", methods=["GET"])
 def proxy_nt_pdf_download():
     raw_url = unquote(request.args.get("url", "").strip())
-    title = request.args.get("title", "LEARNIX_WITH_SK_Notes")
+    label = clean_pdf_label(request.args.get("title", "LEARNIX_WITH_SK_Notes"))
     if not is_allowed_media_url(raw_url):
         return Response("Invalid URL", status=400)
-    safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", title)
-    if not safe_name.lower().endswith(".pdf"):
-        safe_name += ".pdf"
+    safe_file = f"{re.sub(r'[^A-Za-z0-9._-]+', '_', label)}.pdf"
     try:
         upstream = nt_session.get(raw_url, stream=True, timeout=30)
         upstream.raise_for_status()
@@ -1285,7 +1306,7 @@ def proxy_nt_pdf_download():
                     yield chunk
 
         headers = _add_cors_media_headers({
-            "Content-Disposition": f'attachment; filename="{safe_name}"',
+            "Content-Disposition": f'attachment; filename="{safe_file}"',
             "Cache-Control": "private, no-store",
             "X-Content-Type-Options": "nosniff",
         })
