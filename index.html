@@ -2142,7 +2142,7 @@
       <div class="settings-popup-wrap hidden" id="settingsMenu"></div>
       <div class="more-menu-wrap hidden" id="moreMenu"></div>
 
-      <!-- MP4 Download Modal (With Quality Selector) -->
+      <!-- MP4 Download Modal -->
       <div class="modal-backdrop hidden" id="downloadModal">
         <div class="modal-card">
           <div class="modal-head">
@@ -2194,7 +2194,6 @@
         <div style="font-size: 14px; font-weight: 700; color: #d9d9da;">Loading stream...</div>
       </div>
 
-      <!-- Error Screen (No raw external stream URL leak) -->
       <div class="state-screen hidden" id="errorScreen">
         <div style="font-size: 18px; font-weight: 700; color: #f87171;" id="errorTitle">Unable to load</div>
         <div style="font-size: 13px; color: #9ca3af; max-width: 340px; line-height: 1.5;" id="errorMsg"></div>
@@ -2239,9 +2238,7 @@
         }
       } catch {}
 
-
-    const API_BASE = 'https://learnix-with-sk-backend.onrender.com';
-
+      const API_BASE = 'https://learnix-with-sk-backend.onrender.com';
       const _K = 'LX_SK_99482_SUHAIL_KHAN_2026_SECURE_KEY';
       const STORAGE_KEY = 'learnix_enrolled_batches_v1';
       const PW_STORAGE_KEY = 'learnix_pw_enrolled_v1';
@@ -2255,6 +2252,7 @@
 
       let sessionToken = '';
       let currentPlatform = 'nt'; // 'nt' | 'pw'
+      let searchDebounceTimer = null;
 
       async function sha256Bytes(str) {
         const buf = new TextEncoder().encode(str);
@@ -2351,11 +2349,12 @@
       let pwBatches = [];
       let pwEnrolledSet = new Set(JSON.parse(localStorage.getItem(PW_STORAGE_KEY) || '[]').map(String));
       let pwVisibleLimit = PAGE_SIZE;
-      let pwActiveQuery = '';
       let pwActiveBatchId = '';
       let pwActiveBatchObj = null;
       let pwLevel = 'subjects'; // 'subjects' | 'chapters' | 'options' | 'items'
       let pwActiveSubjectId = '';
+      let pwActiveAltSubjectId = '';
+      let pwActiveSubjectSlug = '';
       let pwActiveSubjectName = '';
       let pwActiveTopicId = '';
       let pwActiveTopicName = '';
@@ -2376,29 +2375,15 @@
       /* ================= CUSTOM SUBJECT THUMBNAIL STYLE ================= */
       function getCustomSubjectStyle(subjectName) {
         const s = String(subjectName || '').toLowerCase();
-        if (s.includes('physical chem')) {
-          return { bg: 'linear-gradient(135deg, #059669, #0d9488)', icon: '⚗️', tag: 'PHYSICAL CHEM' };
-        }
-        if (s.includes('inorganic')) {
-          return { bg: 'linear-gradient(135deg, #7c3aed, #9333ea)', icon: '🧪', tag: 'INORGANIC' };
-        }
-        if (s.includes('organic')) {
-          return { bg: 'linear-gradient(135deg, #ea580c, #d97706)', icon: '🧬', tag: 'ORGANIC CHEM' };
-        }
-        if (s.includes('chem')) {
-          return { bg: 'linear-gradient(135deg, #0d9488, #0284c7)', icon: '🧪', tag: 'CHEMISTRY' };
-        }
-        if (s.includes('phys')) {
-          return { bg: 'linear-gradient(135deg, #2563eb, #4f46e5)', icon: '⚛️', tag: 'PHYSICS' };
-        }
-        if (s.includes('math')) {
-          return { bg: 'linear-gradient(135deg, #e11d48, #db2777)', icon: '📐', tag: 'MATHEMATICS' };
-        }
-        if (s.includes('bio') || s.includes('botany') || s.includes('zoology')) {
-          return { bg: 'linear-gradient(135deg, #16a34a, #65a30d)', icon: '🌿', tag: 'BIOLOGY' };
-        }
-        if (s.includes('english') || s.includes('hindi') || s.includes('sst') || s.includes('social')) {
-          return { bg: 'linear-gradient(135deg, #0284c7, #0369a1)', icon: '📖', tag: 'HUMANITIES' };
+        if (s.includes('physical chem')) return { bg: 'linear-gradient(135deg, #059669, #0d9488)', icon: '⚗️', tag: 'PHYSICAL CHEM' };
+        if (s.includes('inorganic')) return { bg: 'linear-gradient(135deg, #7c3aed, #9333ea)', icon: '🧪', tag: 'INORGANIC' };
+        if (s.includes('organic')) return { bg: 'linear-gradient(135deg, #ea580c, #d97706)', icon: '🧬', tag: 'ORGANIC CHEM' };
+        if (s.includes('chem')) return { bg: 'linear-gradient(135deg, #0d9488, #0284c7)', icon: '🧪', tag: 'CHEMISTRY' };
+        if (s.includes('phys')) return { bg: 'linear-gradient(135deg, #2563eb, #4f46e5)', icon: '⚛️', tag: 'PHYSICS' };
+        if (s.includes('math')) return { bg: 'linear-gradient(135deg, #e11d48, #db2777)', icon: '📐', tag: 'MATHEMATICS' };
+        if (s.includes('bio') || s.includes('botany') || s.includes('zoology')) return { bg: 'linear-gradient(135deg, #16a34a, #65a30d)', icon: '🌿', tag: 'BIOLOGY' };
+        if (s.includes('hist') || s.includes('polity') || s.includes('econ') || s.includes('geo') || s.includes('english') || s.includes('hindi')) {
+          return { bg: 'linear-gradient(135deg, #0284c7, #0369a1)', icon: '📖', tag: String(subjectName || 'SUBJECT').slice(0, 12).toUpperCase() };
         }
         return {
           bg: 'linear-gradient(135deg, #4f46e5, #0ea5e9)',
@@ -2549,7 +2534,6 @@
       function openNextTopper() {
         currentPlatform = 'nt';
         activeTab = 'all';
-        pwActiveQuery = '';
         document.getElementById('searchInput').value = '';
         syncPlatformHeaderChrome();
         closeDrawer();
@@ -2571,7 +2555,6 @@
       function openPwHub() {
         currentPlatform = 'pw';
         activeTab = 'all';
-        pwActiveQuery = '';
         document.getElementById('searchInput').value = '';
         syncPlatformHeaderChrome();
         closeDrawer();
@@ -2608,7 +2591,7 @@
       document.getElementById('drawerCloseBtn').addEventListener('click', closeDrawer);
       document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
 
-      /* ================= PW B2 BATCHES, 5 TABS & 3-OPTION DRILLDOWN (NO TEST TAB) ================= */
+      /* ================= PW B2 BATCHES (FAST PRE-INDEXED SEARCH + LOAD MORE) ================= */
       function initPwBannerSlider() {
         const wrap = document.getElementById('bannerSliderWrap');
         const track = document.getElementById('bannerTrack');
@@ -2620,7 +2603,7 @@
         bannerIdx = 0;
         track.innerHTML = slides.map(b => `
           <div class="banner-slide" data-pw-banner-id="${escapeHtml(b.id)}" data-pw-banner-title="${escapeHtml(b.name || '')}">
-            <img src="${escapeHtml(b.previewImage)}" alt="${escapeHtml(b.name || 'PW Batch')}" loading="lazy" />
+            <img src="${escapeHtml(b.previewImage)}" alt="${escapeHtml(b.name || 'PW Batch')}" loading="lazy" decoding="async" />
             <div class="banner-slide-caption">${escapeHtml(b.name || '')}</div>
           </div>
         `).join('');
@@ -2669,7 +2652,7 @@
               <div class="top-badges">${badges}</div>
             </div>
             <div class="thumb-wrap">
-              ${batch.previewImage ? `<img src="${escapeHtml(batch.previewImage)}" alt="${title}" loading="lazy" onerror="this.style.display='none'">` : ''}
+              ${batch.previewImage ? `<img src="${escapeHtml(batch.previewImage)}" alt="${title}" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
               <span class="lang-badge">${lang}</span>
             </div>
             <div class="card-body">
@@ -2706,8 +2689,7 @@
         const q = document.getElementById('searchInput').value.trim().toLowerCase();
 
         const filtered = pwBatches.filter(b => {
-          const hay = `${b.name || ''} ${b.byName || ''} ${b.language || ''} ${b.exam || ''} ${b.className || ''}`.toLowerCase();
-          if (q && !hay.includes(q)) return false;
+          if (q && !b._hay.includes(q)) return false;
           const yr = Number(b._sessionYear || 2024);
           if (sessionFilter === 'latest' && yr < 2026) return false;
           if (sessionFilter === 'old' && yr >= 2026) return false;
@@ -2719,14 +2701,14 @@
         syncPlatformHeaderChrome();
 
         if (activeTab === 'all') {
-          const toShow = q ? filtered : filtered.slice(0, pwVisibleLimit);
+          const toShow = filtered.slice(0, pwVisibleLimit);
           allGrid.innerHTML = toShow.length
             ? toShow.map(b => createPwCard(b, pwEnrolledSet.has(String(b.id)))).join('')
             : '<div class="empty-state">No batches found.</div>';
 
-          if (!q && pwVisibleLimit < filtered.length) {
+          if (pwVisibleLimit < filtered.length) {
             loadMoreWrap.classList.remove('hidden');
-            document.getElementById('loadMoreBtn').textContent = '+ Load More';
+            document.getElementById('loadMoreBtn').textContent = `+ Load More (${filtered.length - pwVisibleLimit} more)`;
           } else loadMoreWrap.classList.add('hidden');
         } else {
           loadMoreWrap.classList.add('hidden');
@@ -2742,7 +2724,11 @@
         allGrid.innerHTML = '<div class="empty-state">Loading 2026–2027 &amp; archive PW batches...</div>';
         try {
           const res = await secureCall('pw_b2_batches', {});
-          pwBatches = Array.isArray(res.batches) ? res.batches : [];
+          const raw = Array.isArray(res.batches) ? res.batches : [];
+          pwBatches = raw.map(b => ({
+            ...b,
+            _hay: `${b.name || ''} ${b.byName || ''} ${b.language || ''} ${b.exam || ''} ${b.className || ''}`.toLowerCase()
+          }));
           initPwBannerSlider();
           renderPwBatches(reset);
         } catch (err) {
@@ -2766,6 +2752,8 @@
         pwActiveBatchObj = pwBatches.find(b => String(b.id) === pwActiveBatchId) || null;
         pwLevel = 'subjects';
         pwActiveSubjectId = '';
+        pwActiveAltSubjectId = '';
+        pwActiveSubjectSlug = '';
         pwActiveSubjectName = '';
         pwActiveTopicId = '';
         pwActiveTopicName = '';
@@ -2800,14 +2788,16 @@
           const subjects = Array.isArray(d.subjects) ? d.subjects : [];
           document.getElementById('contentBox').innerHTML = subjects.length
             ? `<div class="content-list">` + subjects.map(s => {
-                const sid = escapeHtml(s.subjectId || s.id || '');
+                const primaryId = escapeHtml(s.id || s.subjectId || '');
+                const secondaryId = escapeHtml(s.subjectId || s.id || '');
+                const sslug = escapeHtml(s.slug || '');
                 const sname = escapeHtml(s.name || 'Subject');
                 const style = getCustomSubjectStyle(s.name);
                 const metaParts = [];
                 if (s.tagCount) metaParts.push(`${s.tagCount} Chapters`);
                 if (s.lectureCount) metaParts.push(`${s.lectureCount} Lectures`);
                 return `
-                  <div class="rich-item-card" data-pw-action="subject" data-pw-subject-id="${sid}" data-pw-subject-name="${sname}">
+                  <div class="rich-item-card" data-pw-action="subject" data-pw-subject-id="${primaryId}" data-pw-alt-id="${secondaryId}" data-pw-subject-slug="${sslug}" data-pw-subject-name="${sname}">
                     <div class="custom-subj-thumb" style="background:${style.bg};">
                       <div class="subj-icon">${style.icon}</div>
                       <div class="subj-tag">${escapeHtml(style.tag)}</div>
@@ -2848,7 +2838,7 @@
                 ${
                   noticesSubj
                     ? `<div style="margin-top:10px;">
-                        <button class="soft-btn active" data-pw-open-notices="${escapeHtml(noticesSubj.subjectId || noticesSubj.id)}" type="button">
+                        <button class="soft-btn active" data-pw-open-notices="${escapeHtml(noticesSubj.id || noticesSubj.subjectId)}" data-pw-notices-alt="${escapeHtml(noticesSubj.subjectId || noticesSubj.id)}" type="button">
                           📢 Open ${noticesSubj.lectureCount || ''} Official Notices
                         </button>
                       </div>`
@@ -2864,7 +2854,7 @@
         const btn = e.target.closest('[data-pw-open-notices]');
         if (btn) {
           switchBatchSubtab('content');
-          openPwSubjectChapters(btn.dataset.pwOpenNotices, 'Batch Notices');
+          openPwSubjectChapters(btn.dataset.pwOpenNotices, btn.dataset.pwNoticesAlt, '', 'Batch Notices');
         }
       });
 
@@ -2893,20 +2883,27 @@
         }
       }
 
-      async function openPwSubjectChapters(subjectId, subjectName) {
-        pwActiveSubjectId = String(subjectId);
+      async function openPwSubjectChapters(subjectId, altId, subjectSlug, subjectName) {
+        pwActiveSubjectId = String(subjectId || '');
+        pwActiveAltSubjectId = String(altId || '');
+        pwActiveSubjectSlug = String(subjectSlug || '');
         pwActiveSubjectName = subjectName || 'Subject';
         pwLevel = 'chapters';
         renderPwNavBar();
         const box = document.getElementById('contentBox');
         box.innerHTML = '<div class="page-subtitle">Loading chapters...</div>';
         try {
-          const res = await secureCall('pw_b2_topics', { batch_id: pwActiveBatchId, subject_id: pwActiveSubjectId });
+          const res = await secureCall('pw_b2_topics', {
+            batch_id: pwActiveBatchId,
+            subject_id: pwActiveSubjectId,
+            alt_id: pwActiveAltSubjectId,
+            subject_slug: pwActiveSubjectSlug
+          });
           const folders = Array.isArray(res.folders) ? res.folders : [];
           if (!folders.length) { box.innerHTML = '<div class="empty-state">No chapters found.</div>'; return; }
           box.innerHTML = `<div class="content-list">` + folders.map(it => {
-            const tid = escapeHtml(it.id || '');
-            const tname = escapeHtml(it.name || 'Chapter');
+            const tid = escapeHtml(it.id || it._id || it.slug || '');
+            const tname = escapeHtml(it.name || it.title || 'Chapter');
             const parts = [];
             if (it.videosCount) parts.push(`Videos: ${it.videosCount}`);
             if (it.notesCount) parts.push(`Notes: ${it.notesCount}`);
@@ -2952,6 +2949,7 @@
           const res = await secureCall('pw_b2_topic_content', {
             batch_id: pwActiveBatchId,
             subject_id: pwActiveSubjectId,
+            alt_id: pwActiveAltSubjectId,
             topic_id: pwActiveTopicId,
             content_type: ctype,
             page: '1'
@@ -2961,8 +2959,8 @@
 
           if (ctype === 'videos') {
             box.innerHTML = `<div class="content-list">` + lectures.map(lec => {
-              const cid = escapeHtml(lec.videoId || lec.scheduleId || lec.id || '');
-              const title = escapeHtml(lec.title || 'Lecture');
+              const cid = escapeHtml(lec.videoId || lec.scheduleId || lec.id || lec._id || '');
+              const title = escapeHtml(lec.title || lec.name || 'Lecture');
               const thumb = lec.thumbnail || '';
               const dur = lec.duration ? ` • ${escapeHtml(lec.duration)}` : '';
               const sTok = escapeHtml(lec.protectedStreamToken || '');
@@ -3074,7 +3072,7 @@
         bannerIdx = 0;
         track.innerHTML = bannerSlides.map(b => `
           <div class="banner-slide" data-banner-id="${b.id}" data-banner-title="${escapeHtml(b.title || '')}">
-            <img src="${escapeHtml(b.thumbnail)}" alt="${escapeHtml(b.title || 'Batch')}" loading="lazy" />
+            <img src="${escapeHtml(b.thumbnail)}" alt="${escapeHtml(b.title || 'Batch')}" loading="lazy" decoding="async" />
             <div class="banner-slide-caption">${escapeHtml(b.title || '')}</div>
           </div>
         `).join('');
@@ -3182,7 +3180,7 @@
         return `
           <div class="card">
             <div class="card-top-header"><div class="card-title">${title}</div><div class="top-badges">${badges}</div></div>
-            <div class="thumb-wrap">${batch.thumbnail ? `<img src="${escapeHtml(batch.thumbnail)}" alt="${title}" loading="lazy" onerror="this.style.display='none'">` : ''}<span class="lang-badge">${lang}</span></div>
+            <div class="thumb-wrap">${batch.thumbnail ? `<img src="${escapeHtml(batch.thumbnail)}" alt="${title}" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}<span class="lang-badge">${lang}</span></div>
             <div class="card-body">
               <div class="meta-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span>${overviewLine}</span></div>
               <div class="meta-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>${escapeHtml(dateLine)}</span></div>
@@ -3242,7 +3240,8 @@
         allGrid.innerHTML = '<div class="empty-state">Loading batches...</div>';
         try {
           const data = await secureCall('batches');
-          allBatches = Array.isArray(data.batches) ? data.batches.map(b => ({ ...b, id: Number(b.id) })) : [];
+          const rows = Array.isArray(data.batches) ? data.batches : (Array.isArray(data.data) ? data.data : []);
+          allBatches = rows.map(b => ({ ...b, id: Number(b.id || b._id) }));
           initBannerSlider();
           render(true);
         } catch (err) {
@@ -3260,11 +3259,15 @@
       });
 
       document.getElementById('searchInput').addEventListener('input', () => {
-        if (currentPlatform === 'pw') renderPwBatches(true);
-        else render(true);
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = setTimeout(() => {
+          if (currentPlatform === 'pw') renderPwBatches(true);
+          else render(true);
+        }, 300);
       });
 
       document.getElementById('searchBtn').addEventListener('click', () => {
+        clearTimeout(searchDebounceTimer);
         if (currentPlatform === 'pw') renderPwBatches(true);
         else render(true);
       });
@@ -3546,7 +3549,14 @@
           const card = e.target.closest('.rich-item-card');
           if (!card) return;
           const pa = card.dataset.pwAction;
-          if (pa === 'subject') return openPwSubjectChapters(card.dataset.pwSubjectId, card.dataset.pwSubjectName);
+          if (pa === 'subject') {
+            return openPwSubjectChapters(
+              card.dataset.pwSubjectId,
+              card.dataset.pwAltId,
+              card.dataset.pwSubjectSlug,
+              card.dataset.pwSubjectName
+            );
+          }
           if (pa === 'chapter') return openPwChapterOptions(card.dataset.pwTopicId, card.dataset.pwTopicName);
           if (pa === 'play') return playPwLecture({ streamToken: card.dataset.pwStreamToken, contentId: card.dataset.pwContentId, title: card.dataset.pwTitle, thumbnail: card.dataset.pwThumb, pdfToken: card.dataset.pwPdfToken });
           if (pa === 'pdf') {
@@ -3566,7 +3576,7 @@
       document.getElementById('folderBackBtn').addEventListener('click', () => {
         if (currentPlatform === 'pw') {
           if (pwLevel === 'items') return openPwChapterOptions(pwActiveTopicId, pwActiveTopicName);
-          if (pwLevel === 'options') return openPwSubjectChapters(pwActiveSubjectId, pwActiveSubjectName);
+          if (pwLevel === 'options') return openPwSubjectChapters(pwActiveSubjectId, pwActiveAltSubjectId, pwActiveSubjectSlug, pwActiveSubjectName);
           if (pwLevel === 'chapters') return openPwBatchDetail(pwActiveBatchId, pwActiveBatchObj?.name);
           return;
         }
@@ -3772,7 +3782,6 @@
         }
       }
 
-      // More Menu: NO raw external watch URL leak
       function renderMoreMenu(data) {
         let html = `<div class="more-menu-card">`;
         if (data?.doubt_pdf) html += `<button class="more-menu-item" id="menuNotesPdfBtn" type="button">Notes / Doubt PDF</button>`;
