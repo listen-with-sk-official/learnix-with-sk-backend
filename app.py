@@ -16,7 +16,7 @@ app = Flask(__name__, static_folder=".", static_url_path="")
 CORS(app)
 
 # ==============================================================================
-# SECURITY & SECRET KEY CONFIGURATION
+# SECURITY & UPSTREAM CONFIGURATION
 # ==============================================================================
 SECRET_KEY = os.environ.get(
     "LERNIX_SECRET_KEY",
@@ -24,10 +24,16 @@ SECRET_KEY = os.environ.get(
 )
 
 PW_B2_BASE = "https://studyhulkxpw.ai.studio"
-NT_API_BASE = os.environ.get("NT_API_BASE", "https://nexttopper-api.vercel.app")
+PW_COOKIES = os.environ.get("PW_COOKIES", "").strip()
 
-pw_session = requests.Session()
-pw_session.headers.update({
+NT_UPSTREAMS = [
+    os.environ.get("NT_API_BASE", "").strip(),
+    "https://nexttopper-api.vercel.app",
+    "https://nt-api-alpha.vercel.app",
+]
+NT_UPSTREAMS = [u.rstrip("/") for u in NT_UPSTREAMS if u]
+
+pw_headers = {
     "User-Agent": (
         "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 "
         "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
@@ -36,7 +42,12 @@ pw_session.headers.update({
     "Accept-Language": "en-IN,en-US;q=0.9,en;q=0.8",
     "Referer": f"{PW_B2_BASE}/study/batches-2",
     "Origin": PW_B2_BASE,
-})
+}
+if PW_COOKIES:
+    pw_headers["Cookie"] = PW_COOKIES
+
+pw_session = requests.Session()
+pw_session.headers.update(pw_headers)
 
 nt_session = requests.Session()
 nt_session.headers.update({
@@ -50,7 +61,7 @@ nt_session.headers.update({
 _CACHE = {}
 
 
-def cache_get(key, ttl=180):
+def cache_get(key, ttl=240):
     item = _CACHE.get(key)
     if not item:
         return None
@@ -70,7 +81,7 @@ def cache_set(key, val):
 
 
 # ==============================================================================
-# XOR + HMAC GATEWAY CRYPTO HELPERS (MATCHES INDEX.HTML)
+# CRYPTO & SANITIZATION HELPERS
 # ==============================================================================
 def derive_xor_key(tok, ts, nonce):
     material = f"{SECRET_KEY}:{tok}:{ts}:{nonce}".encode("utf-8")
@@ -122,6 +133,22 @@ def sanitize_obj(obj):
     return obj
 
 
+def extract_list_any(data, keys):
+    if isinstance(data, list):
+        return data
+    if not isinstance(data, dict):
+        return []
+    for k in keys:
+        val = data.get(k)
+        if isinstance(val, list):
+            return val
+        if isinstance(val, dict):
+            for nk in keys:
+                if isinstance(val.get(nk), list):
+                    return val[nk]
+    return []
+
+
 def extract_session_year(batch):
     text = f"{batch.get('name', '')} {batch.get('byName', '')} {batch.get('slug', '')}"
     years = [int(y) for y in re.findall(r"\b(202[2-9])\b", text)]
@@ -159,8 +186,22 @@ def normalize_upstream_url(raw):
     return f"{PW_B2_BASE}/{raw}"
 
 
+def nt_fetch_json(path, params=None):
+    last_err = None
+    for base in NT_UPSTREAMS:
+        try:
+            resp = nt_session.get(f"{base}{path}", params=params, timeout=18)
+            if not resp.ok:
+                last_err = f"HTTP {resp.status_code}"
+                continue
+            return resp.json()
+        except Exception as exc:
+            last_err = str(exc)
+    raise RuntimeError(last_err or "Next Topper upstream unavailable")
+
+
 # ==============================================================================
-# STATIC, HEALTH & CHALLENGE ROUTES
+# STATIC, HEALTH & SESSION CHALLENGE ROUTES
 # ==============================================================================
 @app.route("/")
 def serve_index():
@@ -209,7 +250,7 @@ def verify_challenge_token(tok):
 
 
 # ==============================================================================
-# MAIN ENCRYPTED GATEWAY (HANDLES BOTH NEXT TOPPER & PW B2 ACTIONS)
+# ENCRYPTED GATEWAY (PW B2 + NEXT TOPPER)
 # ==============================================================================
 @app.route("/api/gateway", methods=["POST"])
 def api_gateway():
@@ -260,17 +301,29 @@ def api_gateway():
 def dispatch_gateway_action(action, params):
     # -------------------- PW B2 SUITE --------------------
     if action == "pw_b2_batches":
-        cached = cache_get("pw_b2_batches_all", ttl=300)
+        cached = cache_get("pw_b2_batches_compact", ttl=360)
         if cached is None:
             resp = pw_session.get(f"{PW_B2_BASE}/api/b2/batches", timeout=22)
             resp.raise_for_status()
             data = sanitize_obj(resp.json())
-            raw_batches = data.get("batches") or data.get("data") or []
+            raw_batches = extract_list_any(data, ["batches", "data"])
             sorted_batches = sort_batches_current_first(raw_batches)
+            compact = []
             for b in sorted_batches:
-                b["_sessionYear"] = extract_session_year(b)
-            cached = {"success": True, "batches": sorted_batches}
-            cache_set("pw_b2_batches_all", cached)
+                compact.append({
+                    "id": b.get("id") or b.get("_id") or "",
+                    "name": b.get("name") or "",
+                    "byName": b.get("byName") or "",
+                    "language": b.get("language") or "Hinglish",
+                    "exam": b.get("exam") or "",
+                    "className": b.get("className") or "",
+                    "startDate": b.get("startDate") or "",
+                    "endDate": b.get("endDate") or "",
+                    "previewImage": b.get("previewImage") or "",
+                    "_sessionYear": extract_session_year(b),
+                })
+            cached = {"success": True, "batches": compact}
+            cache_set("pw_b2_batches_compact", cached)
         return cached
 
     if action == "pw_b2_batch":
@@ -333,51 +386,82 @@ def dispatch_gateway_action(action, params):
     if action == "pw_b2_topics":
         batch_id = str(params.get("batch_id", "")).strip()
         subject_id = str(params.get("subject_id", "")).strip()
-        cache_key = f"pw_b2_topics_{batch_id}_{subject_id}"
+        alt_id = str(params.get("alt_id", "")).strip()
+        slug = str(params.get("subject_slug", "")).strip()
+        cache_key = f"pw_b2_topics_{batch_id}_{subject_id}_{alt_id}_{slug}"
         cached = cache_get(cache_key, ttl=240)
         if cached is not None:
             return cached
 
-        resp = pw_session.get(
-            f"{PW_B2_BASE}/api/b2/batch/{batch_id}/topics",
-            params={"subjectId": subject_id},
-            timeout=20,
-        )
-        resp.raise_for_status()
-        data = sanitize_obj(resp.json())
-        payload = {"success": True, "folders": data.get("folders") or data.get("data") or []}
-        cache_set(cache_key, payload)
+        folders = []
+        id_candidates = []
+        for candidate in [subject_id, alt_id, slug]:
+            if candidate and candidate not in id_candidates:
+                id_candidates.append(candidate)
+
+        for cid in id_candidates:
+            for param_name in ("subjectId", "id", "topicId"):
+                resp = pw_session.get(
+                    f"{PW_B2_BASE}/api/b2/batch/{batch_id}/topics",
+                    params={param_name: cid},
+                    timeout=20,
+                )
+                if not resp.ok:
+                    continue
+                data = sanitize_obj(resp.json())
+                raw = extract_list_any(data, ["folders", "topics", "chapters", "data"])
+                if raw:
+                    folders = raw
+                    break
+            if folders:
+                break
+
+        payload = {"success": True, "folders": folders}
+        if folders:
+            cache_set(cache_key, payload)
         return payload
 
     if action == "pw_b2_topic_content":
         batch_id = str(params.get("batch_id", "")).strip()
         subject_id = str(params.get("subject_id", "")).strip()
+        alt_id = str(params.get("alt_id", "")).strip()
         topic_id = str(params.get("topic_id", "")).strip()
         ctype = str(params.get("content_type", "videos")).strip()
         page = str(params.get("page", "1")).strip()
 
-        cache_key = f"pw_b2_tc_{batch_id}_{subject_id}_{topic_id}_{ctype}_{page}"
+        cache_key = f"pw_b2_tc_{batch_id}_{subject_id}_{alt_id}_{topic_id}_{ctype}_{page}"
         cached = cache_get(cache_key, ttl=180)
         if cached is not None:
             return cached
 
-        resp = pw_session.get(
-            f"{PW_B2_BASE}/api/b2/batch/{batch_id}/topic-content",
-            params={
-                "subjectId": subject_id,
-                "topicId": topic_id,
-                "type": ctype,
-                "page": page,
-            },
-            timeout=22,
-        )
-        resp.raise_for_status()
-        data = sanitize_obj(resp.json())
-        lectures = data.get("lectures") or data.get("data") or []
+        lectures = []
+        used_sid = subject_id
+        for cid in [x for x in [subject_id, alt_id] if x]:
+            resp = pw_session.get(
+                f"{PW_B2_BASE}/api/b2/batch/{batch_id}/topic-content",
+                params={
+                    "subjectId": cid,
+                    "topicId": topic_id,
+                    "type": ctype,
+                    "page": page,
+                },
+                timeout=22,
+            )
+            if not resp.ok:
+                continue
+            data = sanitize_obj(resp.json())
+            raw = extract_list_any(
+                data,
+                ["lectures", "items", "contents", "videos", "notes", "exercises", "data"],
+            )
+            if raw:
+                lectures = raw
+                used_sid = cid
+                break
 
         for lec in lectures:
-            vid = lec.get("videoId") or lec.get("scheduleId") or lec.get("id")
-            sid = lec.get("subjectId") or subject_id
+            vid = lec.get("videoId") or lec.get("scheduleId") or lec.get("id") or lec.get("_id")
+            sid = lec.get("subjectId") or used_sid
             if vid:
                 upstream_playlist = (
                     f"{PW_B2_BASE}/api/b2/stream/playlist.m3u8"
@@ -398,7 +482,16 @@ def dispatch_gateway_action(action, params):
             lec.pop("rawVideoUrl", None)
             lec.pop("streamUrl", None)
 
-            for att in lec.get("attachments") or []:
+            # Support both attachments[] and direct PDF fields on item
+            attachments = lec.get("attachments") or []
+            if not attachments and (lec.get("pdfUrl") or lec.get("fileUrl") or lec.get("url")):
+                attachments = [{
+                    "title": lec.get("title") or lec.get("name") or "Document",
+                    "url": lec.get("pdfUrl") or lec.get("fileUrl") or lec.get("url"),
+                }]
+                lec["attachments"] = attachments
+
+            for att in attachments:
                 raw_pdf = (
                     att.get("rawUrl")
                     or att.get("proxyUrl")
@@ -416,33 +509,36 @@ def dispatch_gateway_action(action, params):
                 att.pop("url", None)
 
         payload = {"success": True, "lectures": lectures}
-        cache_set(cache_key, payload)
+        if lectures:
+            cache_set(cache_key, payload)
         return payload
 
     # -------------------- NEXT TOPPER ORIGINAL UNTOUCHED ACTIONS --------------------
     if action == "batches":
-        resp = nt_session.get(f"{NT_API_BASE}/batches", timeout=20)
-        return resp.json()
+        cached = cache_get("nt_batches_all", ttl=240)
+        if cached is not None:
+            return cached
+        data = nt_fetch_json("/batches")
+        rows = extract_list_any(data, ["batches", "data"])
+        payload = data if isinstance(data, dict) and rows else {"batches": rows}
+        if rows:
+            cache_set("nt_batches_all", payload)
+        return payload
 
     if action == "details":
-        resp = nt_session.get(f"{NT_API_BASE}/details", params=params, timeout=20)
-        return resp.json()
+        return nt_fetch_json("/details", params=params)
 
     if action == "content":
-        resp = nt_session.get(f"{NT_API_BASE}/content", params=params, timeout=20)
-        return resp.json()
+        return nt_fetch_json("/content", params=params)
 
     if action == "live":
-        resp = nt_session.get(f"{NT_API_BASE}/live", params=params, timeout=20)
-        return resp.json()
+        return nt_fetch_json("/live", params=params)
 
     if action == "item":
-        resp = nt_session.get(f"{NT_API_BASE}/item", params=params, timeout=20)
-        return resp.json()
+        return nt_fetch_json("/item", params=params)
 
     if action == "stream":
-        resp = nt_session.get(f"{NT_API_BASE}/stream", params=params, timeout=20)
-        return resp.json()
+        return nt_fetch_json("/stream", params=params)
 
     return {"ok": False, "error": "Unknown gateway action"}
 
