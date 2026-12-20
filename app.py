@@ -16,8 +16,16 @@ app = Flask(__name__, static_folder=".", static_url_path="")
 CORS(
     app,
     resources={r"/*": {"origins": "*"}},
-    allow_headers=["Content-Type", "Authorization", "X-LX-Token", "X-LX-Ts", "X-LX-Nonce", "X-LX-Sig"],
-    expose_headers=["Content-Disposition", "Content-Type"],
+    allow_headers=[
+        "Content-Type",
+        "Authorization",
+        "Range",
+        "X-LX-Token",
+        "X-LX-Ts",
+        "X-LX-Nonce",
+        "X-LX-Sig",
+    ],
+    expose_headers=["Content-Disposition", "Content-Type", "Content-Length", "Accept-Ranges"],
 )
 
 # ==============================================================================
@@ -31,7 +39,6 @@ SECRET_KEY = os.environ.get(
 PW_B2_BASE = os.environ.get("PW_B2_BASE", "https://studyhulkxpw.ai.studio").rstrip("/")
 PW_COOKIES = os.environ.get("PW_COOKIES", "").strip()
 
-# Learn Topper = primary Next Topper data, content-details & stream source
 NT_WORKER_BASE = os.environ.get(
     "NT_WORKER_BASE",
     "https://nt.learn-topper.workers.dev",
@@ -42,7 +49,6 @@ NT_BATCHES_FALLBACK_URL = os.environ.get(
     "https://learntopper.pages.dev/api/nt/batches.json",
 ).strip()
 
-# Study Hulk = ONLY for subject thumbnails & live classes
 NT_THUMB_LIVE_BASE = os.environ.get(
     "NT_API_BASE",
     "https://studyhulk.ai.studio",
@@ -131,7 +137,7 @@ def xor_bytes(raw_bytes, key_bytes):
 
 def encode_proxy_token(raw_url):
     key_bytes = hashlib.sha256(SECRET_KEY.encode("utf-8")).digest()
-    xored = xor_bytes(raw_url.encode("utf-8"), key_bytes)
+    xored = xor_bytes(str(raw_url or "").encode("utf-8"), key_bytes)
     return base64.urlsafe_b64encode(xored).decode("ascii").rstrip("=")
 
 
@@ -257,6 +263,12 @@ def backend_origin():
     except Exception:
         pass
     return ""
+
+
+def _add_cors_media_headers(headers_dict):
+    headers_dict["Access-Control-Allow-Origin"] = "*"
+    headers_dict["Cross-Origin-Resource-Policy"] = "cross-origin"
+    return headers_dict
 
 
 def nt_post_worker(path, payload):
@@ -529,13 +541,32 @@ def fetch_nt_content(course_id, folder_id="0", limit=100, tab_id="275", tab_type
     return []
 
 
+def _find_vdc_in_folders(course_id, content_id, start_folder_id="0", depth=0):
+    if depth > 2:
+        return "", ""
+    items = fetch_nt_content(course_id, folder_id=start_folder_id, limit=100)
+    for it in items:
+        if str(it.get("id")) == str(content_id) or str(it.get("entity_id")) == str(content_id):
+            vdc = str(it.get("vdc_id") or "").strip()
+            yt = str(it.get("youtube_id") or "").strip()
+            if vdc or yt:
+                return vdc, yt
+    for it in items:
+        if it.get("type") == "folder":
+            fid = str(it.get("id") or "")
+            if fid and fid != str(start_folder_id):
+                vdc, yt = _find_vdc_in_folders(course_id, content_id, fid, depth + 1)
+                if vdc or yt:
+                    return vdc, yt
+    return "", ""
+
+
 def resolve_nt_pdf(params):
     raw_url = str(params.get("pdf_url") or params.get("fileUrl") or params.get("url") or "").strip()
     title = str(params.get("title") or "Document").strip()
     course_id = clean_course_id(params.get("course_id") or params.get("batch_id") or "")
     content_id = str(params.get("content_id") or params.get("entity_id") or params.get("id") or "").strip()
 
-    # Primary: Learn Topper worker GET /content-details?content_id=...&course_id=...
     if not raw_url and course_id and content_id:
         cd = nt_get_worker_content_details(course_id, content_id)
         if cd:
@@ -560,6 +591,7 @@ def resolve_nt_pdf(params):
         "title": title,
         "streamType": "pdf",
         "url": full_inline,
+        "viewUrl": full_inline,
         "fileUrl": full_inline,
         "file_url": full_inline,
         "pdfUrl": full_inline,
@@ -573,9 +605,9 @@ def resolve_nt_stream(params):
     vdc_id = str(params.get("vdc_id") or params.get("vdcId") or "").strip()
     youtube_id = str(params.get("youtube_id") or params.get("youtubeId") or "").strip()
     course_id = clean_course_id(params.get("batch_id") or params.get("course_id") or "")
+    folder_id = str(params.get("folder_id") or params.get("parent_id") or "0").strip()
     content_id = str(params.get("content_id") or params.get("entity_id") or params.get("vid") or params.get("id") or "").strip()
 
-    # If vdc_id is missing, resolve from Learn Topper /content-details?content_id=...&course_id=...
     if (not vdc_id and not youtube_id) and course_id and content_id:
         cd = nt_get_worker_content_details(course_id, content_id)
         if cd:
@@ -584,6 +616,9 @@ def resolve_nt_stream(params):
             f_url = str(dec.get("file_url") or cd.get("direct_link") or "").strip()
             if not vdc_id and f_url and not f_url.startswith("http"):
                 youtube_id = f_url
+
+    if (not vdc_id and not youtube_id) and course_id and content_id:
+        vdc_id, youtube_id = _find_vdc_in_folders(course_id, content_id, folder_id)
 
     if youtube_id:
         return {
@@ -608,6 +643,30 @@ def resolve_nt_stream(params):
             )
         except Exception as exc:
             print(f"[LT_GET_URL_ERR] vdc_id={vdc_id} err={exc}")
+
+    if not hls_url and course_id and content_id:
+        try:
+            sresp = nt_session.get(
+                f"{NT_THUMB_LIVE_BASE}/api/Schedule",
+                params={
+                    "BatchId": f"nt-{course_id}",
+                    "SubjectId": folder_id or "0",
+                    "ContentId": content_id,
+                    "parentId": folder_id or "0",
+                    "folderId": folder_id or "0",
+                },
+                timeout=14,
+            )
+            if sresp.ok:
+                sdata = (sanitize_obj(sresp.json()) or {}).get("data") or {}
+                raw_u = sdata.get("url") or sdata.get("file_url") or ""
+                if "url=" in raw_u:
+                    qs = parse_qs(urlparse(raw_u).query)
+                    hls_url = unquote((qs.get("url") or [""])[0])
+                elif raw_u.startswith("http"):
+                    hls_url = raw_u
+        except Exception as exc:
+            print(f"[SH_SCHEDULE_ERR] cid={course_id} vid={content_id} err={exc}")
 
     if hls_url and is_allowed_media_url(hls_url):
         token = encode_proxy_token(hls_url)
@@ -891,6 +950,7 @@ def dispatch_gateway_action(action, params):
                 used_sid = cid
                 break
 
+        origin = backend_origin()
         for lec in lectures:
             vid = lec.get("videoId") or lec.get("scheduleId") or lec.get("id") or lec.get("_id")
             sid = lec.get("subjectId") or used_sid
@@ -931,12 +991,16 @@ def dispatch_gateway_action(action, params):
                     or ""
                 )
                 if raw_pdf:
-                    att["protectedPdfToken"] = encode_proxy_token(
-                        normalize_upstream_url(raw_pdf)
-                    )
+                    norm_pdf = normalize_upstream_url(raw_pdf)
+                    ptok = encode_proxy_token(norm_pdf)
+                    att_title = quote(str(att.get("title") or lec.get("title") or "Document"))
+                    rel_view = f"/api/protected/pdf/{ptok}?name={att_title}"
+                    rel_dl = f"/api/protected/pdf/{ptok}?name={att_title}&download=1"
+                    att["protectedPdfToken"] = ptok
+                    att["viewUrl"] = f"{origin}{rel_view}" if origin else rel_view
+                    att["downloadUrl"] = f"{origin}{rel_dl}" if origin else rel_dl
                 att.pop("rawUrl", None)
                 att.pop("proxyUrl", None)
-                att.pop("downloadUrl", None)
                 att.pop("url", None)
 
         payload = {"ok": True, "success": True, "lectures": lectures}
@@ -985,7 +1049,6 @@ def dispatch_gateway_action(action, params):
         }
 
     if action in ("item", "pdf"):
-        # If item has vdc_id or is a video, return stream + pdf info together
         course_id = clean_course_id(params.get("course_id") or params.get("batch_id") or "")
         content_id = str(params.get("content_id") or params.get("entity_id") or params.get("id") or "").strip()
         if course_id and content_id:
@@ -1008,11 +1071,14 @@ def dispatch_gateway_action(action, params):
 # ==============================================================================
 # PROTECTED HLS PLAYLIST, SEGMENT & PDF PROXY ROUTES
 # ==============================================================================
-@app.route("/api/protected/stream/<token>/playlist.m3u8", methods=["GET"])
+@app.route("/api/protected/stream/<token>/playlist.m3u8", methods=["GET", "HEAD"])
 def proxy_protected_playlist(token):
     target_url = decode_proxy_token(token)
     if not target_url:
         return Response("Invalid stream token", status=400)
+
+    if request.method == "HEAD":
+        return Response(status=200, content_type="application/vnd.apple.mpegurl", headers=_add_cors_media_headers({}))
 
     try:
         client = nt_session if is_nt_media_url(target_url) else pw_session
@@ -1050,29 +1116,36 @@ def proxy_protected_playlist(token):
             else:
                 rewritten.append(f"{origin}/api/protected/segment/{tok}")
 
+        headers = _add_cors_media_headers({
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            "X-Content-Type-Options": "nosniff",
+        })
         return Response(
             "\n".join(rewritten) + "\n",
             status=200,
             content_type="application/vnd.apple.mpegurl",
-            headers={
-                "Cache-Control": "no-cache, no-store, must-revalidate",
-                "X-Content-Type-Options": "nosniff",
-            },
+            headers=headers,
         )
     except Exception as exc:
         print(f"[HLS_PROXY_ERR] {exc}")
         return Response(f"Stream proxy error: {str(exc)}", status=502)
 
 
-@app.route("/api/protected/segment/<token>", methods=["GET"])
+@app.route("/api/protected/segment/<token>", methods=["GET", "HEAD"])
 def proxy_protected_segment(token):
     target_url = decode_proxy_token(token)
     if not target_url:
         return Response("Invalid segment token", status=400)
 
+    if request.method == "HEAD":
+        return Response(status=200, content_type="video/mp2t", headers=_add_cors_media_headers({}))
+
     try:
         client = nt_session if is_nt_media_url(target_url) else pw_session
-        upstream = client.get(target_url, stream=True, timeout=25)
+        req_headers = {}
+        if request.headers.get("Range"):
+            req_headers["Range"] = request.headers["Range"]
+        upstream = client.get(target_url, headers=req_headers, stream=True, timeout=25)
         if not upstream.ok:
             print(f"[SEG_UPSTREAM_ERR] status={upstream.status_code} host={urlparse(target_url).netloc}")
             return Response(f"Upstream segment {upstream.status_code}", status=502)
@@ -1084,21 +1157,17 @@ def proxy_protected_segment(token):
                 if chunk:
                     yield chunk
 
-        return Response(
-            generate(),
-            status=200,
-            content_type=ctype,
-            headers={
-                "Cache-Control": "private, no-store",
-                "X-Content-Type-Options": "nosniff",
-            },
-        )
+        headers = _add_cors_media_headers({
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        })
+        return Response(generate(), status=200, content_type=ctype, headers=headers)
     except Exception as exc:
         print(f"[SEG_PROXY_ERR] {exc}")
         return Response(f"Segment error: {str(exc)}", status=502)
 
 
-@app.route("/api/protected/pdf/<token>", methods=["GET"])
+@app.route("/api/protected/pdf/<token>", methods=["GET", "HEAD"])
 def proxy_protected_pdf(token):
     target_url = decode_proxy_token(token)
     if not target_url:
@@ -1110,34 +1179,37 @@ def proxy_protected_pdf(token):
     if not safe_name.lower().endswith(".pdf"):
         safe_name += ".pdf"
 
+    disp = (
+        f'attachment; filename="{safe_name}"'
+        if as_download
+        else f'inline; filename="{safe_name}"'
+    )
+    base_headers = _add_cors_media_headers({
+        "Content-Disposition": disp,
+        "Cache-Control": "private, no-store, must-revalidate",
+        "X-Content-Type-Options": "nosniff",
+        "Accept-Ranges": "bytes",
+    })
+
+    if request.method == "HEAD":
+        return Response(status=200, content_type="application/pdf", headers=base_headers)
+
     try:
         client = nt_session if is_nt_media_url(target_url) else pw_session
-        upstream = client.get(target_url, stream=True, timeout=30)
+        req_headers = {}
+        if request.headers.get("Range"):
+            req_headers["Range"] = request.headers["Range"]
+        upstream = client.get(target_url, headers=req_headers, stream=True, timeout=30)
         if not upstream.ok:
             print(f"[PDF_UPSTREAM_ERR] status={upstream.status_code} host={urlparse(target_url).netloc}")
             return Response(f"Upstream PDF {upstream.status_code}", status=502)
-
-        disp = (
-            f'attachment; filename="{safe_name}"'
-            if as_download
-            else f'inline; filename="{safe_name}"'
-        )
 
         def generate():
             for chunk in upstream.iter_content(chunk_size=65536):
                 if chunk:
                     yield chunk
 
-        return Response(
-            generate(),
-            status=200,
-            content_type="application/pdf",
-            headers={
-                "Content-Disposition": disp,
-                "Cache-Control": "private, no-store, must-revalidate",
-                "X-Content-Type-Options": "nosniff",
-            },
-        )
+        return Response(generate(), status=200, content_type="application/pdf", headers=base_headers)
     except Exception as exc:
         print(f"[PDF_PROXY_ERR] {exc}")
         return Response(f"PDF proxy error: {str(exc)}", status=502)
@@ -1161,16 +1233,12 @@ def proxy_nt_pdf_download():
                 if chunk:
                     yield chunk
 
-        return Response(
-            generate(),
-            status=200,
-            content_type="application/pdf",
-            headers={
-                "Content-Disposition": f'attachment; filename="{safe_name}"',
-                "Cache-Control": "private, no-store",
-                "X-Content-Type-Options": "nosniff",
-            },
-        )
+        headers = _add_cors_media_headers({
+            "Content-Disposition": f'attachment; filename="{safe_name}"',
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        })
+        return Response(generate(), status=200, content_type="application/pdf", headers=headers)
     except Exception as exc:
         return Response(f"Download error: {str(exc)}", status=502)
 
