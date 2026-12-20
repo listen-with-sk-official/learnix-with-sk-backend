@@ -20,18 +20,20 @@ CORS(app)
 # ==============================================================================
 SECRET_KEY = os.environ.get(
     "LERNIX_SECRET_KEY",
-    "LX_SK_99482_SUHAIL_KHAN_2026_SECURE_KEY"
+    "LX_SK_99482_SUHAIL_KHAN_2026_SECURE_KEY",
 )
 
-PW_B2_BASE = "https://studyhulkxpw.ai.studio"
+PW_B2_BASE = os.environ.get("PW_B2_BASE", "https://studyhulkxpw.ai.studio").rstrip("/")
 PW_COOKIES = os.environ.get("PW_COOKIES", "").strip()
 
 NT_UPSTREAMS = [
     os.environ.get("NT_API_BASE", "").strip(),
+    os.environ.get("NEXT_TOPPER_API", "").strip(),
     "https://nexttopper-api.vercel.app",
     "https://nt-api-alpha.vercel.app",
+    "https://next-topper-api.vercel.app",
 ]
-NT_UPSTREAMS = [u.rstrip("/") for u in NT_UPSTREAMS if u]
+NT_UPSTREAMS = list(dict.fromkeys([u.rstrip("/") for u in NT_UPSTREAMS if u]))
 
 pw_headers = {
     "User-Agent": (
@@ -73,8 +75,8 @@ def cache_get(key, ttl=240):
 
 
 def cache_set(key, val):
-    if len(_CACHE) > 500:
-        oldest = sorted(_CACHE.items(), key=lambda x: x[1][0])[:100]
+    if len(_CACHE) > 600:
+        oldest = sorted(_CACHE.items(), key=lambda x: x[1][0])[:120]
         for k, _ in oldest:
             _CACHE.pop(k, None)
     _CACHE[key] = (time.time(), val)
@@ -179,25 +181,30 @@ def sort_batches_current_first(batches):
 def normalize_upstream_url(raw):
     if not raw:
         return ""
-    if raw.startswith("http://") or raw.startswith("https://"):
+    if raw.startswith(("http://", "https://")):
         return raw
     if raw.startswith("/"):
         return f"{PW_B2_BASE}{raw}"
     return f"{PW_B2_BASE}/{raw}"
 
 
-def nt_fetch_json(path, params=None):
-    last_err = None
+def nt_fetch_json(paths, params=None):
+    if isinstance(paths, str):
+        paths = [paths]
+    errors = []
     for base in NT_UPSTREAMS:
-        try:
-            resp = nt_session.get(f"{base}{path}", params=params, timeout=18)
-            if not resp.ok:
-                last_err = f"HTTP {resp.status_code}"
-                continue
-            return resp.json()
-        except Exception as exc:
-            last_err = str(exc)
-    raise RuntimeError(last_err or "Next Topper upstream unavailable")
+        for path in paths:
+            try:
+                resp = nt_session.get(f"{base}{path}", params=params, timeout=16)
+                if not resp.ok:
+                    errors.append(f"{base}{path} -> HTTP {resp.status_code}")
+                    continue
+                payload = resp.json()
+                if isinstance(payload, (dict, list)):
+                    return sanitize_obj(payload)
+            except Exception as exc:
+                errors.append(f"{base}{path} -> {exc}")
+    raise RuntimeError(" | ".join(errors[-4:]) or "Next Topper upstream unavailable")
 
 
 # ==============================================================================
@@ -215,6 +222,7 @@ def health():
         "brand": "LEARNIX WITH SK",
         "developer": "Suhail Khan",
         "pw_suite": "b2",
+        "nt_upstreams_count": len(NT_UPSTREAMS),
     })
 
 
@@ -291,6 +299,7 @@ def api_gateway():
     try:
         result = dispatch_gateway_action(action, params)
     except Exception as exc:
+        print(f"[GATEWAY_ERR] action={action} err={exc}")
         result = {"ok": False, "error": str(exc)}
 
     resp_bytes = json.dumps(result, separators=(",", ":")).encode("utf-8")
@@ -322,7 +331,7 @@ def dispatch_gateway_action(action, params):
                     "previewImage": b.get("previewImage") or "",
                     "_sessionYear": extract_session_year(b),
                 })
-            cached = {"success": True, "batches": compact}
+            cached = {"ok": True, "success": True, "batches": compact}
             cache_set("pw_b2_batches_compact", cached)
         return cached
 
@@ -351,7 +360,7 @@ def dispatch_gateway_action(action, params):
 
         batch["subjects"] = clean_subjects
         batch["_noticesSubjects"] = notices_subjects
-        payload = {"success": True, "batch": batch}
+        payload = {"ok": True, "success": True, "batch": batch}
         cache_set(cache_key, payload)
         return payload
 
@@ -377,6 +386,7 @@ def dispatch_gateway_action(action, params):
                 lec.pop("streamUrl", None)
 
         return {
+            "ok": True,
             "success": True,
             "date": data.get("date", ""),
             "todayClasses": data.get("todayClasses") or [],
@@ -394,10 +404,8 @@ def dispatch_gateway_action(action, params):
             return cached
 
         folders = []
-        id_candidates = []
-        for candidate in [subject_id, alt_id, slug]:
-            if candidate and candidate not in id_candidates:
-                id_candidates.append(candidate)
+        id_candidates = [c for c in [subject_id, alt_id, slug] if c]
+        id_candidates = list(dict.fromkeys(id_candidates))
 
         for cid in id_candidates:
             for param_name in ("subjectId", "id", "topicId"):
@@ -416,7 +424,7 @@ def dispatch_gateway_action(action, params):
             if folders:
                 break
 
-        payload = {"success": True, "folders": folders}
+        payload = {"ok": True, "success": True, "folders": folders}
         if folders:
             cache_set(cache_key, payload)
         return payload
@@ -436,7 +444,7 @@ def dispatch_gateway_action(action, params):
 
         lectures = []
         used_sid = subject_id
-        for cid in [x for x in [subject_id, alt_id] if x]:
+        for cid in list(dict.fromkeys([x for x in [subject_id, alt_id] if x])):
             resp = pw_session.get(
                 f"{PW_B2_BASE}/api/b2/batch/{batch_id}/topic-content",
                 params={
@@ -482,7 +490,6 @@ def dispatch_gateway_action(action, params):
             lec.pop("rawVideoUrl", None)
             lec.pop("streamUrl", None)
 
-            # Support both attachments[] and direct PDF fields on item
             attachments = lec.get("attachments") or []
             if not attachments and (lec.get("pdfUrl") or lec.get("fileUrl") or lec.get("url")):
                 attachments = [{
@@ -508,37 +515,67 @@ def dispatch_gateway_action(action, params):
                 att.pop("downloadUrl", None)
                 att.pop("url", None)
 
-        payload = {"success": True, "lectures": lectures}
+        payload = {"ok": True, "success": True, "lectures": lectures}
         if lectures:
             cache_set(cache_key, payload)
         return payload
 
-    # -------------------- NEXT TOPPER ORIGINAL UNTOUCHED ACTIONS --------------------
+    # -------------------- NEXT TOPPER ACTIONS (NORMALIZED + FALLBACK) --------------------
     if action == "batches":
         cached = cache_get("nt_batches_all", ttl=240)
         if cached is not None:
             return cached
-        data = nt_fetch_json("/batches")
-        rows = extract_list_any(data, ["batches", "data"])
-        payload = data if isinstance(data, dict) and rows else {"batches": rows}
+        data = nt_fetch_json(["/batches", "/api/batches", "/nt/batches"])
+        rows = extract_list_any(data, ["batches", "data", "courses", "items"])
+        payload = {"ok": True, "batches": rows}
         if rows:
             cache_set("nt_batches_all", payload)
         return payload
 
     if action == "details":
-        return nt_fetch_json("/details", params=params)
+        data = nt_fetch_json(["/details", "/api/details", "/nt/details"], params=params)
+        if isinstance(data, dict):
+            data.setdefault("ok", True)
+            return data
+        return {"ok": True, "details": {"data": data}}
 
     if action == "content":
-        return nt_fetch_json("/content", params=params)
+        data = nt_fetch_json(["/content", "/api/content", "/nt/content"], params=params)
+        if isinstance(data, dict):
+            data.setdefault("ok", True)
+            return data
+        return {"ok": True, "content": {"data": data}}
 
     if action == "live":
-        return nt_fetch_json("/live", params=params)
+        data = nt_fetch_json(["/live", "/api/live", "/nt/live"], params=params)
+        if isinstance(data, dict):
+            data.setdefault("ok", True)
+            return data
+        return {"ok": True, "data": data}
 
     if action == "item":
-        return nt_fetch_json("/item", params=params)
+        data = nt_fetch_json(["/item", "/api/item", "/nt/item"], params=params)
+        if isinstance(data, dict):
+            data.setdefault("ok", True)
+            return data
+        return {"ok": True, "data": data}
 
     if action == "stream":
-        return nt_fetch_json("/stream", params=params)
+        data = nt_fetch_json(["/stream", "/api/stream", "/nt/stream"], params=params)
+        if isinstance(data, dict):
+            stream_url = (
+                data.get("stream_url")
+                or data.get("url")
+                or data.get("m3u8")
+                or data.get("data", {}).get("stream_url")
+                if isinstance(data.get("data"), dict)
+                else ""
+            )
+            data.setdefault("ok", bool(stream_url))
+            if stream_url:
+                data["stream_url"] = stream_url
+            return data
+        return {"ok": False, "error": "Invalid stream payload"}
 
     return {"ok": False, "error": "Unknown gateway action"}
 
@@ -587,7 +624,10 @@ def proxy_protected_playlist(token):
             "\n".join(rewritten) + "\n",
             status=200,
             content_type="application/vnd.apple.mpegurl",
-            headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
+            headers={
+                "Cache-Control": "no-cache, no-store, must-revalidate",
+                "X-Content-Type-Options": "nosniff",
+            },
         )
     except Exception as exc:
         return Response(f"Stream proxy error: {str(exc)}", status=502)
@@ -613,7 +653,10 @@ def proxy_protected_segment(token):
             generate(),
             status=200,
             content_type=ctype,
-            headers={"Cache-Control": "private, max-age=120"},
+            headers={
+                "Cache-Control": "private, no-store",
+                "X-Content-Type-Options": "nosniff",
+            },
         )
     except Exception as exc:
         return Response(f"Segment error: {str(exc)}", status=502)
@@ -651,7 +694,9 @@ def proxy_protected_pdf(token):
             content_type="application/pdf",
             headers={
                 "Content-Disposition": disp,
-                "Cache-Control": "no-store, must-revalidate",
+                "Cache-Control": "private, no-store, must-revalidate",
+                "X-Content-Type-Options": "nosniff",
+                "X-Frame-Options": "SAMEORIGIN",
             },
         )
     except Exception as exc:
@@ -680,7 +725,11 @@ def proxy_nt_pdf_download():
             generate(),
             status=200,
             content_type="application/pdf",
-            headers={"Content-Disposition": f'attachment; filename="{safe_name}"'},
+            headers={
+                "Content-Disposition": f'attachment; filename="{safe_name}"',
+                "Cache-Control": "private, no-store",
+                "X-Content-Type-Options": "nosniff",
+            },
         )
     except Exception as exc:
         return Response(f"Download error: {str(exc)}", status=502)
