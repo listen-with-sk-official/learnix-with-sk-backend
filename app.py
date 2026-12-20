@@ -265,9 +265,26 @@ def backend_origin():
     return ""
 
 
+def _pick_nested(d, keys):
+    if not isinstance(d, dict):
+        return ""
+    for k in keys:
+        v = d.get(k)
+        if v not in (None, "", []):
+            return str(v).strip()
+    for sub in ("params", "data", "item", "lecture", "payload"):
+        sd = d.get(sub)
+        if isinstance(sd, dict):
+            found = _pick_nested(sd, keys)
+            if found:
+                return found
+    return ""
+
+
 def _add_cors_media_headers(headers_dict):
     headers_dict["Access-Control-Allow-Origin"] = "*"
     headers_dict["Cross-Origin-Resource-Policy"] = "cross-origin"
+    headers_dict["Content-Security-Policy"] = "frame-ancestors *"
     return headers_dict
 
 
@@ -562,10 +579,11 @@ def _find_vdc_in_folders(course_id, content_id, start_folder_id="0", depth=0):
 
 
 def resolve_nt_pdf(params):
-    raw_url = str(params.get("pdf_url") or params.get("fileUrl") or params.get("url") or "").strip()
-    title = str(params.get("title") or "Document").strip()
-    course_id = clean_course_id(params.get("course_id") or params.get("batch_id") or "")
-    content_id = str(params.get("content_id") or params.get("entity_id") or params.get("id") or "").strip()
+    p = params if isinstance(params, dict) else {}
+    raw_url = _pick_nested(p, ["pdf_url", "pdfUrl", "fileUrl", "file_url", "url", "direct_link"])
+    title = _pick_nested(p, ["title", "name"]) or "Document"
+    course_id = clean_course_id(_pick_nested(p, ["course_id", "courseId", "batch_id", "batchId", "cid"]))
+    content_id = _pick_nested(p, ["content_id", "contentId", "entity_id", "entityId", "id"])
 
     if not raw_url and course_id and content_id:
         cd = nt_get_worker_content_details(course_id, content_id)
@@ -579,9 +597,12 @@ def resolve_nt_pdf(params):
         return {"ok": False, "success": False, "error": "PDF URL not found"}
 
     token = encode_proxy_token(raw_url)
-    rel_inline = f"/api/protected/pdf/{token}?name={quote(title)}"
-    rel_dl = f"/api/protected/pdf/{token}?name={quote(title)}&download=1"
+    q_name = quote(str(title))
+    rel_viewer = f"/api/protected/pdf/{token}?viewer=1&name={q_name}"
+    rel_inline = f"/api/protected/pdf/{token}?name={q_name}"
+    rel_dl = f"/api/protected/pdf/{token}?name={q_name}&download=1"
     origin = backend_origin()
+    full_viewer = f"{origin}{rel_viewer}" if origin else rel_viewer
     full_inline = f"{origin}{rel_inline}" if origin else rel_inline
     full_dl = f"{origin}{rel_dl}" if origin else rel_dl
 
@@ -590,6 +611,7 @@ def resolve_nt_pdf(params):
         "success": True,
         "title": title,
         "streamType": "pdf",
+        "viewerUrl": full_viewer,
         "url": full_inline,
         "viewUrl": full_inline,
         "fileUrl": full_inline,
@@ -602,11 +624,13 @@ def resolve_nt_pdf(params):
 
 
 def resolve_nt_stream(params):
-    vdc_id = str(params.get("vdc_id") or params.get("vdcId") or "").strip()
-    youtube_id = str(params.get("youtube_id") or params.get("youtubeId") or "").strip()
-    course_id = clean_course_id(params.get("batch_id") or params.get("course_id") or "")
-    folder_id = str(params.get("folder_id") or params.get("parent_id") or "0").strip()
-    content_id = str(params.get("content_id") or params.get("entity_id") or params.get("vid") or params.get("id") or "").strip()
+    p = params if isinstance(params, dict) else {}
+    vdc_id = _pick_nested(p, ["vdc_id", "vdcId", "vdc"])
+    youtube_id = _pick_nested(p, ["youtube_id", "youtubeId", "yt_id", "ytId"])
+    batch_raw = _pick_nested(p, ["batch_id", "batchId", "course_id", "courseId", "cid", "BatchId"])
+    course_id = clean_course_id(batch_raw)
+    folder_id = _pick_nested(p, ["folder_id", "folderId", "parent_id", "parentId", "subject_id", "subjectId"]) or "0"
+    content_id = _pick_nested(p, ["content_id", "contentId", "entity_id", "entityId", "vid", "videoId", "id", "ContentId"])
 
     if (not vdc_id and not youtube_id) and course_id and content_id:
         cd = nt_get_worker_content_details(course_id, content_id)
@@ -685,7 +709,7 @@ def resolve_nt_stream(params):
             "protectedStreamToken": token,
         }
 
-    print(f"[NT_STREAM_MISS] cid={course_id} content_id={content_id} vdc_id={vdc_id}")
+    print(f"[NT_STREAM_MISS] cid={course_id} content_id={content_id} vdc_id={vdc_id} keys={list(p.keys())}")
     return {"ok": False, "success": False, "error": "Stream not available"}
 
 
@@ -994,9 +1018,11 @@ def dispatch_gateway_action(action, params):
                     norm_pdf = normalize_upstream_url(raw_pdf)
                     ptok = encode_proxy_token(norm_pdf)
                     att_title = quote(str(att.get("title") or lec.get("title") or "Document"))
+                    rel_viewer = f"/api/protected/pdf/{ptok}?viewer=1&name={att_title}"
                     rel_view = f"/api/protected/pdf/{ptok}?name={att_title}"
                     rel_dl = f"/api/protected/pdf/{ptok}?name={att_title}&download=1"
                     att["protectedPdfToken"] = ptok
+                    att["viewerUrl"] = f"{origin}{rel_viewer}" if origin else rel_viewer
                     att["viewUrl"] = f"{origin}{rel_view}" if origin else rel_view
                     att["downloadUrl"] = f"{origin}{rel_dl}" if origin else rel_dl
                 att.pop("rawUrl", None)
@@ -1020,16 +1046,16 @@ def dispatch_gateway_action(action, params):
         return payload
 
     if action == "details":
-        course_id = params.get("course_id") or params.get("batch_id") or ""
+        course_id = _pick_nested(params, ["course_id", "courseId", "batch_id", "batchId"])
         return fetch_nt_overview(course_id)
 
     if action == "live":
-        course_id = params.get("course_id") or params.get("batch_id") or ""
+        course_id = _pick_nested(params, ["course_id", "courseId", "batch_id", "batchId"])
         return fetch_nt_live(course_id)
 
     if action in ("content", "folders"):
-        course_id = params.get("course_id") or params.get("batch_id") or ""
-        folder_id = str(params.get("folder_id") or params.get("parent_id") or "0")
+        course_id = _pick_nested(params, ["course_id", "courseId", "batch_id", "batchId"])
+        folder_id = _pick_nested(params, ["folder_id", "folderId", "parent_id", "parentId"]) or "0"
         limit = int(params.get("limit") or 100)
         tab_id = str(params.get("tab_id") or "275")
         tab_type = str(params.get("tab_type") or "content")
@@ -1049,12 +1075,12 @@ def dispatch_gateway_action(action, params):
         }
 
     if action in ("item", "pdf"):
-        course_id = clean_course_id(params.get("course_id") or params.get("batch_id") or "")
-        content_id = str(params.get("content_id") or params.get("entity_id") or params.get("id") or "").strip()
+        course_id = clean_course_id(_pick_nested(params, ["course_id", "courseId", "batch_id", "batchId"]))
+        content_id = _pick_nested(params, ["content_id", "contentId", "entity_id", "entityId", "id"])
         if course_id and content_id:
             cd = nt_get_worker_content_details(course_id, content_id)
             dec = cd.get("decrypted_data") if isinstance(cd.get("decrypted_data"), dict) else {}
-            vdc = str(dec.get("vdc_id") or cd.get("vdc_id") or params.get("vdc_id") or "").strip()
+            vdc = str(dec.get("vdc_id") or cd.get("vdc_id") or _pick_nested(params, ["vdc_id", "vdcId"]) or "").strip()
             if vdc:
                 merged_params = {**params, "vdc_id": vdc, "content_id": content_id, "course_id": course_id}
                 st = resolve_nt_stream(merged_params)
@@ -1174,10 +1200,35 @@ def proxy_protected_pdf(token):
         return Response("Invalid PDF token", status=400)
 
     as_download = request.args.get("download", "0") == "1"
+    as_viewer = request.args.get("viewer", "0") == "1"
     raw_name = request.args.get("name", "LEARNIX_WITH_SK_Document.pdf")
     safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", raw_name)
     if not safe_name.lower().endswith(".pdf"):
         safe_name += ".pdf"
+
+    # Same-tab/in-modal View PDF + Download page (no external tab jump needed)
+    if as_viewer and not as_download and request.method == "GET":
+        origin = backend_origin()
+        inline_url = f"{origin}/api/protected/pdf/{quote(token)}?name={quote(safe_name)}"
+        dl_url = f"{origin}/api/protected/pdf/{quote(token)}?name={quote(safe_name)}&download=1"
+        html = f"""<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{safe_name}</title>
+<style>
+  body{{margin:0;background:#0b0f19;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;height:100vh}}
+  .bar{{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;background:#131a2a;border-bottom:1px solid #25304a}}
+  .title{{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+  .btn{{padding:8px 12px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:600;color:#fff;background:#16a34a;white-space:nowrap}}
+  iframe{{flex:1;width:100%;border:0;background:#111}}
+</style></head>
+<body>
+  <div class="bar">
+    <div class="title">{safe_name}</div>
+    <a class="btn" href="{dl_url}" download="{safe_name}">Download</a>
+  </div>
+  <iframe src="{inline_url}" allow="autoplay"></iframe>
+</body></html>"""
+        return Response(html, status=200, content_type="text/html", headers=_add_cors_media_headers({"Cache-Control": "no-store"}))
 
     disp = (
         f'attachment; filename="{safe_name}"'
