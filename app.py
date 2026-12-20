@@ -9,7 +9,7 @@ import secrets
 from urllib.parse import urljoin, quote, unquote, urlparse, parse_qs
 
 import requests
-from flask import Flask, request, jsonify, Response, send_from_directory, stream_with_context
+from flask import Flask, request, jsonify, Response, send_from_directory
 from flask_cors import CORS
 
 app = Flask(__name__, static_folder=".", static_url_path="")
@@ -26,10 +26,10 @@ SECRET_KEY = os.environ.get(
 PW_B2_BASE = os.environ.get("PW_B2_BASE", "https://studyhulkxpw.ai.studio").rstrip("/")
 PW_COOKIES = os.environ.get("PW_COOKIES", "").strip()
 
-NT_BASE = (
-    os.environ.get("NT_API_BASE", "").strip()
-    or os.environ.get("NEXT_TOPPER_API", "").strip()
-    or "https://studyhulk.ai.studio"
+# Learn Topper = primary Next Topper data & stream source
+NT_WORKER_BASE = os.environ.get(
+    "NT_WORKER_BASE",
+    "https://nt.learn-topper.workers.dev",
 ).rstrip("/")
 
 NT_BATCHES_FALLBACK_URL = os.environ.get(
@@ -37,20 +37,11 @@ NT_BATCHES_FALLBACK_URL = os.environ.get(
     "https://learntopper.pages.dev/api/nt/batches.json",
 ).strip()
 
-NT_WORKER_BASE = os.environ.get(
-    "NT_WORKER_BASE",
-    "https://nt.learn-topper.workers.dev",
-).rstrip("/")
-
-NT_UPSTREAMS = [
-    os.environ.get("NT_API_BASE", "").strip(),
-    os.environ.get("NEXT_TOPPER_API", "").strip(),
+# Study Hulk = ONLY for subject thumbnails & live classes
+NT_THUMB_LIVE_BASE = os.environ.get(
+    "NT_API_BASE",
     "https://studyhulk.ai.studio",
-    "https://nexttopper-api.vercel.app",
-    "https://nt-api-alpha.vercel.app",
-    "https://next-topper-api.vercel.app",
-]
-NT_UPSTREAMS = list(dict.fromkeys([u.rstrip("/") for u in NT_UPSTREAMS if u]))
+).rstrip("/")
 
 ALLOWED_MEDIA_HOSTS = {
     "dylnd2lqy6eys.cloudfront.net",
@@ -92,7 +83,7 @@ nt_session.headers.update({
         "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
     ),
     "Accept": "application/json, text/plain, */*",
-    "Referer": f"{NT_BASE}/",
+    "Referer": f"{NT_WORKER_BASE}/",
 })
 
 _CACHE = {}
@@ -239,48 +230,19 @@ def clean_course_id(val):
     return re.sub(r"^nt[-_:]?", "", s, flags=re.I)
 
 
-def unwrap_hls_target(raw_url):
-    if not raw_url:
-        return ""
-    if raw_url.startswith("/"):
-        raw_url = f"{NT_BASE}{raw_url}"
-    parsed = urlparse(raw_url)
-    if parsed.path.endswith("/api/nt/hls"):
-        qs = parse_qs(parsed.query)
-        inner = (qs.get("url") or [""])[0]
-        if inner:
-            return unquote(inner)
-    return raw_url
-
-
-def nt_fetch_json(paths, params=None):
-    if isinstance(paths, str):
-        paths = [paths]
-    errors = []
-    for base in NT_UPSTREAMS:
-        for path in paths:
-            try:
-                resp = nt_session.get(f"{base}{path}", params=params, timeout=16)
-                if not resp.ok:
-                    errors.append(f"{base}{path} -> HTTP {resp.status_code}")
-                    continue
-                payload = resp.json()
-                if isinstance(payload, (dict, list)):
-                    return sanitize_obj(payload)
-            except Exception as exc:
-                errors.append(f"{base}{path} -> {exc}")
-    raise RuntimeError(" | ".join(errors[-4:]) or "Next Topper upstream unavailable")
-
-
 def nt_post_worker(path, payload):
-    headers = {"Content-Type": "application/json"}
-    resp = nt_session.post(f"{NT_WORKER_BASE}{path}", json=payload, headers=headers, timeout=18)
+    resp = nt_session.post(
+        f"{NT_WORKER_BASE}{path}",
+        json=payload,
+        headers={"Content-Type": "application/json"},
+        timeout=18,
+    )
     resp.raise_for_status()
     return sanitize_obj(resp.json())
 
 
 # ==============================================================================
-# NEXT TOPPER NORMALIZATION & MERGED FETCHERS
+# LEARN TOPPER PRIMARY + STUDY HULK (THUMBNAILS & LIVE ONLY)
 # ==============================================================================
 def normalize_nt_batch(row):
     raw_id = row.get("batchid") or row.get("id") or ""
@@ -301,22 +263,67 @@ def normalize_nt_batch(row):
         "start_date": row.get("start_date") or row.get("startDate") or "",
         "end_date": row.get("end_date") or row.get("endDate") or "",
         "category": row.get("category") or row.get("template") or "",
-        "is_new": row.get("is_new", ""),
-        "is_trending": row.get("is_trending", ""),
         "provider": "next_topper",
     }
 
 
-def normalize_nt_content_item(item, course_id, parent_folder_id="0"):
-    itype = item.get("type", "folder")
+def fetch_studyhulk_subject_thumbs(course_id):
+    cid = clean_course_id(course_id)
+    cache_key = f"sh_subj_thumbs_{cid}"
+    cached = cache_get(cache_key, ttl=900)
+    if cached is not None:
+        return cached
+
+    thumbs = {}
+    try:
+        resp = nt_session.get(
+            f"{NT_THUMB_LIVE_BASE}/api/nt/details",
+            params={"course_id": cid, "type": "content", "limit": 100},
+            timeout=12,
+        )
+        if resp.ok:
+            data = sanitize_obj(resp.json())
+            for it in (data.get("data") or []):
+                nested = it.get("data") if isinstance(it.get("data"), dict) else {}
+                title = (it.get("title") or nested.get("title") or "").strip().lower()
+                thumb = it.get("thumbnail") or nested.get("thumbnail") or ""
+                if title and thumb:
+                    thumbs[title] = thumb
+    except Exception as exc:
+        print(f"[SH_THUMB_ERR] cid={cid} err={exc}")
+
+    cache_set(cache_key, thumbs)
+    return thumbs
+
+
+def _extract_pdf_url_from_item(item, nested):
+    for cand in [
+        item.get("pdf_url"),
+        item.get("file_url"),
+        item.get("url"),
+        nested.get("pdf_url"),
+        nested.get("file_url"),
+        nested.get("url"),
+    ]:
+        s = str(cand or "").strip()
+        if s.lower().endswith(".pdf") or ".pdf?" in s.lower():
+            if s.startswith("/"):
+                s = f"{NT_WORKER_BASE}{s}"
+            if is_allowed_media_url(s):
+                return s
+    return ""
+
+
+def normalize_nt_content_item(item, course_id, parent_folder_id="0", subj_thumbs=None):
+    itype = str(item.get("type") or "folder").lower()
     entity_id = str(item.get("entity_id") or item.get("id") or "")
     nested = item.get("data") if isinstance(item.get("data"), dict) else {}
     title = item.get("title") or nested.get("title") or "Untitled"
     thumb = item.get("thumbnail") or nested.get("thumbnail") or ""
 
     counts = item.get("content_counts") or nested.get("content_counts") or {}
-    file_url = item.get("file_url") or nested.get("file_url") or ""
-    vdc_id = item.get("vdc_id") or nested.get("vdc_id") or ""
+    file_url = str(item.get("file_url") or nested.get("file_url") or "").strip()
+    vdc_id = str(item.get("vdc_id") or nested.get("vdc_id") or "").strip()
     is_youtube = int(item.get("is_youtube") or nested.get("is_youtube") or 0)
     file_type = int(item.get("file_type") or nested.get("file_type") or (1 if itype == "folder" else 2))
 
@@ -325,8 +332,22 @@ def normalize_nt_content_item(item, course_id, parent_folder_id="0"):
         yt_id = file_url
 
     is_folder = (itype == "folder" or file_type == 1)
-    folder_icon = YELLOW_FOLDER_ICON if is_folder else ""
-    display_thumb = thumb or (YELLOW_FOLDER_ICON if is_folder else "")
+    if is_folder:
+        if str(parent_folder_id) == "0":
+            # Subject level: Learn Topper thumb -> fallback to Study Hulk subject thumbnail
+            if not thumb and subj_thumbs:
+                thumb = subj_thumbs.get(title.strip().lower(), "")
+            display_thumb = thumb or YELLOW_FOLDER_ICON
+        else:
+            # Sub-folders (Worksheet, Schedule, Lecture, Notes, Test, DPP): yellow folder
+            display_thumb = YELLOW_FOLDER_ICON
+        folder_icon = YELLOW_FOLDER_ICON
+    else:
+        display_thumb = thumb
+        folder_icon = ""
+
+    pdf_url = _extract_pdf_url_from_item(item, nested)
+    pdf_token = encode_proxy_token(pdf_url) if pdf_url else ""
 
     return {
         "id": entity_id,
@@ -345,81 +366,62 @@ def normalize_nt_content_item(item, course_id, parent_folder_id="0"):
         "is_youtube": is_youtube,
         "youtube_id": yt_id,
         "vdc_id": vdc_id,
-        "file_url": file_url if is_allowed_media_url(file_url) else "",
-        "has_stream": bool(vdc_id or file_url or yt_id),
+        "pdf_url": pdf_url,
+        "protectedPdfToken": pdf_token,
+        "has_stream": bool(vdc_id or yt_id or file_url.endswith(".m3u8")),
     }
 
 
-def fetch_merged_nt_batches():
+def fetch_learntopper_batches():
     batches = []
     seen = set()
 
-    # 1. Primary studyhulk /api/nt/batches
-    try:
-        data = nt_fetch_json(["/api/nt/batches", "/nt/batches", "/batches"])
-        catalog = data.get("catalog") if isinstance(data, dict) else {}
-        rows = (catalog or {}).get("batches") or extract_list_any(data, ["batches", "data", "courses", "items"])
-        for r in rows:
-            nb = normalize_nt_batch(r)
-            key = nb["course_id"] or nb["title"].strip().lower()
-            if key and key not in seen:
-                seen.add(key)
-                batches.append(nb)
-    except Exception as exc:
-        print(f"[NT_BATCHES_PRIMARY_ERR] {exc}")
-
-    # 2. Secondary learntopper.pages.dev/api/nt/batches.json
+    # Primary: learntopper.pages.dev/api/nt/batches.json
     if NT_BATCHES_FALLBACK_URL:
         try:
             resp = nt_session.get(NT_BATCHES_FALLBACK_URL, timeout=16)
             resp.raise_for_status()
             fb = sanitize_obj(resp.json())
-            fb_rows = []
+            rows = []
             if isinstance(fb, dict):
                 for bucket in ("new", "trending", "batches", "data"):
                     val = fb.get(bucket)
                     if isinstance(val, list):
-                        fb_rows.extend(val)
+                        rows.extend(val)
             elif isinstance(fb, list):
-                fb_rows = fb
-            for r in fb_rows:
+                rows = fb
+            for r in rows:
                 nb = normalize_nt_batch(r)
                 key = nb["course_id"] or nb["title"].strip().lower()
                 if key and key not in seen:
                     seen.add(key)
                     batches.append(nb)
         except Exception as exc:
-            print(f"[NT_BATCHES_FALLBACK_ERR] {exc}")
+            print(f"[LT_BATCHES_ERR] {exc}")
 
     return sort_batches_current_first(batches)
 
 
-def fetch_merged_nt_overview(course_id):
+def fetch_nt_overview(course_id):
     cid = clean_course_id(course_id)
-    try:
-        data = nt_fetch_json(["/api/nt/details"], params={"course_id": cid, "type": "overview"})
-        if isinstance(data, dict) and (data.get("success") or data.get("data")):
-            data.setdefault("ok", True)
-            return data
-    except Exception as exc:
-        print(f"[NT_OVERVIEW_PRIMARY_ERR] {exc}")
-
     try:
         wdata = nt_post_worker("/course/course-details", {"course_id": str(cid), "parent_id": "0"})
         first = wdata[0] if isinstance(wdata, list) and wdata else wdata
         if isinstance(first, dict) and first.get("data"):
             ov = first["data"][0] if isinstance(first["data"], list) else first["data"]
-            return {"ok": True, "success": True, "data": ov.get("data", []), "source": "worker"}
+            return {"ok": True, "success": True, "data": ov.get("data", []), "source": "learntopper"}
     except Exception as exc:
-        print(f"[NT_OVERVIEW_WORKER_ERR] {exc}")
-
+        print(f"[LT_OVERVIEW_ERR] {exc}")
     return {"ok": False, "success": False, "data": []}
 
 
-def fetch_merged_nt_live(course_id):
+def fetch_nt_live(course_id):
+    # Study Hulk ONLY for live classes
     cid = clean_course_id(course_id)
     try:
-        data = nt_fetch_json(["/api/nt/live"], params={"course_id": cid})
+        resp = nt_session.get(f"{NT_THUMB_LIVE_BASE}/api/nt/live", params={"course_id": cid}, timeout=15)
+        resp.raise_for_status()
+        data = sanitize_obj(resp.json())
         if isinstance(data, dict):
             return {
                 "ok": True,
@@ -430,15 +432,15 @@ def fetch_merged_nt_live(course_id):
                 "todayNotes": data.get("todayNotes") or [],
             }
     except Exception as exc:
-        print(f"[NT_LIVE_ERR] {exc}")
+        print(f"[SH_LIVE_ERR] cid={cid} err={exc}")
     return {"ok": True, "success": True, "todayIso": "", "todayDisplay": "", "liveClasses": [], "todayNotes": []}
 
 
-def fetch_merged_nt_content(course_id, folder_id="0", limit=100):
+def fetch_nt_content(course_id, folder_id="0", limit=100, tab_id="275", tab_type="content"):
     cid = clean_course_id(course_id)
     fid = str(folder_id or "0")
+    subj_thumbs = fetch_studyhulk_subject_thumbs(cid) if fid == "0" else {}
 
-    worker_items = []
     try:
         wdata = nt_post_worker(
             "/course/all-content",
@@ -450,118 +452,91 @@ def fetch_merged_nt_content(course_id, folder_id="0", limit=100):
                 "keyword": "",
                 "is_free": "",
                 "parent_course_id": "0",
-                "tab_id": "275",
-                "tab_type": "content",
+                "tab_id": str(tab_id or "275"),
+                "tab_type": str(tab_type or "content"),
             },
         )
         rows = wdata.get("data") if isinstance(wdata, dict) else []
         if isinstance(rows, list):
-            worker_items = [normalize_nt_content_item(it, cid, fid) for it in rows]
+            return [normalize_nt_content_item(it, cid, fid, subj_thumbs=subj_thumbs) for it in rows]
     except Exception as exc:
-        print(f"[NT_CONTENT_WORKER_ERR] {exc}")
-
-    nt_items = []
-    try:
-        params = {"course_id": cid, "type": "content", "limit": limit}
-        if fid != "0":
-            params["folder_id"] = fid
-        ndata = nt_fetch_json(["/api/nt/details"], params=params)
-        rows = ndata.get("data") if isinstance(ndata, dict) else []
-        if isinstance(rows, list):
-            nt_items = [normalize_nt_content_item(it, cid, fid) for it in rows]
-    except Exception as exc:
-        print(f"[NT_CONTENT_PRIMARY_ERR] {exc}")
-
-    if worker_items and nt_items:
-        nt_by_title = {x["title"].strip().lower(): x for x in nt_items if x.get("thumbnail")}
-        merged = []
-        seen_ids = set()
-        for it in worker_items:
-            tkey = it["title"].strip().lower()
-            src = nt_by_title.get(tkey)
-            if src:
-                if fid == "0" and src.get("thumbnail"):
-                    it["thumbnail"] = src["thumbnail"]
-                elif it.get("type") != "folder" and src.get("thumbnail"):
-                    it["thumbnail"] = src["thumbnail"]
-                if not it.get("vdc_id") and src.get("vdc_id"):
-                    it["vdc_id"] = src["vdc_id"]
-                if not it.get("youtube_id") and src.get("youtube_id"):
-                    it["youtube_id"] = src["youtube_id"]
-            if it.get("type") == "folder":
-                it["folder_icon"] = YELLOW_FOLDER_ICON
-                if fid != "0":
-                    it["thumbnail"] = YELLOW_FOLDER_ICON
-            seen_ids.add(it["id"])
-            merged.append(it)
-        for it in nt_items:
-            if it["id"] not in seen_ids:
-                if it.get("type") == "folder":
-                    it["folder_icon"] = YELLOW_FOLDER_ICON
-                    if fid != "0":
-                        it["thumbnail"] = YELLOW_FOLDER_ICON
-                merged.append(it)
-        return merged
-
-    out = worker_items or nt_items
-    for it in out:
-        if it.get("type") == "folder":
-            it["folder_icon"] = YELLOW_FOLDER_ICON
-            if fid != "0":
-                it["thumbnail"] = YELLOW_FOLDER_ICON
-    return out
+        print(f"[LT_CONTENT_ERR] cid={cid} fid={fid} err={exc}")
+    return []
 
 
-def resolve_merged_nt_pdf(course_id, content_id, folder_id="0"):
-    cid = clean_course_id(course_id)
-    data = nt_fetch_json(
-        ["/api/nt/content"],
-        params={"course_id": cid, "content_id": content_id, "folder_id": folder_id},
-    )
-    raw_file_url = data.get("fileUrl") or data.get("directUrl") or data.get("streamUrl") or ""
-    target_pdf = ""
-    if "url=" in raw_file_url:
-        qs = parse_qs(urlparse(raw_file_url).query)
-        target_pdf = unquote((qs.get("url") or [""])[0])
-    elif is_allowed_media_url(raw_file_url):
-        target_pdf = raw_file_url
+def resolve_nt_pdf(params):
+    raw_url = str(params.get("pdf_url") or params.get("fileUrl") or params.get("url") or "").strip()
+    title = str(params.get("title") or "Document").strip()
+    course_id = clean_course_id(params.get("course_id") or params.get("batch_id") or "")
+    content_id = str(params.get("content_id") or params.get("id") or "").strip()
+    folder_id = str(params.get("folder_id") or "0").strip()
 
-    title = data.get("title") or "Document"
-    proxied_pdf = ""
-    if target_pdf and is_allowed_media_url(target_pdf):
-        proxied_pdf = f"/api/nt/pdf?url={quote(target_pdf, safe='')}&title={quote(str(title))}"
+    if not raw_url and course_id and content_id:
+        for fid in list(dict.fromkeys([folder_id, "0"])):
+            items = fetch_nt_content(course_id, folder_id=fid, limit=100)
+            for it in items:
+                if str(it.get("id")) == content_id and it.get("pdf_url"):
+                    raw_url = it["pdf_url"]
+                    title = it.get("title") or title
+                    break
+            if raw_url:
+                break
 
+    if not raw_url or not is_allowed_media_url(raw_url):
+        print(f"[NT_PDF_MISS] cid={course_id} fid={folder_id} content_id={content_id} raw_url={raw_url}")
+        return {"ok": False, "error": "PDF URL not found"}
+
+    token = encode_proxy_token(raw_url)
+    proxied_inline = f"/api/protected/pdf/{token}?name={quote(title)}"
+    proxied_dl = f"/api/protected/pdf/{token}?name={quote(title)}&download=1"
     return {
-        "ok": bool(data.get("success", True)),
+        "ok": True,
+        "success": True,
         "title": title,
-        "streamType": data.get("streamType") or "pdf",
-        "fileUrl": proxied_pdf or raw_file_url,
-        "downloadUrl": f"{proxied_pdf}&download=1" if proxied_pdf else "",
-        "protectedPdfToken": encode_proxy_token(target_pdf) if target_pdf else "",
+        "streamType": "pdf",
+        "url": proxied_inline,
+        "fileUrl": proxied_inline,
+        "pdfUrl": proxied_inline,
+        "downloadUrl": proxied_dl,
+        "protectedPdfToken": token,
     }
 
 
-def resolve_merged_nt_stream(params):
-    batch_id = str(params.get("batch_id") or params.get("course_id") or "").strip()
-    cid = clean_course_id(batch_id)
-    nt_batch_id = batch_id if batch_id.startswith("nt-") else f"nt-{cid}"
-    subject_id = str(params.get("subject_id") or params.get("parent_id") or params.get("folder_id") or "0")
-    content_id = str(params.get("content_id") or params.get("vid") or "")
-    parent_id = str(params.get("parent_id") or params.get("folder_id") or "0")
-    folder_id = str(params.get("folder_id") or "0")
-    vdc_id = str(params.get("vdc_id") or "")
-    youtube_id = str(params.get("youtube_id") or "")
-
-    meta = {}
-    if content_id and cid:
-        try:
-            meta_resp = nt_fetch_json(["/api/nt/live-meta"], params={"vid": content_id, "cid": cid})
-            meta = meta_resp.get("data") or {}
-        except Exception:
-            meta = {}
+def resolve_nt_stream(params):
+    vdc_id = str(params.get("vdc_id") or params.get("vdcId") or "").strip()
+    youtube_id = str(params.get("youtube_id") or params.get("youtubeId") or "").strip()
+    course_id = clean_course_id(params.get("batch_id") or params.get("course_id") or "")
+    content_id = str(params.get("content_id") or params.get("vid") or "").strip()
+    folder_id = str(params.get("folder_id") or "0").strip()
 
     if youtube_id:
-        return {"ok": True, "type": "youtube", "youtubeId": youtube_id, "meta": meta}
+        return {
+            "ok": True,
+            "success": True,
+            "type": "youtube",
+            "youtubeId": youtube_id,
+            "url": f"https://www.youtube.com/watch?v={youtube_id}",
+        }
+
+    if not vdc_id and course_id and content_id:
+        for fid in list(dict.fromkeys([folder_id, "0"])):
+            items = fetch_nt_content(course_id, folder_id=fid, limit=100)
+            for it in items:
+                if str(it.get("id")) == content_id:
+                    vdc_id = str(it.get("vdc_id") or "").strip()
+                    youtube_id = str(it.get("youtube_id") or "").strip()
+                    break
+            if vdc_id or youtube_id:
+                break
+
+    if youtube_id:
+        return {
+            "ok": True,
+            "success": True,
+            "type": "youtube",
+            "youtubeId": youtube_id,
+            "url": f"https://www.youtube.com/watch?v={youtube_id}",
+        }
 
     hls_url = ""
     if vdc_id:
@@ -576,36 +551,25 @@ def resolve_merged_nt_stream(params):
                 or ""
             )
         except Exception as exc:
-            print(f"[NT_WORKER_GET_URL_ERR] {exc}")
-
-    if not hls_url and content_id:
-        try:
-            sched = nt_fetch_json(
-                ["/api/Schedule"],
-                params={
-                    "BatchId": nt_batch_id,
-                    "SubjectId": subject_id,
-                    "ContentId": content_id,
-                    "parentId": parent_id,
-                    "folderId": folder_id,
-                },
-            )
-            sdata = sched.get("data") or {}
-            hls_url = unwrap_hls_target(sdata.get("url") or sdata.get("file_url") or "")
-        except Exception as exc:
-            print(f"[NT_SCHEDULE_ERR] {exc}")
+            print(f"[LT_GET_URL_ERR] vdc_id={vdc_id} err={exc}")
 
     if hls_url and is_allowed_media_url(hls_url):
         token = encode_proxy_token(hls_url)
+        playlist_url = f"/api/protected/stream/{token}/playlist.m3u8"
         return {
             "ok": True,
+            "success": True,
             "type": "hls",
-            "stream_url": f"/api/protected/stream/{token}/playlist.m3u8",
+            "stream_url": playlist_url,
+            "streamUrl": playlist_url,
+            "hlsUrl": playlist_url,
+            "playlistUrl": playlist_url,
+            "url": playlist_url,
             "protectedStreamToken": token,
-            "meta": meta,
         }
 
-    return {"ok": False, "error": "Stream not available", "meta": meta}
+    print(f"[NT_STREAM_MISS] cid={course_id} fid={folder_id} content_id={content_id} vdc_id={vdc_id}")
+    return {"ok": False, "success": False, "error": "Stream not available"}
 
 
 # ==============================================================================
@@ -623,9 +587,9 @@ def health():
         "brand": "LEARNIX WITH SK",
         "developer": "Suhail Khan",
         "pw_suite": "b2",
-        "nt_base": NT_BASE,
+        "nt_source": "learntopper",
         "nt_worker_base": NT_WORKER_BASE,
-        "nt_upstreams_count": len(NT_UPSTREAMS),
+        "studyhulk_role": "thumbnails_and_live_only",
     })
 
 
@@ -661,7 +625,7 @@ def verify_challenge_token(tok):
 
 
 # ==============================================================================
-# ENCRYPTED GATEWAY (PW B2 + NEXT TOPPER)
+# ENCRYPTED GATEWAY (PW B2 + LEARN TOPPER)
 # ==============================================================================
 @app.route("/api/gateway", methods=["POST"])
 def api_gateway():
@@ -922,60 +886,51 @@ def dispatch_gateway_action(action, params):
             cache_set(cache_key, payload)
         return payload
 
-    # -------------------- NEXT TOPPER ACTIONS (MERGED + FALLBACK) --------------------
+    # -------------------- NEXT TOPPER (LEARN TOPPER + SH THUMBS/LIVE) --------------------
     if action == "batches":
-        cached = cache_get("nt_batches_merged", ttl=240)
+        cached = cache_get("lt_batches", ttl=240)
         if cached is not None:
             return cached
-        rows = fetch_merged_nt_batches()
+        rows = fetch_learntopper_batches()
         payload = {"ok": True, "success": True, "batches": rows}
         if rows:
-            cache_set("nt_batches_merged", payload)
+            cache_set("lt_batches", payload)
         return payload
 
     if action == "details":
         course_id = params.get("course_id") or params.get("batch_id") or ""
-        cache_key = f"nt_details_{clean_course_id(course_id)}"
-        cached = cache_get(cache_key, ttl=240)
-        if cached is not None:
-            return cached
-        overview = fetch_merged_nt_overview(course_id)
-        payload = {"ok": True, "success": True, "details": overview, "data": overview.get("data", [])}
-        cache_set(cache_key, payload)
-        return payload
+        return fetch_nt_overview(course_id)
 
-    if action == "content":
+    if action == "live":
+        course_id = params.get("course_id") or params.get("batch_id") or ""
+        return fetch_nt_live(course_id)
+
+    if action in ("content", "folders"):
         course_id = params.get("course_id") or params.get("batch_id") or ""
         folder_id = str(params.get("folder_id") or params.get("parent_id") or "0")
         limit = int(params.get("limit") or 100)
-        cache_key = f"nt_content_{clean_course_id(course_id)}_{folder_id}_{limit}"
-        cached = cache_get(cache_key, ttl=180)
-        if cached is not None:
-            return cached
-        items = fetch_merged_nt_content(course_id, folder_id=folder_id, limit=limit)
-        payload = {
+        tab_id = str(params.get("tab_id") or "275")
+        tab_type = str(params.get("tab_type") or "content")
+        items = fetch_nt_content(
+            course_id,
+            folder_id=folder_id,
+            limit=limit,
+            tab_id=tab_id,
+            tab_type=tab_type,
+        )
+        return {
             "ok": True,
             "success": True,
             "content": {"data": items},
             "items": items,
             "folder_icon": YELLOW_FOLDER_ICON,
         }
-        if items:
-            cache_set(cache_key, payload)
-        return payload
 
-    if action == "live":
-        course_id = params.get("course_id") or params.get("batch_id") or ""
-        return fetch_merged_nt_live(course_id)
-
-    if action == "item":
-        course_id = params.get("course_id") or params.get("batch_id") or ""
-        content_id = str(params.get("content_id") or params.get("id") or "")
-        folder_id = str(params.get("folder_id") or "0")
-        return resolve_merged_nt_pdf(course_id, content_id, folder_id=folder_id)
+    if action in ("item", "pdf"):
+        return resolve_nt_pdf(params)
 
     if action == "stream":
-        return resolve_merged_nt_stream(params)
+        return resolve_nt_stream(params)
 
     return {"ok": False, "error": "Unknown gateway action"}
 
@@ -1106,46 +1061,11 @@ def proxy_protected_pdf(token):
         return Response(f"PDF proxy error: {str(exc)}", status=502)
 
 
-@app.route("/api/nt/pdf", methods=["GET"])
-def proxy_nt_pdf_inline():
-    raw_url = unquote(request.args.get("url", "").strip())
-    title = request.args.get("title", "LEARNIX_WITH_SK_Notes")
-    as_download = request.args.get("download", "0") == "1"
-    if not is_allowed_media_url(raw_url):
-        return Response("Invalid PDF URL", status=403)
-    safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", title)
-    if not safe_name.lower().endswith(".pdf"):
-        safe_name += ".pdf"
-    try:
-        upstream = nt_session.get(raw_url, stream=True, timeout=30)
-        upstream.raise_for_status()
-        disp = f'attachment; filename="{safe_name}"' if as_download else f'inline; filename="{safe_name}"'
-
-        def generate():
-            for chunk in upstream.iter_content(chunk_size=65536):
-                if chunk:
-                    yield chunk
-
-        return Response(
-            generate(),
-            status=200,
-            content_type="application/pdf",
-            headers={
-                "Content-Disposition": disp,
-                "Cache-Control": "private, no-store",
-                "X-Content-Type-Options": "nosniff",
-                "X-Frame-Options": "SAMEORIGIN",
-            },
-        )
-    except Exception as exc:
-        return Response(f"PDF proxy error: {str(exc)}", status=502)
-
-
 @app.route("/api/download-pdf", methods=["GET"])
 def proxy_nt_pdf_download():
-    raw_url = request.args.get("url", "").strip()
+    raw_url = unquote(request.args.get("url", "").strip())
     title = request.args.get("title", "LEARNIX_WITH_SK_Notes")
-    if not raw_url.startswith(("http://", "https://")):
+    if not is_allowed_media_url(raw_url):
         return Response("Invalid URL", status=400)
     safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", title)
     if not safe_name.lower().endswith(".pdf"):
