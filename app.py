@@ -37,6 +37,15 @@ SECRET_KEY = os.environ.get(
     "LX_SK_99482_SUHAIL_KHAN_2026_SECURE_KEY",
 )
 
+MEDIA_SIGN_TTL = int(os.environ.get("LERNIX_MEDIA_TTL", "180"))
+STRICT_MEDIA_ORIGIN = os.environ.get("LERNIX_STRICT_ORIGIN", "0") == "1"
+ALLOWED_WEB_ORIGINS = {
+    "https://listen-with-sk-official.github.io",
+    "https://learnix-with-sk-backend.onrender.com",
+    "http://localhost:5000",
+    "http://127.0.0.1:5000",
+}
+
 PW_B2_BASE = os.environ.get("PW_B2_BASE", "https://studyhulkxpw.ai.studio").rstrip("/")
 PW_COOKIES = os.environ.get("PW_COOKIES", "").strip()
 
@@ -123,7 +132,7 @@ def cache_set(key, val):
 
 
 # ==============================================================================
-# CRYPTO & SANITIZATION HELPERS
+# CRYPTO, HMAC MEDIA SIGNING & SANITIZATION HELPERS
 # ==============================================================================
 def derive_xor_key(tok, ts, nonce):
     material = f"{SECRET_KEY}:{tok}:{ts}:{nonce}".encode("utf-8")
@@ -160,11 +169,76 @@ def decode_proxy_token(token):
     return None
 
 
+def sign_media_params(token, kind, ttl=MEDIA_SIGN_TTL):
+    exp = int(time.time()) + int(ttl)
+    msg = f"{kind}:{token}:{exp}".encode("utf-8")
+    sig = hmac.new(SECRET_KEY.encode("utf-8"), msg, hashlib.sha256).hexdigest()[:24]
+    return exp, sig
+
+
+def verify_media_params(token, kind):
+    exp_raw = request.args.get("exp", "")
+    sig = request.args.get("sig", "")
+    if not exp_raw or not sig:
+        return False
+    try:
+        exp = int(exp_raw)
+    except ValueError:
+        return False
+    if int(time.time()) > exp:
+        return False
+    msg = f"{kind}:{token}:{exp}".encode("utf-8")
+    expected = hmac.new(SECRET_KEY.encode("utf-8"), msg, hashlib.sha256).hexdigest()[:24]
+    return hmac.compare_digest(expected, sig)
+
+
+def is_allowed_media_origin():
+    if not STRICT_MEDIA_ORIGIN:
+        return True
+    origin = (request.headers.get("Origin") or "").strip().rstrip("/")
+    referer = (request.headers.get("Referer") or "").strip()
+    if origin and origin in ALLOWED_WEB_ORIGINS:
+        return True
+    if referer:
+        parsed = urlparse(referer)
+        ref_origin = f"{parsed.scheme}://{parsed.netloc}".rstrip("/")
+        if ref_origin in ALLOWED_WEB_ORIGINS:
+            return True
+    return False
+
+
+def build_signed_stream_url(token, origin=""):
+    exp, sig = sign_media_params(token, "hls")
+    rel = f"/api/protected/stream/{token}/playlist.m3u8?exp={exp}&sig={sig}"
+    return f"{origin}{rel}" if origin else rel
+
+
+def build_signed_segment_url(token, origin=""):
+    exp, sig = sign_media_params(token, "seg")
+    rel = f"/api/protected/segment/{token}?exp={exp}&sig={sig}"
+    return f"{origin}{rel}" if origin else rel
+
+
+def build_signed_pdf_urls(token, label, origin=""):
+    q_name = quote(label)
+    exp_v, sig_v = sign_media_params(token, "pdf_viewer", ttl=900)
+    exp_i, sig_i = sign_media_params(token, "pdf_inline", ttl=900)
+    exp_d, sig_d = sign_media_params(token, "pdf_dl", ttl=900)
+    rel_viewer = f"/api/protected/pdf/{token}?viewer=1&name={q_name}&exp={exp_v}&sig={sig_v}"
+    rel_inline = f"/api/protected/pdf/{token}?name={q_name}&exp={exp_i}&sig={sig_i}"
+    rel_dl = f"/api/protected/pdf/{token}?name={q_name}&download=1&exp={exp_d}&sig={sig_d}"
+    return (
+        f"{origin}{rel_viewer}" if origin else rel_viewer,
+        f"{origin}{rel_inline}" if origin else rel_inline,
+        f"{origin}{rel_dl}" if origin else rel_dl,
+    )
+
+
 def sanitize_branding_text(text):
     if not isinstance(text, str):
         return text
-    text = re.sub(r"study\s*hulk\s*team", "LEARNIX WITH SK Team", text, flags=re.I)
-    text = re.sub(r"study\s*hulk", "LEARNIX WITH SK", text, flags=re.I)
+    text = re.sub(r"study\s*hulk\s*team", "LERNIX WITH SK Team", text, flags=re.I)
+    text = re.sub(r"study\s*hulk", "LERNIX WITH SK", text, flags=re.I)
     return text
 
 
@@ -256,10 +330,10 @@ def clean_course_id(val):
 
 
 def clean_pdf_label(raw_name):
-    s = unquote(str(raw_name or "LEARNIX_WITH_SK_Document")).strip()
+    s = unquote(str(raw_name or "LERNIX_WITH_SK_Document")).strip()
     s = re.sub(r"\.pdf$", "", s, flags=re.I)
     s = re.sub(r"[\r\n\t\"\\]+", " ", s).strip()
-    return s or "LEARNIX_WITH_SK_Document"
+    return s or "LERNIX_WITH_SK_Document"
 
 
 def backend_origin():
@@ -296,7 +370,7 @@ def _pick_nested(d, keys):
 def _add_cors_media_headers(headers_dict):
     headers_dict["Access-Control-Allow-Origin"] = "*"
     headers_dict["Cross-Origin-Resource-Policy"] = "cross-origin"
-    headers_dict["Content-Security-Policy"] = "frame-ancestors *"
+    headers_dict["Content-Security-Policy"] = "frame-ancestors 'self' https://listen-with-sk-official.github.io"
     headers_dict["Referrer-Policy"] = "no-referrer"
     headers_dict["X-Robots-Tag"] = "noindex, nofollow, noarchive"
     return headers_dict
@@ -595,7 +669,7 @@ def _find_vdc_in_folders(course_id, content_id, start_folder_id="0", depth=0):
 def resolve_nt_pdf(params):
     p = params if isinstance(params, dict) else {}
     raw_url = _pick_nested(p, ["pdf_url", "pdfUrl", "fileUrl", "file_url", "url", "direct_link"])
-    label = clean_pdf_label(_pick_nested(p, ["title", "name"]) or "LEARNIX_WITH_SK_Document")
+    label = clean_pdf_label(_pick_nested(p, ["title", "name"]) or "LERNIX_WITH_SK_Document")
     course_id = clean_course_id(_pick_nested(p, ["course_id", "courseId", "batch_id", "batchId", "cid"]))
     content_id = _pick_nested(p, ["content_id", "contentId", "entity_id", "entityId", "id"])
 
@@ -611,14 +685,8 @@ def resolve_nt_pdf(params):
         return {"ok": False, "success": False, "error": "PDF URL not found"}
 
     token = encode_proxy_token(raw_url)
-    q_name = quote(label)
-    rel_viewer = f"/api/protected/pdf/{token}?viewer=1&name={q_name}"
-    rel_inline = f"/api/protected/pdf/{token}?name={q_name}"
-    rel_dl = f"/api/protected/pdf/{token}?name={q_name}&download=1"
     origin = backend_origin()
-    full_viewer = f"{origin}{rel_viewer}" if origin else rel_viewer
-    full_inline = f"{origin}{rel_inline}" if origin else rel_inline
-    full_dl = f"{origin}{rel_dl}" if origin else rel_dl
+    full_viewer, full_inline, full_dl = build_signed_pdf_urls(token, label, origin)
 
     return {
         "ok": True,
@@ -709,9 +777,8 @@ def resolve_nt_stream(params):
 
     if hls_url and is_allowed_media_url(hls_url):
         token = encode_proxy_token(hls_url)
-        rel_playlist = f"/api/protected/stream/{token}/playlist.m3u8"
         origin = backend_origin()
-        full_playlist = f"{origin}{rel_playlist}" if origin else rel_playlist
+        full_playlist = build_signed_stream_url(token, origin)
         return {
             "ok": True,
             "success": True,
@@ -729,18 +796,60 @@ def resolve_nt_stream(params):
 
 
 # ==============================================================================
-# STATIC, HEALTH & SESSION CHALLENGE ROUTES
+# STATIC, ICON, HEALTH & SESSION CHALLENGE ROUTES
 # ==============================================================================
 @app.route("/")
 def serve_index():
     return send_from_directory(".", "index.html")
 
 
+@app.route("/favicon.ico")
+def serve_favicon_ico():
+    if os.path.exists("favicon.ico"):
+        return send_from_directory(".", "favicon.ico", mimetype="image/x-icon")
+    return Response(status=404)
+
+
+@app.route("/apple-touch-icon.png")
+def serve_apple_icon():
+    if os.path.exists("apple-touch-icon.png"):
+        return send_from_directory(".", "apple-touch-icon.png", mimetype="image/png")
+    return Response(status=404)
+
+
+@app.route("/favicon-16x16.png")
+def serve_favicon_16():
+    if os.path.exists("favicon-16x16.png"):
+        return send_from_directory(".", "favicon-16x16.png", mimetype="image/png")
+    return Response(status=404)
+
+
+@app.route("/favicon-32x32.png")
+def serve_favicon_32():
+    if os.path.exists("favicon-32x32.png"):
+        return send_from_directory(".", "favicon-32x32.png", mimetype="image/png")
+    return Response(status=404)
+
+
+@app.route("/android-chrome-192x192.png")
+def serve_android_192():
+    if os.path.exists("android-chrome-192x192.png"):
+        return send_from_directory(".", "android-chrome-192x192.png", mimetype="image/png")
+    return Response(status=404)
+
+
+@app.route("/android-chrome-512x512.png")
+def serve_android_512():
+    if os.path.exists("android-chrome-512x512.png"):
+        return send_from_directory(".", "android-chrome-512x512.png", mimetype="image/png")
+    return Response(status=404)
+
+
 @app.route("/health")
 def health():
     return jsonify({
         "status": "ok",
-        "brand": "LEARNIX WITH SK",
+        "brand": "LERNIX WITH SK",
         "developer": "Suhail Khan",
         "pw_suite": "b2",
         "nt_source": "learntopper",
@@ -892,6 +1001,7 @@ def dispatch_gateway_action(action, params):
         resp = pw_session.get(f"{PW_B2_BASE}/api/b2/batch/{batch_id}/live", timeout=15)
         resp.raise_for_status()
         data = sanitize_obj(resp.json())
+        origin = backend_origin()
 
         for key in ("todayClasses", "weeklyClasses"):
             for lec in data.get(key) or []:
@@ -904,7 +1014,9 @@ def dispatch_gateway_action(action, params):
                         f"&subjectId={quote(str(sid))}"
                         f"&videoId={quote(str(vid))}"
                     )
-                    lec["protectedStreamToken"] = encode_proxy_token(target)
+                    ptok = encode_proxy_token(target)
+                    lec["protectedStreamToken"] = ptok
+                    lec["signedStreamUrl"] = build_signed_stream_url(ptok, origin)
                 lec.pop("rawVideoUrl", None)
                 lec.pop("streamUrl", None)
 
@@ -993,6 +1105,7 @@ def dispatch_gateway_action(action, params):
         for lec in lectures:
             vid = lec.get("videoId") or lec.get("scheduleId") or lec.get("id") or lec.get("_id")
             sid = lec.get("subjectId") or used_sid
+            ptok = ""
             if vid:
                 upstream_playlist = (
                     f"{PW_B2_BASE}/api/b2/stream/playlist.m3u8"
@@ -1000,15 +1113,15 @@ def dispatch_gateway_action(action, params):
                     f"&subjectId={quote(str(sid))}"
                     f"&videoId={quote(str(vid))}"
                 )
-                lec["protectedStreamToken"] = encode_proxy_token(upstream_playlist)
+                ptok = encode_proxy_token(upstream_playlist)
             elif lec.get("streamUrl"):
-                lec["protectedStreamToken"] = encode_proxy_token(
-                    normalize_upstream_url(lec["streamUrl"])
-                )
+                ptok = encode_proxy_token(normalize_upstream_url(lec["streamUrl"]))
             elif lec.get("rawVideoUrl"):
-                lec["protectedStreamToken"] = encode_proxy_token(
-                    normalize_upstream_url(lec["rawVideoUrl"])
-                )
+                ptok = encode_proxy_token(normalize_upstream_url(lec["rawVideoUrl"]))
+
+            if ptok:
+                lec["protectedStreamToken"] = ptok
+                lec["signedStreamUrl"] = build_signed_stream_url(ptok, origin)
 
             lec.pop("rawVideoUrl", None)
             lec.pop("streamUrl", None)
@@ -1031,17 +1144,14 @@ def dispatch_gateway_action(action, params):
                 )
                 if raw_pdf:
                     norm_pdf = normalize_upstream_url(raw_pdf)
-                    ptok = encode_proxy_token(norm_pdf)
-                    att_label = clean_pdf_label(att.get("title") or lec.get("title") or "LEARNIX_WITH_SK_Document")
-                    att_title = quote(att_label)
-                    rel_viewer = f"/api/protected/pdf/{ptok}?viewer=1&name={att_title}"
-                    rel_view = f"/api/protected/pdf/{ptok}?name={att_title}"
-                    rel_dl = f"/api/protected/pdf/{ptok}?name={att_title}&download=1"
+                    ptok_pdf = encode_proxy_token(norm_pdf)
+                    att_label = clean_pdf_label(att.get("title") or lec.get("title") or "LERNIX_WITH_SK_Document")
+                    viewer_u, inline_u, dl_u = build_signed_pdf_urls(ptok_pdf, att_label, origin)
                     att["title"] = att_label
-                    att["protectedPdfToken"] = ptok
-                    att["viewerUrl"] = f"{origin}{rel_viewer}" if origin else rel_viewer
-                    att["viewUrl"] = f"{origin}{rel_view}" if origin else rel_view
-                    att["downloadUrl"] = f"{origin}{rel_dl}" if origin else rel_dl
+                    att["protectedPdfToken"] = ptok_pdf
+                    att["viewerUrl"] = viewer_u
+                    att["viewUrl"] = inline_u
+                    att["downloadUrl"] = dl_u
                 att.pop("rawUrl", None)
                 att.pop("proxyUrl", None)
                 att.pop("url", None)
@@ -1112,10 +1222,15 @@ def dispatch_gateway_action(action, params):
 
 
 # ==============================================================================
-# PROTECTED HLS PLAYLIST, SEGMENT & PDF PROXY ROUTES
+# PROTECTED HMAC-SIGNED HLS PLAYLIST, SEGMENT & PDF PROXY ROUTES
 # ==============================================================================
 @app.route("/api/protected/stream/<token>/playlist.m3u8", methods=["GET", "HEAD"])
 def proxy_protected_playlist(token):
+    if not is_allowed_media_origin():
+        return Response("Forbidden origin", status=403)
+    if not verify_media_params(token, "hls"):
+        return Response("Invalid or expired stream signature", status=403)
+
     target_url = decode_proxy_token(token)
     if not target_url:
         return Response("Invalid stream token", status=400)
@@ -1146,8 +1261,8 @@ def proxy_protected_playlist(token):
                     abs_uri = urljoin(base_url, match.group(1))
                     tok = encode_proxy_token(abs_uri)
                     if ".m3u8" in abs_uri.lower():
-                        return f'URI="{origin}/api/protected/stream/{tok}/playlist.m3u8"'
-                    return f'URI="{origin}/api/protected/segment/{tok}"'
+                        return f'URI="{build_signed_stream_url(tok, origin)}"'
+                    return f'URI="{build_signed_segment_url(tok, origin)}"'
 
                 rewritten.append(re.sub(r'URI="([^"]+)"', repl_uri, line))
                 continue
@@ -1155,9 +1270,9 @@ def proxy_protected_playlist(token):
             abs_line = urljoin(base_url, stripped)
             tok = encode_proxy_token(abs_line)
             if ".m3u8" in abs_line.lower():
-                rewritten.append(f"{origin}/api/protected/stream/{tok}/playlist.m3u8")
+                rewritten.append(build_signed_stream_url(tok, origin))
             else:
-                rewritten.append(f"{origin}/api/protected/segment/{tok}")
+                rewritten.append(build_signed_segment_url(tok, origin))
 
         headers = _add_cors_media_headers({
             "Cache-Control": "no-cache, no-store, must-revalidate",
@@ -1176,6 +1291,11 @@ def proxy_protected_playlist(token):
 
 @app.route("/api/protected/segment/<token>", methods=["GET", "HEAD"])
 def proxy_protected_segment(token):
+    if not is_allowed_media_origin():
+        return Response("Forbidden origin", status=403)
+    if not verify_media_params(token, "seg"):
+        return Response("Invalid or expired segment signature", status=403)
+
     target_url = decode_proxy_token(token)
     if not target_url:
         return Response("Invalid segment token", status=400)
@@ -1218,32 +1338,28 @@ def proxy_protected_pdf(token):
 
     as_download = request.args.get("download", "0") == "1"
     as_viewer = request.args.get("viewer", "0") == "1"
-    label = clean_pdf_label(request.args.get("name", "LEARNIX_WITH_SK_Document"))
+    expected_kind = "pdf_viewer" if as_viewer else ("pdf_dl" if as_download else "pdf_inline")
+    if not verify_media_params(token, expected_kind):
+        return Response("Invalid or expired PDF signature", status=403)
+
+    label = clean_pdf_label(request.args.get("name", "LERNIX_WITH_SK_Document"))
     safe_file = f"{re.sub(r'[^A-Za-z0-9._-]+', '_', label)}.pdf"
     escaped_label = py_html.escape(label)
 
     if as_viewer and not as_download and request.method == "GET":
         origin = backend_origin()
-        inline_url = f"{origin}/api/protected/pdf/{quote(token)}?name={quote(label)}"
-        dl_url = f"{origin}/api/protected/pdf/{quote(token)}?name={quote(label)}&download=1"
+        _, inline_url, _ = build_signed_pdf_urls(token, label, origin)
         html = f"""<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <title>{escaped_label}</title>
 <style>
   *{{box-sizing:border-box}}
-  body{{margin:0;background:#0b0f19;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;height:100vh;user-select:none;-webkit-user-select:none}}
-  .bar{{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;background:#131a2a;border-bottom:1px solid #25304a}}
-  .title{{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-  .btn{{padding:8px 12px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:600;color:#fff;background:#16a34a;white-space:nowrap}}
-  iframe{{flex:1;width:100%;border:0;background:#111}}
+  html,body{{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#0b0f19;user-select:none;-webkit-user-select:none}}
+  iframe{{width:100%;height:100%;border:0;display:block;background:#111}}
 </style></head>
 <body oncontextmenu="return false">
-  <div class="bar">
-    <div class="title">{escaped_label}</div>
-    <a class="btn" href="{dl_url}" download="{py_html.escape(safe_file)}">Download</a>
-  </div>
-  <iframe src="{inline_url}" allow="autoplay"></iframe>
+  <iframe src="{py_html.escape(inline_url)}#toolbar=0&navpanes=0&scrollbar=1" referrerpolicy="no-referrer"></iframe>
 </body></html>"""
         return Response(
             html,
@@ -1292,7 +1408,7 @@ def proxy_protected_pdf(token):
 @app.route("/api/download-pdf", methods=["GET"])
 def proxy_nt_pdf_download():
     raw_url = unquote(request.args.get("url", "").strip())
-    label = clean_pdf_label(request.args.get("title", "LEARNIX_WITH_SK_Notes"))
+    label = clean_pdf_label(request.args.get("title", "LERNIX_WITH_SK_Notes"))
     if not is_allowed_media_url(raw_url):
         return Response("Invalid URL", status=400)
     safe_file = f"{re.sub(r'[^A-Za-z0-9._-]+', '_', label)}.pdf"
