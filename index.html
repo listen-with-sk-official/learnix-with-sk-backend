@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
-  <meta name="description" content="LEARNIX WITH SK by Suhail Khan — structured batches, HD video lectures, PDF notes, DPPs, tests, and live classes for students to study smart and score high." />
-  <meta name="keywords" content="LEARNIX, LEARNIX WITH SK, Suhail Khan, Next Topper, Physics Wallah, study batches, HD video lectures, PDF notes, DPPs, tests, live classes" />
+  <meta name="description" content="LEARNIX WITH SK (also searched as LERNIX / LERNIX WITH SK) by Suhail Khan — structured 2026–2027 batches, HD video lectures, PDF notes, DPPs, and live classes for students to study smart and score high. All Rights Reserved." />
+  <meta name="keywords" content="LEARNIX, LERNIX, LEARNIX WITH SK, LERNIX WITH SK, Suhail Khan, Next Topper, Physics Wallah, study batches 2026, HD video lectures, PDF notes, DPPs, live classes" />
   <meta name="author" content="Suhail Khan" />
   <meta name="application-name" content="LEARNIX WITH SK" />
   <meta name="theme-color" content="#05070b" />
@@ -14,14 +14,14 @@
 
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="LEARNIX WITH SK" />
-  <meta property="og:title" content="LEARNIX WITH SK — Study Smart • Score High" />
-  <meta property="og:description" content="Structured batches, HD video lectures, notes, DPPs, tests, and live classes free for students by Suhail Khan." />
+  <meta property="og:title" content="LEARNIX WITH SK (LERNIX) — Study Smart • Score High" />
+  <meta property="og:description" content="Structured 2026–2027 batches, HD video lectures, notes, DPPs, and live classes free for students by Suhail Khan." />
   <meta property="og:url" content="https://listen-with-sk-official.github.io/learnix-with-sk-backend/" />
   <meta property="og:locale" content="en_IN" />
 
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="LEARNIX WITH SK — Study Smart • Score High" />
-  <meta name="twitter:description" content="Structured batches, HD video lectures, notes, DPPs, tests, and live classes free for students." />
+  <meta name="twitter:title" content="LEARNIX WITH SK (LERNIX) — Study Smart • Score High" />
+  <meta name="twitter:description" content="Structured batches, HD video lectures, notes, DPPs, and live classes free for students." />
 
   <script type="application/ld+json">
     {
@@ -30,23 +30,43 @@
         {
           "@type": "WebSite",
           "name": "LEARNIX WITH SK",
+          "alternateName": ["LEARNIX", "LERNIX", "LERNIX WITH SK", "Learnix With SK"],
           "url": "https://listen-with-sk-official.github.io/learnix-with-sk-backend/",
-          "description": "Online study platform providing structured batches, HD video lectures, PDF notes, DPPs, tests, and live classes."
+          "description": "LEARNIX WITH SK (also searched as LERNIX) is an online study platform developed by Suhail Khan providing structured 2026-2027 batches, HD video lectures, PDF notes, DPPs, and live classes.",
+          "copyrightYear": 2026,
+          "copyrightHolder": {
+            "@type": "Person",
+            "name": "Suhail Khan"
+          }
         },
         {
           "@type": "EducationalOrganization",
           "name": "LEARNIX WITH SK",
+          "alternateName": ["LEARNIX", "LERNIX", "LERNIX WITH SK"],
           "founder": {
             "@type": "Person",
             "name": "Suhail Khan"
           },
           "url": "https://listen-with-sk-official.github.io/learnix-with-sk-backend/"
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "What is LEARNIX WITH SK (LERNIX)?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "LEARNIX WITH SK (often searched as LERNIX) is an educational study platform developed by Suhail Khan where students access structured 2026-2027 batches, HD video lectures, chapter PDF notes, DPPs, and live classes."
+              }
+            }
+          ]
         }
       ]
     }
   </script>
 
-  <title>LEARNIX WITH SK — Study Smart • Score High</title>
+  <title>LEARNIX WITH SK (LERNIX) — Study Smart • Score High</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -684,11 +704,11 @@
       border-radius: 14px;
       background: linear-gradient(135deg, #f0fdf4, #dcfce7);
       border: 1px solid rgba(34, 197, 94, 0.28);
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       font-weight: 800;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.06em;
       color: var(--green-700);
-      text-transform: uppercase;
+      line-height: 1.5;
     }
 
     .batches-main {
@@ -1140,28 +1160,29 @@
       border: 1px solid rgba(34, 197, 94, 0.22);
     }
 
-    .subject-thumb-wrap {
-      position: relative;
-      width: 84px;
-      height: 54px;
+    /* Custom Colourful Subject Thumbnails */
+    .custom-subj-thumb {
+      width: 92px;
+      height: 56px;
       border-radius: 12px;
-      overflow: hidden;
       flex-shrink: 0;
-      border: 1px solid rgba(34, 197, 94, 0.22);
-      background: #0f172a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-weight: 800;
+      text-align: center;
+      padding: 4px;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24), 0 4px 10px rgba(15, 23, 42, 0.12);
     }
 
-    .subject-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .subject-thumb-tint {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(135deg, rgba(15, 23, 42, 0.12), rgba(22, 163, 74, 0.12));
-      pointer-events: none;
-    }
+    .custom-subj-thumb .subj-icon { font-size: 18px; line-height: 1.1; }
+    .custom-subj-thumb .subj-tag { font-size: 8.5px; letter-spacing: 0.06em; text-transform: uppercase; margin-top: 2px; opacity: 0.96; }
 
     .pw-options-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
     }
 
@@ -1239,11 +1260,23 @@
     .tt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
     .tt-img { width: 100%; border-radius: 16px; border: 1px solid var(--glass-green-border); display: block; cursor: zoom-in; }
 
-    /* ================= PROTECTED PDF VIEWER MODAL (NO OPEN TAB) ================= */
+    .batches-copyright-footer {
+      position: relative;
+      z-index: 2;
+      max-width: 1180px;
+      margin: 26px auto 0;
+      padding: 16px 18px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-secondary);
+      border-top: 1px solid var(--glass-green-border);
+    }
+
+    /* ================= PROTECTED PDF VIEWER MODAL (CUSTOM ANIMATION + NO OPEN TAB) ================= */
     .pdf-modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(5, 8, 15, 0.86);
+      background: rgba(5, 8, 15, 0.88);
       z-index: 1200;
       display: flex;
       align-items: center;
@@ -1292,8 +1325,67 @@
     }
 
     .pdf-action-btn.close { background: rgba(255, 255, 255, 0.14); padding: 8px 11px; }
-    .pdf-frame-wrap { flex: 1; width: 100%; background: #1e293b; position: relative; }
-    .pdf-frame-wrap iframe { width: 100%; height: 100%; border: none; display: block; }
+
+    .pdf-frame-wrap {
+      flex: 1;
+      width: 100%;
+      background: #0b101b;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pdf-anim-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, #131c2e 0%, #060911 100%);
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      transition: opacity 0.36s ease, transform 0.36s ease;
+    }
+
+    .pdf-anim-overlay.fade-out {
+      opacity: 0;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+
+    .pdf-doc-orb {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: rgba(14, 165, 233, 0.12);
+      border: 2px solid rgba(56, 189, 248, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 28px rgba(14, 165, 233, 0.32);
+      animation: pdfFloatPulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes pdfFloatPulse {
+      0%, 100% { transform: translateY(0) scale(0.96); }
+      50% { transform: translateY(-6px) scale(1.04); }
+    }
+
+    .pdf-frame-wrap iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+      opacity: 0;
+      transform: scale(0.985);
+      transition: opacity 0.36s ease, transform 0.36s ease;
+    }
+
+    .pdf-frame-wrap iframe.ready {
+      opacity: 1;
+      transform: scale(1);
+    }
 
     /* ================= 3. FULLSCREEN CUSTOM PLAYER OVERLAY ================= */
     #playerOverlay {
@@ -1399,7 +1491,7 @@
 
     .title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
     .video-title { font-size: 15px; font-weight: 600; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75); }
-    .quality-chip { padding: 2px 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.18); color: #ffffff; font-size: 10.5px; font-weight: 700; flex-shrink: 0; }
+    .quality-chip { padding: 2px 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.18); color: #ffffff; font-size: 10.5px; font-weight: 700; flex-shrink: 0; cursor: pointer; }
 
     .download-top-btn {
       display: inline-flex;
@@ -1513,7 +1605,8 @@
       .top-header { padding: 10px 14px; }
       .batches-main { padding: 0 12px; margin-top: 14px; }
       .glass-panel { padding: 16px; border-radius: 20px; }
-      .grid, .pw-options-grid { grid-template-columns: 1fr; }
+      .grid { grid-template-columns: 1fr; }
+      .pw-options-grid { grid-template-columns: 1fr; }
       .tabs-bar, .filter-bar { width: 100%; }
       .tab-btn, .filter-pill { flex: 1; padding: 8px 6px; font-size: 0.78rem; }
       .nav-pill-text { display: none; }
@@ -1655,10 +1748,10 @@
     </main>
 
     <footer class="home-footer">
-      <div class="footer-eco">© 2026 LEARNIX WITH SK ECOSYSTEM</div>
+      <div class="footer-eco">© 2026 LEARNIX WITH SK (LERNIX) • ALL RIGHTS RESERVED</div>
       <div class="footer-dev">DEVELOPER:- SUHAIL KHAN</div>
       <div class="footer-desc">
-        LEARNIX WITH SK provides structured batches, HD video lectures, notes, DPPs, tests, and live classes completely free for students to study smart and score high.
+        LEARNIX WITH SK (LERNIX) provides structured 2026–2027 batches, HD video lectures, notes, DPPs, and live classes completely free for students to study smart and score high.
       </div>
     </footer>
   </section>
@@ -1683,7 +1776,7 @@
         </div>
         <div style="font-size:14.5px;font-weight:700;color:#f3f4f6;">Kaisa chal raha hai padhai ka mission?</div>
         <div style="font-size:13.5px;color:#d1d5db;line-height:1.5;">
-          Next Topper aur Physics Wallah dono ke batches, HD lectures, PDFs, DPPs aur live classes live hain!
+          Next Topper aur Physics Wallah 2026–2027 ke batches, HD lectures, PDFs, DPPs aur live classes live hain!
         </div>
         <button class="updates-like-btn" id="likeUpdateBtn" type="button">♡ <span id="likeCount">16,617</span> Likes</button>
       </div>
@@ -1724,7 +1817,11 @@
           <span class="drawer-badge" id="drawerMyCount">0</span>
         </button>
         <a class="drawer-link" href="https://share.google/CkAtVSBxJAsL2xAdF" data-chill-zone="1" rel="noopener noreferrer">Chill Zone (Music)</a>
-        <div class="drawer-dev-card">DEVELOPER:- SUHAIL KHAN</div>
+        <div class="drawer-dev-card">
+          © 2026 LEARNIX WITH SK<br />
+          ALL RIGHTS RESERVED<br />
+          DEVELOPER:- SUHAIL KHAN
+        </div>
       </nav>
     </aside>
 
@@ -1865,9 +1962,13 @@
         </section>
       </div>
     </main>
+
+    <div class="batches-copyright-footer">
+      <strong>© 2026 LEARNIX WITH SK (LERNIX) • All Rights Reserved</strong> • Developer: Suhail Khan
+    </div>
   </section>
 
-  <!-- ================= PROTECTED PDF VIEWER MODAL (NO OPEN TAB) ================= -->
+  <!-- ================= PROTECTED PDF VIEWER MODAL (ANIMATED + NO OPEN TAB) ================= -->
   <div class="pdf-modal-backdrop hidden" id="pdfModalBackdrop">
     <div class="pdf-modal-card">
       <div class="pdf-modal-head">
@@ -1880,6 +1981,18 @@
         </div>
       </div>
       <div class="pdf-frame-wrap">
+        <div class="pdf-anim-overlay" id="pdfAnimOverlay">
+          <div class="pdf-doc-orb">
+            <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="8" y1="13" x2="16" y2="13"/>
+              <line x1="8" y1="17" x2="13" y2="17"/>
+            </svg>
+          </div>
+          <div style="font-size:14px;font-weight:800;color:#ffffff;letter-spacing:0.03em;">LEARNIX WITH SK Document Vault</div>
+          <div style="font-size:12px;color:#94a3b8;">Loading protected PDF...</div>
+        </div>
         <iframe id="pdfViewerFrame" title="Protected PDF Document Viewer"></iframe>
       </div>
     </div>
@@ -1920,7 +2033,7 @@
               </div>
               <div class="title-wrap">
                 <span class="video-title" id="videoTitle">Loading...</span>
-                <span class="quality-chip" id="qualityBadge">HD</span>
+                <span class="quality-chip" id="qualityBadge" title="Tap for Quality">HD</span>
               </div>
             </div>
             <div class="header-right">
@@ -2029,7 +2142,7 @@
       <div class="settings-popup-wrap hidden" id="settingsMenu"></div>
       <div class="more-menu-wrap hidden" id="moreMenu"></div>
 
-      <!-- MP4 Download Modal -->
+      <!-- MP4 Download Modal (With Quality Selector) -->
       <div class="modal-backdrop hidden" id="downloadModal">
         <div class="modal-card">
           <div class="modal-head">
@@ -2081,11 +2194,11 @@
         <div style="font-size: 14px; font-weight: 700; color: #d9d9da;">Loading stream...</div>
       </div>
 
+      <!-- Error Screen (No raw external stream URL leak) -->
       <div class="state-screen hidden" id="errorScreen">
         <div style="font-size: 18px; font-weight: 700; color: #f87171;" id="errorTitle">Unable to load</div>
         <div style="font-size: 13px; color: #9ca3af; max-width: 340px; line-height: 1.5;" id="errorMsg"></div>
         <button class="retry-btn" id="retryBtn" type="button">Retry</button>
-        <a class="dl-btn-sec hidden" id="pwWatchFallbackBtn" href="#" target="_blank" rel="noopener noreferrer" style="max-width:210px;">Open PW Watch Fallback</a>
         <button class="dl-btn-sec" id="errorBackBtn" type="button" style="max-width:160px;">Go Back</button>
       </div>
     </div>
@@ -2126,7 +2239,9 @@
         }
       } catch {}
 
-      const API_BASE = 'https://learnix-with-sk-backend.onrender.com';
+      const API_BASE = window.location.origin.startsWith('http')
+        ? window.location.origin
+        : 'https://learnix-with-sk-backend.onrender.com';
       const _K = 'LX_SK_99482_SUHAIL_KHAN_2026_SECURE_KEY';
       const STORAGE_KEY = 'learnix_enrolled_batches_v1';
       const PW_STORAGE_KEY = 'learnix_pw_enrolled_v1';
@@ -2232,13 +2347,11 @@
       let lastFiltered = [];
       let visibleLimit = PAGE_SIZE;
 
-      // PW state
+      // PW B2 state
       let pwBatches = [];
       let pwEnrolledSet = new Set(JSON.parse(localStorage.getItem(PW_STORAGE_KEY) || '[]').map(String));
-      let pwCurrentPage = 1;
-      let pwTotalPages = 1;
+      let pwVisibleLimit = PAGE_SIZE;
       let pwActiveQuery = '';
-      let pwSearchTimer = null;
       let pwActiveBatchId = '';
       let pwActiveBatchObj = null;
       let pwLevel = 'subjects'; // 'subjects' | 'chapters' | 'options' | 'items'
@@ -2260,6 +2373,41 @@
       let scannedTtFolderIds = new Set();
       let toastTimer = null;
 
+      /* ================= CUSTOM SUBJECT THUMBNAIL STYLE ================= */
+      function getCustomSubjectStyle(subjectName) {
+        const s = String(subjectName || '').toLowerCase();
+        if (s.includes('physical chem')) {
+          return { bg: 'linear-gradient(135deg, #059669, #0d9488)', icon: '⚗️', tag: 'PHYSICAL CHEM' };
+        }
+        if (s.includes('inorganic')) {
+          return { bg: 'linear-gradient(135deg, #7c3aed, #9333ea)', icon: '🧪', tag: 'INORGANIC' };
+        }
+        if (s.includes('organic')) {
+          return { bg: 'linear-gradient(135deg, #ea580c, #d97706)', icon: '🧬', tag: 'ORGANIC CHEM' };
+        }
+        if (s.includes('chem')) {
+          return { bg: 'linear-gradient(135deg, #0d9488, #0284c7)', icon: '🧪', tag: 'CHEMISTRY' };
+        }
+        if (s.includes('phys')) {
+          return { bg: 'linear-gradient(135deg, #2563eb, #4f46e5)', icon: '⚛️', tag: 'PHYSICS' };
+        }
+        if (s.includes('math')) {
+          return { bg: 'linear-gradient(135deg, #e11d48, #db2777)', icon: '📐', tag: 'MATHEMATICS' };
+        }
+        if (s.includes('bio') || s.includes('botany') || s.includes('zoology')) {
+          return { bg: 'linear-gradient(135deg, #16a34a, #65a30d)', icon: '🌿', tag: 'BIOLOGY' };
+        }
+        if (s.includes('english') || s.includes('hindi') || s.includes('sst') || s.includes('social')) {
+          return { bg: 'linear-gradient(135deg, #0284c7, #0369a1)', icon: '📖', tag: 'HUMANITIES' };
+        }
+        return {
+          bg: 'linear-gradient(135deg, #4f46e5, #0ea5e9)',
+          icon: '📘',
+          tag: String(subjectName || 'SUBJECT').slice(0, 12).toUpperCase()
+        };
+      }
+
+      /* ================= TODAY HISTORY (24-HOUR AUTO-DELETE) ================= */
       function readPwHistory() {
         const now = Date.now();
         let list = [];
@@ -2271,7 +2419,7 @@
 
       function recordPwHistory(entry) {
         const now = Date.now();
-        const list = readPwHistory().filter(it => !(it.batchId === entry.batchId && it.contentId === entry.contentId));
+        const list = readPwHistory().filter(it => !(it.batchId === entry.batchId && it.streamToken === entry.streamToken));
         list.unshift({ ...entry, viewedAt: now });
         try { localStorage.setItem(PW_HISTORY_KEY, JSON.stringify(list.slice(0, 100))); } catch {}
       }
@@ -2288,9 +2436,8 @@
           const remHours = Math.max(1, Math.ceil((DAY_MS - (Date.now() - Number(c.viewedAt || 0))) / 3600000));
           return `
             <div class="rich-item-card" data-pw-action="play"
-              data-pw-content-id="${escapeHtml(c.contentId)}"
-              data-pw-parent-id="${escapeHtml(c.parentId || '')}"
-              data-pw-folder-id="${escapeHtml(c.folderId || '')}"
+              data-pw-stream-token="${escapeHtml(c.streamToken || '')}"
+              data-pw-content-id="${escapeHtml(c.contentId || '')}"
               data-pw-title="${escapeHtml(c.title || 'Lecture')}"
               data-pw-thumb="${escapeHtml(c.thumbnail || '')}">
               ${left}
@@ -2340,16 +2487,6 @@
         return String(str ?? '')
           .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-      }
-
-      function joinMediaUrl(mediaObj) {
-        if (!mediaObj) return '';
-        if (typeof mediaObj === 'string') return mediaObj;
-        const b = String(mediaObj.baseUrl || '').trim();
-        const k = String(mediaObj.key || '').trim();
-        if (!b) return k;
-        if (!k) return b;
-        return `${b.replace(/\/+$/, '')}/${k.replace(/^\/+/, '')}`;
       }
 
       function cleanFileName(title, ext) {
@@ -2448,8 +2585,8 @@
         document.getElementById('allSection').classList.remove('hidden');
         document.getElementById('mySection').classList.add('hidden');
         try { history.replaceState({ lxReturnView: 'batches', lxPlatform: 'pw' }, '', window.location.href); } catch {}
-        if (!pwBatches.length) loadPwBatches(1, false, '');
-        else { initPwBannerSlider(); renderPwBatches(); }
+        if (!pwBatches.length) loadPwBatches(true);
+        else { initPwBannerSlider(); renderPwBatches(true); }
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
@@ -2471,20 +2608,20 @@
       document.getElementById('drawerCloseBtn').addEventListener('click', closeDrawer);
       document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
 
-      /* ================= PW BATCHES, 5 TABS & YELLOW-FOLDER 4-OPTION DRILLDOWN ================= */
+      /* ================= PW B2 BATCHES, 5 TABS & 3-OPTION DRILLDOWN (NO TEST TAB) ================= */
       function initPwBannerSlider() {
         const wrap = document.getElementById('bannerSliderWrap');
         const track = document.getElementById('bannerTrack');
         const dots = document.getElementById('bannerDots');
-        const slides = pwBatches.filter(b => b.batchImage).slice(0, 5);
+        const slides = pwBatches.filter(b => b.previewImage).slice(0, 5);
         bannerSlides = slides;
         if (!slides.length) { wrap.classList.add('hidden'); return; }
         wrap.classList.remove('hidden');
         bannerIdx = 0;
         track.innerHTML = slides.map(b => `
-          <div class="banner-slide" data-pw-banner-id="${escapeHtml(b.batchId || b._id)}" data-pw-banner-title="${escapeHtml(b.batchName || '')}">
-            <img src="${escapeHtml(b.batchImage)}" alt="${escapeHtml(b.batchName || 'PW Batch')}" loading="lazy" />
-            <div class="banner-slide-caption">${escapeHtml(b.batchName || '')}</div>
+          <div class="banner-slide" data-pw-banner-id="${escapeHtml(b.id)}" data-pw-banner-title="${escapeHtml(b.name || '')}">
+            <img src="${escapeHtml(b.previewImage)}" alt="${escapeHtml(b.name || 'PW Batch')}" loading="lazy" />
+            <div class="banner-slide-caption">${escapeHtml(b.name || '')}</div>
           </div>
         `).join('');
         dots.innerHTML = slides.map((_, idx) => `<button class="banner-dot ${idx === 0 ? 'active' : ''}" data-dot-idx="${idx}" aria-label="Slide ${idx + 1}" type="button"></button>`).join('');
@@ -2495,8 +2632,8 @@
 
       function togglePwEnroll(batchId, btnEl) {
         const id = String(batchId || '');
-        const batch = pwBatches.find(b => String(b.batchId || b._id) === id);
-        const title = batch ? batch.batchName : 'PW Batch';
+        const batch = pwBatches.find(b => String(b.id) === id);
+        const title = batch ? batch.name : 'PW Batch';
         const nowEnrolled = !pwEnrolledSet.has(id);
         if (nowEnrolled) { pwEnrolledSet.add(id); showToast(`Enrolled in "${title}"`); }
         else { pwEnrolledSet.delete(id); showToast(`Unenrolled from "${title}"`); }
@@ -2505,21 +2642,20 @@
         if (activeTab === 'all' && btnEl) {
           btnEl.className = `btn ${nowEnrolled ? 'btn-unenroll' : 'btn-enroll'}`;
           btnEl.textContent = nowEnrolled ? 'Unenroll' : 'Enroll Now';
-        } else renderPwBatches();
+        } else renderPwBatches(false);
       }
 
       function createPwCard(batch, isEnrolled) {
-        const id = escapeHtml(batch.batchId || batch._id || '');
-        const title = escapeHtml(batch.batchName || 'PW Batch');
+        const id = escapeHtml(batch.id || '');
+        const title = escapeHtml(batch.name || 'PW Batch');
         const lang = escapeHtml(batch.language || 'Hinglish');
-        const byName = escapeHtml(batch.byName || 'Complete Batch Lectures, Notes & DPPs');
-        const mrp = Number(batch.mrp || 0);
-        const isTrending = batch.is_trending === 'Trending' || batch.is_trending === true;
-        const isNew = batch.is_new === 'New' || batch.is_new === true;
+        const byName = escapeHtml(batch.byName || batch.exam || 'Complete Batch Lectures, Notes & DPPs');
+        const yr = Number(batch._sessionYear || 2024);
+        const isLatest = yr >= 2026;
 
-        let badges = '';
-        if (isTrending) badges += '<span class="trending-badge">Trending</span>';
-        else if (isNew) badges += '<span class="new-badge">New</span>';
+        let badges = isLatest
+          ? '<span class="new-badge" style="background:#dcfce7;color:#15803d;">2026–27</span>'
+          : `<span class="new-badge">${yr}</span>`;
         if (isEnrolled) badges += '<span class="enrolled-badge">Enrolled</span>';
 
         const sDate = batch.startDate ? String(batch.startDate).slice(0, 10) : '';
@@ -2533,7 +2669,7 @@
               <div class="top-badges">${badges}</div>
             </div>
             <div class="thumb-wrap">
-              ${batch.batchImage ? `<img src="${escapeHtml(batch.batchImage)}" alt="${title}" loading="lazy" onerror="this.style.display='none'">` : ''}
+              ${batch.previewImage ? `<img src="${escapeHtml(batch.previewImage)}" alt="${title}" loading="lazy" onerror="this.style.display='none'">` : ''}
               <span class="lang-badge">${lang}</span>
             </div>
             <div class="card-body">
@@ -2548,7 +2684,6 @@
               <div class="price-row">
                 <div class="price-left">
                   <span class="price-free">₹ FREE</span>
-                  ${mrp > 0 ? `<span class="price-strike">₹${mrp}</span>` : ''}
                 </div>
                 <span class="free-pill">100% Free For Students</span>
               </div>
@@ -2563,63 +2698,55 @@
         `;
       }
 
-      function renderPwBatches() {
+      function renderPwBatches(resetLimit = false) {
+        if (resetLimit) pwVisibleLimit = PAGE_SIZE;
         const allGrid = document.getElementById('allGrid');
         const myGrid = document.getElementById('myGrid');
         const loadMoreWrap = document.getElementById('loadMoreWrap');
+        const q = document.getElementById('searchInput').value.trim().toLowerCase();
 
-        const filtered = pwActiveQuery ? pwBatches : pwBatches.filter(b => {
-          const hay = `${b.batchName || ''} ${b.byName || ''} ${b.language || ''} ${b.category || ''} ${b.startDate || ''}`.toLowerCase();
-          const isOld = /2025|2024/.test(hay) && !/2026|2027/.test(hay);
-          if (sessionFilter === 'latest' && isOld) return false;
-          if (sessionFilter === 'old' && !isOld) return false;
+        const filtered = pwBatches.filter(b => {
+          const hay = `${b.name || ''} ${b.byName || ''} ${b.language || ''} ${b.exam || ''} ${b.className || ''}`.toLowerCase();
+          if (q && !hay.includes(q)) return false;
+          const yr = Number(b._sessionYear || 2024);
+          if (sessionFilter === 'latest' && yr < 2026) return false;
+          if (sessionFilter === 'old' && yr >= 2026) return false;
           return true;
         });
 
         document.getElementById('allCount').textContent = filtered.length;
-        document.getElementById('myCount').textContent = filtered.filter(b => pwEnrolledSet.has(String(b.batchId || b._id))).length;
+        document.getElementById('myCount').textContent = filtered.filter(b => pwEnrolledSet.has(String(b.id))).length;
         syncPlatformHeaderChrome();
 
         if (activeTab === 'all') {
-          allGrid.innerHTML = filtered.length
-            ? filtered.map(b => createPwCard(b, pwEnrolledSet.has(String(b.batchId || b._id)))).join('')
+          const toShow = q ? filtered : filtered.slice(0, pwVisibleLimit);
+          allGrid.innerHTML = toShow.length
+            ? toShow.map(b => createPwCard(b, pwEnrolledSet.has(String(b.id)))).join('')
             : '<div class="empty-state">No batches found.</div>';
 
-          if (pwCurrentPage < pwTotalPages) {
+          if (!q && pwVisibleLimit < filtered.length) {
             loadMoreWrap.classList.remove('hidden');
             document.getElementById('loadMoreBtn').textContent = '+ Load More';
           } else loadMoreWrap.classList.add('hidden');
         } else {
           loadMoreWrap.classList.add('hidden');
-          const enrolledList = filtered.filter(b => pwEnrolledSet.has(String(b.batchId || b._id)));
+          const enrolledList = filtered.filter(b => pwEnrolledSet.has(String(b.id)));
           myGrid.innerHTML = enrolledList.length
             ? enrolledList.map(b => createPwCard(b, true)).join('')
             : '<div class="empty-state">No enrolled PW batches yet.</div>';
         }
       }
 
-      async function loadPwBatches(page = 1, append = false, queryOverride = null) {
+      async function loadPwBatches(reset = true) {
         const allGrid = document.getElementById('allGrid');
-        if (queryOverride !== null) pwActiveQuery = String(queryOverride).trim();
-        if (!append) allGrid.innerHTML = '<div class="empty-state">Loading PW batches...</div>';
+        allGrid.innerHTML = '<div class="empty-state">Loading 2026–2027 &amp; archive PW batches...</div>';
         try {
-          const res = await secureCall('pw_batches', { page: String(page), search: pwActiveQuery });
-          const rows = Array.isArray(res.data) ? res.data : [];
-          pwCurrentPage = Number(res.currentPage || page);
-          pwTotalPages = Number(res.totalPages || 1);
-          if (append) {
-            const seen = new Set(pwBatches.map(x => String(x.batchId || x._id)));
-            rows.forEach(r => {
-              const id = String(r.batchId || r._id);
-              if (!seen.has(id)) { seen.add(id); pwBatches.push(r); }
-            });
-          } else {
-            pwBatches = rows;
-            if (!pwActiveQuery) initPwBannerSlider();
-          }
-          renderPwBatches();
+          const res = await secureCall('pw_b2_batches', {});
+          pwBatches = Array.isArray(res.batches) ? res.batches : [];
+          initPwBannerSlider();
+          renderPwBatches(reset);
         } catch (err) {
-          if (!append) allGrid.innerHTML = `<div class="empty-state">Unable to load PW batches (${escapeHtml(err.message)})</div>`;
+          allGrid.innerHTML = `<div class="empty-state">Unable to load PW batches (${escapeHtml(err.message)})</div>`;
         }
       }
 
@@ -2636,7 +2763,7 @@
         currentPlatform = 'pw';
         syncPlatformHeaderChrome();
         pwActiveBatchId = String(batchId || '');
-        pwActiveBatchObj = pwBatches.find(b => String(b.batchId || b._id) === pwActiveBatchId) || null;
+        pwActiveBatchObj = pwBatches.find(b => String(b.id) === pwActiveBatchId) || null;
         pwLevel = 'subjects';
         pwActiveSubjectId = '';
         pwActiveSubjectName = '';
@@ -2647,10 +2774,10 @@
         batchListSection.classList.add('hidden');
         batchContentSection.classList.remove('hidden');
 
-        const finalTitle = titleText || pwActiveBatchObj?.batchName || 'PW Batch';
+        const finalTitle = titleText || pwActiveBatchObj?.name || 'PW Batch';
         document.getElementById('activeBatchTitle').textContent = finalTitle;
-        document.getElementById('activeBatchMeta').textContent = `PHYSICS WALLAH • ${pwActiveBatchObj?.byName || 'Structured Batch'}`;
-        setBatchPoster(pwActiveBatchObj?.batchImage || '', finalTitle);
+        document.getElementById('activeBatchMeta').textContent = `LEARNIX WITH SK • ${pwActiveBatchObj?.byName || 'Structured Batch'}`;
+        setBatchPoster(pwActiveBatchObj?.previewImage || '', finalTitle);
 
         document.getElementById('overviewBox').textContent = 'Loading batch overview...';
         document.getElementById('comboPackagesBox').innerHTML = '';
@@ -2662,31 +2789,32 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
 
         try {
-          const res = await secureCall('pw_batch', { batch_id: pwActiveBatchId });
-          const d = res.data || {};
-          const posterUrl = joinMediaUrl(d.previewImage) || d.batchImage || pwActiveBatchObj?.batchImage || '';
+          const res = await secureCall('pw_b2_batch', { batch_id: pwActiveBatchId });
+          const d = res.batch || {};
+          const posterUrl = d.previewImage || pwActiveBatchObj?.previewImage || '';
           setBatchPoster(posterUrl, d.name || finalTitle);
 
-          if (d.shortDescription) document.getElementById('overviewBox').innerHTML = `<div class="pw-desc-html">${d.shortDescription}</div>`;
-          else document.getElementById('overviewBox').textContent = `${d.name || finalTitle} • ${d.byName || ''}`;
+          document.getElementById('overviewBox').textContent =
+            d.description || `${d.name || finalTitle} • ${d.byName || ''} (${d.language || 'Hinglish'})`;
 
           const subjects = Array.isArray(d.subjects) ? d.subjects : [];
-          const regularSubjects = subjects.filter(s => !/^notices$/i.test(String(s.subject || '').trim()));
-
-          document.getElementById('contentBox').innerHTML = regularSubjects.length
-            ? `<div class="content-list">` + regularSubjects.map(s => {
-                const sid = escapeHtml(s._id || '');
-                const sname = escapeHtml(s.subject || 'Subject');
-                const iconUrl = joinMediaUrl(s.imageId);
-                const leftVisual = iconUrl
-                  ? `<div class="subject-thumb-wrap"><img src="${escapeHtml(iconUrl)}" alt="${sname}" loading="lazy"><div class="subject-thumb-tint"></div></div>`
-                  : buildTypeBadgeHtml('folder');
+          document.getElementById('contentBox').innerHTML = subjects.length
+            ? `<div class="content-list">` + subjects.map(s => {
+                const sid = escapeHtml(s.subjectId || s.id || '');
+                const sname = escapeHtml(s.name || 'Subject');
+                const style = getCustomSubjectStyle(s.name);
+                const metaParts = [];
+                if (s.tagCount) metaParts.push(`${s.tagCount} Chapters`);
+                if (s.lectureCount) metaParts.push(`${s.lectureCount} Lectures`);
                 return `
                   <div class="rich-item-card" data-pw-action="subject" data-pw-subject-id="${sid}" data-pw-subject-name="${sname}">
-                    ${leftVisual}
+                    <div class="custom-subj-thumb" style="background:${style.bg};">
+                      <div class="subj-icon">${style.icon}</div>
+                      <div class="subj-tag">${escapeHtml(style.tag)}</div>
+                    </div>
                     <div class="rich-item-info">
                       <div class="rich-item-title">${sname}</div>
-                      <div class="rich-item-meta">${s.tagCount ? `${s.tagCount} Chapters` : 'Tap to open chapters'}</div>
+                      <div class="rich-item-meta">${metaParts.length ? metaParts.join(' • ') : 'Tap to open chapters'}</div>
                     </div>
                     <div class="rich-item-arrow">›</div>
                   </div>
@@ -2694,8 +2822,8 @@
               }).join('') + `</div>`
             : '<div class="empty-state">No subjects found in this batch.</div>';
 
+          renderPwAnnouncementsTab(d);
           loadPwLiveTab(pwActiveBatchId);
-          loadPwAnnouncementsTab(pwActiveBatchId);
           renderPwTodayHistory();
         } catch (err) {
           document.getElementById('overviewBox').textContent = `Could not load batch info: ${err.message}`;
@@ -2703,49 +2831,65 @@
         }
       }
 
+      function renderPwAnnouncementsTab(batchData) {
+        const box = document.getElementById('announcementBox');
+        const noticesSubj = (batchData._noticesSubjects || [])[0];
+        const sDate = batchData.startDate ? String(batchData.startDate).slice(0, 10) : 'Active';
+        box.innerHTML = `
+          <div class="content-list">
+            <div class="rich-item-card" style="cursor:default;align-items:flex-start;">
+              <div class="brand-logo-wrap" style="border-radius:50%;"><svg width="42" height="42"><use href="#learnixEmblemSymbol"></use></svg></div>
+              <div class="rich-item-info">
+                <div class="rich-item-title">LEARNIX WITH SK Team</div>
+                <div class="rich-item-meta" style="margin-bottom:8px;">Batch Starts: ${escapeHtml(sDate)}</div>
+                <div style="font-size:0.88rem;line-height:1.55;color:var(--text-primary);">
+                  All lectures, class notes, and DPPs for <strong>${escapeHtml(batchData.name || 'this batch')}</strong> are available under <strong>Subject</strong>. Select any subject to explore chapter-wise videos and downloadable PDF notes.
+                </div>
+                ${
+                  noticesSubj
+                    ? `<div style="margin-top:10px;">
+                        <button class="soft-btn active" data-pw-open-notices="${escapeHtml(noticesSubj.subjectId || noticesSubj.id)}" type="button">
+                          📢 Open ${noticesSubj.lectureCount || ''} Official Notices
+                        </button>
+                      </div>`
+                    : ''
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      document.getElementById('announcementBox').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-pw-open-notices]');
+        if (btn) {
+          switchBatchSubtab('content');
+          openPwSubjectChapters(btn.dataset.pwOpenNotices, 'Batch Notices');
+        }
+      });
+
       async function loadPwLiveTab(batchId) {
         const box = document.getElementById('liveBox');
         try {
-          const live = await secureCall('pw_live', { batch_id: batchId });
+          const live = await secureCall('pw_b2_live', { batch_id: batchId });
           const list = [...(live.todayClasses || []), ...(live.weeklyClasses || [])];
           if (!list.length) { box.innerHTML = '<div class="empty-state">No live classes right now.</div>'; return; }
           box.innerHTML = `<div class="content-list">` + list.map(c => `
             <div class="rich-item-card" data-pw-action="play"
-              data-pw-content-id="${escapeHtml(c.scheduleId || c.id || '')}"
-              data-pw-parent-id="${escapeHtml(c.subjectId || '')}"
-              data-pw-folder-id="${escapeHtml(c.topicId || '')}"
+              data-pw-stream-token="${escapeHtml(c.protectedStreamToken || '')}"
+              data-pw-content-id="${escapeHtml(c.videoId || c.scheduleId || c.id || '')}"
               data-pw-title="${escapeHtml(c.title || 'Class')}"
               data-pw-thumb="${escapeHtml(c.thumbnail || '')}">
               ${c.thumbnail ? `<img class="rich-item-thumb" src="${escapeHtml(c.thumbnail)}" alt="" loading="lazy">` : buildTypeBadgeHtml('lecture')}
               <div class="rich-item-info">
                 <div class="rich-item-title">${escapeHtml(c.title || 'Class')}</div>
-                <div class="rich-item-meta"><span class="file-pill-tag lecture">${escapeHtml(c.liveState || 'LIVE')}</span><span>${escapeHtml(c.subjectName || '')}${c.duration ? ` • ${escapeHtml(c.duration)}` : ''}</span></div>
+                <div class="rich-item-meta"><span class="file-pill-tag lecture">LIVE</span><span>${escapeHtml(c.subjectName || '')}${c.duration ? ` • ${escapeHtml(c.duration)}` : ''}</span></div>
               </div>
               <div class="rich-item-arrow">›</div>
             </div>
           `).join('') + `</div>`;
         } catch {
           box.innerHTML = '<div class="empty-state">Could not load live classes.</div>';
-        }
-      }
-
-      async function loadPwAnnouncementsTab(batchId) {
-        const box = document.getElementById('announcementBox');
-        try {
-          const res = await secureCall('pw_announcements', { batch_id: batchId, page: '1' });
-          const list = Array.isArray(res.data) ? res.data : [];
-          if (!list.length) { box.innerHTML = '<div class="empty-state">No announcements published.</div>'; return; }
-          box.innerHTML = `<div class="content-list">` + list.map(a => `
-            <div class="rich-item-card" style="cursor:default;">
-              ${buildTypeBadgeHtml('pdf')}
-              <div class="rich-item-info">
-                <div class="rich-item-title">${escapeHtml(a.type || 'Announcement')}</div>
-                <div class="rich-item-meta">${escapeHtml(a.announcement || '')}</div>
-              </div>
-            </div>
-          `).join('') + `</div>`;
-        } catch {
-          box.innerHTML = '<div class="empty-state">Could not load announcements.</div>';
         }
       }
 
@@ -2757,16 +2901,16 @@
         const box = document.getElementById('contentBox');
         box.innerHTML = '<div class="page-subtitle">Loading chapters...</div>';
         try {
-          const res = await secureCall('pw_subject', { batch_id: pwActiveBatchId, subject_id: pwActiveSubjectId, page: '1' });
-          const items = Array.isArray(res.data) ? res.data : [];
-          if (!items.length) { box.innerHTML = '<div class="empty-state">No chapters found.</div>'; return; }
-          box.innerHTML = `<div class="content-list">` + items.map(it => {
-            const tid = escapeHtml(it._id || '');
+          const res = await secureCall('pw_b2_topics', { batch_id: pwActiveBatchId, subject_id: pwActiveSubjectId });
+          const folders = Array.isArray(res.folders) ? res.folders : [];
+          if (!folders.length) { box.innerHTML = '<div class="empty-state">No chapters found.</div>'; return; }
+          box.innerHTML = `<div class="content-list">` + folders.map(it => {
+            const tid = escapeHtml(it.id || '');
             const tname = escapeHtml(it.name || 'Chapter');
             const parts = [];
-            if (it.videos) parts.push(`Videos: ${it.videos}`);
-            if (it.notes) parts.push(`Notes: ${it.notes}`);
-            if (it.exercises) parts.push(`DPP: ${it.exercises}`);
+            if (it.videosCount) parts.push(`Videos: ${it.videosCount}`);
+            if (it.notesCount) parts.push(`Notes: ${it.notesCount}`);
+            if (it.exercisesCount) parts.push(`DPP: ${it.exercisesCount}`);
             return `
               <div class="rich-item-card" data-pw-action="chapter" data-pw-topic-id="${tid}" data-pw-topic-name="${tname}">
                 ${buildTypeBadgeHtml('folder')}
@@ -2783,6 +2927,7 @@
         }
       }
 
+      // 3-Option Chapter Menu: Lectures, PDF, DPP (NO Test Option)
       function openPwChapterOptions(topicId, topicName) {
         pwActiveTopicId = String(topicId);
         pwActiveTopicName = topicName || 'Chapter';
@@ -2793,7 +2938,6 @@
             <div class="pw-option-card" data-pw-ctype="videos"><div class="pw-option-title">Lectures</div><div class="pw-option-sub">HD Video Classes</div></div>
             <div class="pw-option-card" data-pw-ctype="notes"><div class="pw-option-title">PDF</div><div class="pw-option-sub">Class Notes & Sheets</div></div>
             <div class="pw-option-card" data-pw-ctype="exercises"><div class="pw-option-title">DPP</div><div class="pw-option-sub">Daily Practice Problems</div></div>
-            <div class="pw-option-card" data-pw-ctype="tests"><div class="pw-option-title">Test</div><div class="pw-option-sub">Chapter Tests & Quizzes</div></div>
           </div>
         `;
       }
@@ -2805,67 +2949,87 @@
         const box = document.getElementById('contentBox');
         box.innerHTML = '<div class="page-subtitle">Loading items...</div>';
         try {
-          const res = await secureCall('pw_topic', {
+          const res = await secureCall('pw_b2_topic_content', {
             batch_id: pwActiveBatchId,
             subject_id: pwActiveSubjectId,
             topic_id: pwActiveTopicId,
             content_type: ctype,
             page: '1'
           });
-          const items = Array.isArray(res.data) ? res.data : [];
-          if (!items.length) { box.innerHTML = `<div class="empty-state">No ${escapeHtml(ctype)} found in this chapter.</div>`; return; }
+          const lectures = Array.isArray(res.lectures) ? res.lectures : [];
+          if (!lectures.length) { box.innerHTML = `<div class="empty-state">No ${escapeHtml(ctype)} found in this chapter.</div>`; return; }
 
-          box.innerHTML = `<div class="content-list">` + items.map(it => {
-            const vd = it.videoDetails || {};
-            const cid = escapeHtml(it._id || vd._id || '');
-            const title = escapeHtml(it.topic || vd.name || 'Item');
-            const thumb = vd.image || '';
-            const dur = it.duration ? ` • ${escapeHtml(it.duration)}` : '';
-            const parentId = escapeHtml(it.parentId || pwActiveSubjectId);
-            const folderId = escapeHtml(it.folderId || pwActiveTopicId);
-
-            if (ctype === 'videos') {
+          if (ctype === 'videos') {
+            box.innerHTML = `<div class="content-list">` + lectures.map(lec => {
+              const cid = escapeHtml(lec.videoId || lec.scheduleId || lec.id || '');
+              const title = escapeHtml(lec.title || 'Lecture');
+              const thumb = lec.thumbnail || '';
+              const dur = lec.duration ? ` • ${escapeHtml(lec.duration)}` : '';
+              const sTok = escapeHtml(lec.protectedStreamToken || '');
+              const firstPdf = (lec.attachments || []).find(a => a.protectedPdfToken);
               const badgeHtml = buildTypeBadgeHtml('lecture');
               const leftVisual = thumb
                 ? `<img class="rich-item-thumb" src="${escapeHtml(thumb)}" alt="${title}" loading="lazy" onerror="this.outerHTML=\`${badgeHtml.replace(/"/g, '&quot;')}\`">`
                 : badgeHtml;
               return `
-                <div class="rich-item-card" data-pw-action="play" data-pw-content-id="${cid}" data-pw-parent-id="${parentId}" data-pw-folder-id="${folderId}" data-pw-title="${title}" data-pw-thumb="${escapeHtml(thumb)}">
+                <div class="rich-item-card" data-pw-action="play" data-pw-stream-token="${sTok}" data-pw-content-id="${cid}" data-pw-title="${title}" data-pw-thumb="${escapeHtml(thumb)}" data-pw-pdf-token="${escapeHtml(firstPdf?.protectedPdfToken || '')}">
                   ${leftVisual}
                   <div class="rich-item-info">
                     <div class="rich-item-title">${title}</div>
-                    <div class="rich-item-meta"><span class="file-pill-tag lecture">Lecture</span><span>${escapeHtml(it.lectureType || 'PW Class')}${dur}</span></div>
+                    <div class="rich-item-meta"><span class="file-pill-tag lecture">Lecture</span><span>${escapeHtml(lec.topicName || 'PW Class')}${dur}</span></div>
                   </div>
                   <div class="rich-item-arrow">›</div>
                 </div>
               `;
+            }).join('') + `</div>`;
+          } else {
+            const pdfCards = [];
+            lectures.forEach(lec => {
+              (lec.attachments || []).forEach(att => {
+                if (att.protectedPdfToken) {
+                  pdfCards.push({
+                    title: att.title || att.fileName || lec.title || 'Document',
+                    category: att.category || (ctype === 'exercises' ? 'DPP' : 'Notes'),
+                    token: att.protectedPdfToken
+                  });
+                }
+              });
+            });
+
+            if (!pdfCards.length) {
+              box.innerHTML = `<div class="empty-state">No PDFs found in this chapter yet.</div>`;
+              return;
             }
 
-            let directPdfUrl = '';
-            const att = it.homeworkIds?.[0]?.attachmentIds?.[0] || it.attachmentIds?.[0];
-            if (att) directPdfUrl = joinMediaUrl(att);
-
-            return `
-              <div class="rich-item-card" data-pw-action="pdf" data-pw-pdf-url="${escapeHtml(directPdfUrl)}" data-pw-content-id="${cid}" data-pw-parent-id="${parentId}" data-pw-folder-id="${folderId}" data-pw-title="${title}">
+            box.innerHTML = `<div class="content-list">` + pdfCards.map(p => `
+              <div class="rich-item-card" data-pw-action="pdf" data-pw-pdf-token="${escapeHtml(p.token)}" data-pw-title="${escapeHtml(p.title)}">
                 ${buildTypeBadgeHtml('pdf')}
                 <div class="rich-item-info">
-                  <div class="rich-item-title">${title}</div>
-                  <div class="rich-item-meta"><span class="file-pill-tag pdf">PDF</span><span>${ctype.toUpperCase()}</span></div>
+                  <div class="rich-item-title">${escapeHtml(p.title)}</div>
+                  <div class="rich-item-meta"><span class="file-pill-tag pdf">PDF</span><span>${escapeHtml(p.category)}</span></div>
                 </div>
                 <div class="rich-item-arrow">›</div>
               </div>
-            `;
-          }).join('') + `</div>`;
+            `).join('') + `</div>`;
+          }
         } catch (err) {
           box.innerHTML = `<div class="page-subtitle">Error: ${escapeHtml(err.message)}</div>`;
         }
       }
 
       async function playPwLecture(opts) {
-        const subId = opts.parentId || pwActiveSubjectId || '';
-        const fallbackWatch = `https://studyhulkxpw.ai.studio/watch?batchId=${encodeURIComponent(pwActiveBatchId)}&SubjectId=${encodeURIComponent(subId)}&ChildId=${encodeURIComponent(opts.contentId)}&ContentId=${encodeURIComponent(opts.contentId)}&parentId=${encodeURIComponent(subId)}&folderId=${encodeURIComponent(opts.folderId || pwActiveTopicId || '')}&Type=hls`;
+        if (!opts.streamToken) {
+          showToast('Protected stream token unavailable for this lecture');
+          return;
+        }
 
-        recordPwHistory({ batchId: pwActiveBatchId, contentId: opts.contentId, parentId: subId, folderId: opts.folderId || pwActiveTopicId || '', title: opts.title || 'PW Lecture', thumbnail: opts.thumbnail || '' });
+        recordPwHistory({
+          batchId: pwActiveBatchId,
+          contentId: opts.contentId || '',
+          streamToken: opts.streamToken,
+          title: opts.title || 'PW Lecture',
+          thumbnail: opts.thumbnail || ''
+        });
         renderPwTodayHistory();
 
         lastPlayerLaunchArgs = { __pw: true, ...opts };
@@ -2878,38 +3042,24 @@
         const title = opts.title || 'PW Lecture';
         activeTitle = title;
         videoTitle.textContent = title;
-        storageKey = `lx_pw_${pwActiveBatchId}_${opts.contentId}`;
+        storageKey = `lx_pw_${pwActiveBatchId}_${opts.contentId || opts.streamToken.slice(0, 16)}`;
 
-        try {
-          const sched = await secureCall('pw_schedule', {
-            batch_id: pwActiveBatchId,
-            subject_id: subId,
-            content_id: opts.contentId,
-            parent_id: subId,
-            folder_id: opts.folderId || pwActiveTopicId || ''
-          });
-          const watchUrl = sched.watch_url || fallbackWatch;
-          document.getElementById('pwWatchFallbackBtn').href = watchUrl;
-          if (!sched.raw_url) throw new Error('Playlist URL not returned');
-          const proxiedM3u8 = `${API_BASE}/api/pw-hls?url=${encodeURIComponent(sched.raw_url)}`;
-          const firstAttachment = sched.attachments?.[0]?.url || '';
-          activeMediaUrl = proxiedM3u8;
-          loadVideo(proxiedM3u8, { thumbnail: opts.thumbnail || '', doubt_pdf: firstAttachment, pw_watch_url: watchUrl });
-        } catch (err) {
-          document.getElementById('pwWatchFallbackBtn').href = fallbackWatch;
-          document.getElementById('pwWatchFallbackBtn').classList.remove('hidden');
-          showPlayerError('Stream Failed', err.message || 'Could not resolve PW stream');
-        }
+        const proxiedM3u8 = `${API_BASE}/api/protected/stream/${encodeURIComponent(opts.streamToken)}/playlist.m3u8`;
+        const notesUrl = opts.pdfToken
+          ? `${API_BASE}/api/protected/pdf/${encodeURIComponent(opts.pdfToken)}?name=${encodeURIComponent(title)}`
+          : '';
+        activeMediaUrl = proxiedM3u8;
+        loadVideo(proxiedM3u8, { thumbnail: opts.thumbnail || '', doubt_pdf: notesUrl });
       }
 
       document.getElementById('liveBox').addEventListener('click', (e) => {
         const card = e.target.closest('[data-pw-action="play"]');
-        if (card) playPwLecture({ contentId: card.dataset.pwContentId, parentId: card.dataset.pwParentId, folderId: card.dataset.pwFolderId, title: card.dataset.pwTitle, thumbnail: card.dataset.pwThumb });
+        if (card) playPwLecture({ streamToken: card.dataset.pwStreamToken, contentId: card.dataset.pwContentId, title: card.dataset.pwTitle, thumbnail: card.dataset.pwThumb });
       });
 
       document.getElementById('historyBox').addEventListener('click', (e) => {
         const card = e.target.closest('[data-pw-action="play"]');
-        if (card) playPwLecture({ contentId: card.dataset.pwContentId, parentId: card.dataset.pwParentId, folderId: card.dataset.pwFolderId, title: card.dataset.pwTitle, thumbnail: card.dataset.pwThumb });
+        if (card) playPwLecture({ streamToken: card.dataset.pwStreamToken, contentId: card.dataset.pwContentId, title: card.dataset.pwTitle, thumbnail: card.dataset.pwThumb });
       });
 
       /* ================= NEXT TOPPER BATCHES & CONTENT (ORIGINAL UNTOUCHED) ================= */
@@ -2967,7 +3117,7 @@
           : 'My Batches';
         document.getElementById('allSection').classList.toggle('hidden', !showAll);
         document.getElementById('mySection').classList.toggle('hidden', showAll);
-        if (currentPlatform === 'pw') renderPwBatches();
+        if (currentPlatform === 'pw') renderPwBatches(false);
         else renderActiveGrid();
       }
 
@@ -3082,7 +3232,7 @@
       }
 
       document.getElementById('loadMoreBtn').addEventListener('click', () => {
-        if (currentPlatform === 'pw') { loadPwBatches(pwCurrentPage + 1, true, pwActiveQuery); return; }
+        if (currentPlatform === 'pw') { pwVisibleLimit += PAGE_SIZE; renderPwBatches(false); return; }
         visibleLimit += PAGE_SIZE;
         renderActiveGrid();
       });
@@ -3105,19 +3255,17 @@
         if (!pill) return;
         sessionFilter = pill.dataset.filter;
         document.querySelectorAll('.filter-pill').forEach(p => p.classList.toggle('active', p === pill));
-        if (currentPlatform === 'pw') renderPwBatches();
+        if (currentPlatform === 'pw') renderPwBatches(true);
         else render(true);
       });
 
       document.getElementById('searchInput').addEventListener('input', () => {
-        if (currentPlatform === 'pw') {
-          clearTimeout(pwSearchTimer);
-          pwSearchTimer = setTimeout(() => loadPwBatches(1, false, document.getElementById('searchInput').value), 350);
-        } else render(true);
+        if (currentPlatform === 'pw') renderPwBatches(true);
+        else render(true);
       });
 
       document.getElementById('searchBtn').addEventListener('click', () => {
-        if (currentPlatform === 'pw') loadPwBatches(1, false, document.getElementById('searchInput').value);
+        if (currentPlatform === 'pw') renderPwBatches(true);
         else render(true);
       });
 
@@ -3293,7 +3441,7 @@
 
       document.getElementById('timetableBox').addEventListener('click', (e) => {
         const img = e.target.closest('.tt-img');
-        if (img && img.src) openPdfViewer(img.src, `${document.getElementById('activeBatchTitle').textContent} - Time Table`);
+        if (img && img.src) openPdfViewer(img.src, `${document.getElementById('activeBatchTitle').textContent} - Time Table`, false);
       });
 
       function extractCountsSummary(item) {
@@ -3385,6 +3533,12 @@
         }
       }
 
+      document.getElementById('liveBox').addEventListener('click', (e) => {
+        if (currentPlatform !== 'nt') return;
+        const card = e.target.closest('[data-action="live"]');
+        if (card) launchCustomPlayer({ directUrl: card.dataset.streamUrl, contentId: card.dataset.contentId, title: card.dataset.title });
+      });
+
       document.getElementById('contentBox').addEventListener('click', async (e) => {
         if (currentPlatform === 'pw') {
           const opt = e.target.closest('.pw-option-card[data-pw-ctype]');
@@ -3394,17 +3548,10 @@
           const pa = card.dataset.pwAction;
           if (pa === 'subject') return openPwSubjectChapters(card.dataset.pwSubjectId, card.dataset.pwSubjectName);
           if (pa === 'chapter') return openPwChapterOptions(card.dataset.pwTopicId, card.dataset.pwTopicName);
-          if (pa === 'play') return playPwLecture({ contentId: card.dataset.pwContentId, parentId: card.dataset.pwParentId, folderId: card.dataset.pwFolderId, title: card.dataset.pwTitle, thumbnail: card.dataset.pwThumb });
+          if (pa === 'play') return playPwLecture({ streamToken: card.dataset.pwStreamToken, contentId: card.dataset.pwContentId, title: card.dataset.pwTitle, thumbnail: card.dataset.pwThumb, pdfToken: card.dataset.pwPdfToken });
           if (pa === 'pdf') {
-            let pdfUrl = (card.dataset.pwPdfUrl || '').trim();
-            if (!pdfUrl && card.dataset.pwContentId) {
-              showToast('Fetching PDF...');
-              try {
-                const sched = await secureCall('pw_schedule', { batch_id: pwActiveBatchId, subject_id: pwActiveSubjectId, content_id: card.dataset.pwContentId, parent_id: card.dataset.pwParentId || pwActiveSubjectId, folder_id: card.dataset.pwFolderId || pwActiveTopicId });
-                pdfUrl = sched.attachments?.[0]?.url || '';
-              } catch {}
-            }
-            return pdfUrl ? openPdfViewer(pdfUrl, card.dataset.pwTitle) : showToast('PDF URL not available for this item');
+            const tok = (card.dataset.pwPdfToken || '').trim();
+            return tok ? openPdfViewer(tok, card.dataset.pwTitle, true) : showToast('PDF not available for this item');
           }
           return;
         }
@@ -3420,14 +3567,14 @@
         if (currentPlatform === 'pw') {
           if (pwLevel === 'items') return openPwChapterOptions(pwActiveTopicId, pwActiveTopicName);
           if (pwLevel === 'options') return openPwSubjectChapters(pwActiveSubjectId, pwActiveSubjectName);
-          if (pwLevel === 'chapters') return openPwBatchDetail(pwActiveBatchId, pwActiveBatchObj?.batchName);
+          if (pwLevel === 'chapters') return openPwBatchDetail(pwActiveBatchId, pwActiveBatchObj?.name);
           return;
         }
         if (folderStack.length > 1) { folderStack.pop(); loadFolder(folderStack[folderStack.length - 1], false); }
       });
 
       document.getElementById('folderRootBtn').addEventListener('click', () => {
-        if (currentPlatform === 'pw') return openPwBatchDetail(pwActiveBatchId, pwActiveBatchObj?.batchName);
+        if (currentPlatform === 'pw') return openPwBatchDetail(pwActiveBatchId, pwActiveBatchObj?.name);
         folderStack = ['0'];
         loadFolder('0', false);
       });
@@ -3437,15 +3584,48 @@
         batchListSection.classList.remove('hidden');
       });
 
-      function openPdfViewer(pdfUrl, titleText) {
+      /* ================= PROTECTED ANIMATED PDF VIEWER (NO OPEN TAB) ================= */
+      function openPdfViewer(pdfUrlOrToken, titleText, isProtectedToken = false) {
         const safeTitle = titleText || 'LEARNIX Notes';
-        document.getElementById('pdfModalTitle').textContent = safeTitle;
-        document.getElementById('pdfViewerFrame').src = `https://docs.google.com/viewer?url=${encodeURIComponent(pdfUrl)}&embedded=true`;
-        const proxyDlUrl = `${API_BASE}/api/download-pdf?url=${encodeURIComponent(pdfUrl)}&title=${encodeURIComponent(safeTitle)}`;
+        const modal = document.getElementById('pdfModalBackdrop');
+        const animOverlay = document.getElementById('pdfAnimOverlay');
+        const frame = document.getElementById('pdfViewerFrame');
         const dlBtn = document.getElementById('pdfDownloadBtn');
+
+        document.getElementById('pdfModalTitle').textContent = safeTitle;
+        animOverlay.classList.remove('fade-out');
+        frame.classList.remove('ready');
+        frame.src = 'about:blank';
+        modal.classList.remove('hidden');
+
+        let viewerSrc = '';
+        let proxyDlUrl = '';
+
+        if (isProtectedToken) {
+          viewerSrc = `${API_BASE}/api/protected/pdf/${encodeURIComponent(pdfUrlOrToken)}?name=${encodeURIComponent(safeTitle)}#toolbar=0&navpanes=0`;
+          proxyDlUrl = `${API_BASE}/api/protected/pdf/${encodeURIComponent(pdfUrlOrToken)}?download=1&name=${encodeURIComponent(safeTitle)}`;
+        } else if (String(pdfUrlOrToken).startsWith(API_BASE)) {
+          viewerSrc = `${pdfUrlOrToken}#toolbar=0&navpanes=0`;
+          proxyDlUrl = `${pdfUrlOrToken}&download=1`;
+        } else {
+          viewerSrc = `https://docs.google.com/viewer?url=${encodeURIComponent(pdfUrlOrToken)}&embedded=true`;
+          proxyDlUrl = `${API_BASE}/api/download-pdf?url=${encodeURIComponent(pdfUrlOrToken)}&title=${encodeURIComponent(safeTitle)}`;
+        }
+
         dlBtn.href = proxyDlUrl;
         dlBtn.setAttribute('download', cleanFileName(safeTitle, '.pdf'));
-        document.getElementById('pdfModalBackdrop').classList.remove('hidden');
+
+        setTimeout(() => {
+          frame.onload = () => {
+            animOverlay.classList.add('fade-out');
+            frame.classList.add('ready');
+          };
+          frame.src = viewerSrc;
+          setTimeout(() => {
+            animOverlay.classList.add('fade-out');
+            frame.classList.add('ready');
+          }, 1500);
+        }, 420);
       }
 
       document.getElementById('pdfModalCloseBtn').addEventListener('click', () => {
@@ -3463,7 +3643,7 @@
           const fileUrl = (json.file_url || '').trim();
           if (!fileUrl) throw new Error('File URL not found');
           if (fileUrl.toLowerCase().includes('.m3u8') || fileUrl.toLowerCase().includes('.mp4') || extractYouTubeId(fileUrl)) return launchCustomPlayer({ directUrl: fileUrl, contentId, title: finalTitle, meta: json });
-          openPdfViewer(fileUrl, finalTitle);
+          openPdfViewer(fileUrl, finalTitle, false);
         } catch (err) {
           showToast(`Error: ${err.message}`);
         }
@@ -3592,22 +3772,32 @@
         }
       }
 
+      // More Menu: NO raw external watch URL leak
       function renderMoreMenu(data) {
         let html = `<div class="more-menu-card">`;
         if (data?.doubt_pdf) html += `<button class="more-menu-item" id="menuNotesPdfBtn" type="button">Notes / Doubt PDF</button>`;
-        if (data?.pw_watch_url) html += `<a class="more-menu-item" href="${escapeHtml(data.pw_watch_url)}" target="_blank" rel="noopener noreferrer">Open PW Watch Fallback</a>`;
         if (mode === 'video' && activeMediaUrl) html += `<button class="more-menu-item" id="menuDownloadBtn" type="button">Download MP4</button>`;
         html += `<button class="more-menu-item" id="reloadStreamBtn" type="button">Reload Stream</button></div>`;
         moreMenu.innerHTML = html;
-        document.getElementById('menuNotesPdfBtn')?.addEventListener('click', (e) => { e.stopPropagation(); moreMenu.classList.add('hidden'); openPdfViewer(data.doubt_pdf, `${activeTitle} - Notes`); });
+        document.getElementById('menuNotesPdfBtn')?.addEventListener('click', (e) => { e.stopPropagation(); moreMenu.classList.add('hidden'); openPdfViewer(data.doubt_pdf, `${activeTitle} - Notes`, false); });
         document.getElementById('menuDownloadBtn')?.addEventListener('click', (e) => { e.stopPropagation(); moreMenu.classList.add('hidden'); openDownloadModal(); });
         document.getElementById('reloadStreamBtn')?.addEventListener('click', (e) => { e.stopPropagation(); moreMenu.classList.add('hidden'); if (lastPlayerLaunchArgs) (lastPlayerLaunchArgs.__pw ? playPwLecture(lastPlayerLaunchArgs) : launchCustomPlayer(lastPlayerLaunchArgs)); });
       }
 
+      qualityBadge.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (mode === 'video' && hlsInstance?.levels?.length > 0) {
+          moreMenu.classList.add('hidden');
+          settingsView = 'quality';
+          renderSettingsMenu();
+          settingsMenu.classList.remove('hidden');
+        }
+      });
+
       function toggleFullscreen() { if (!document.fullscreenElement && !document.webkitFullscreenElement) playerRoot.requestFullscreen?.().catch(() => {}); else document.exitFullscreen?.().catch(() => {}); }
       function showPlayerError(t, m) { loaderScreen.classList.add('hidden'); setBuffering(false); errorTitle.textContent = t; errorMsg.textContent = m; errorScreen.classList.remove('hidden'); }
       function extractYouTubeId(input) { if (!input) return null; const m = String(input).trim().match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|live|shorts)\/|.*[?&]v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/); return m ? m[1] : null; }
-      function isHlsUrl(url) { return url.toLowerCase().includes('.m3u8') || url.toLowerCase().includes('/api/pw-hls'); }
+      function isHlsUrl(url) { return url.toLowerCase().includes('.m3u8') || url.toLowerCase().includes('/api/protected/stream/'); }
       function resolveUrl(base, rel) { try { return new URL(rel, base).href; } catch { return rel; } }
 
       function checkOpfsSyncSupport() {
@@ -3833,10 +4023,7 @@
               if (err.fatal) {
                 if (err.type === HlsLib.ErrorTypes.NETWORK_ERROR) hlsInstance.startLoad();
                 else if (err.type === HlsLib.ErrorTypes.MEDIA_ERROR) hlsInstance.recoverMediaError();
-                else {
-                  if (data?.pw_watch_url) { document.getElementById('pwWatchFallbackBtn').href = data.pw_watch_url; document.getElementById('pwWatchFallbackBtn').classList.remove('hidden'); }
-                  showPlayerError('Stream Error', 'Video stream load nahi ho pa raha.');
-                }
+                else showPlayerError('Stream Error', 'Video stream load nahi ho pa raha.');
               }
             });
             return;
@@ -3852,7 +4039,7 @@
         if (ytPlayer?.destroy) { ytPlayer.destroy(); ytPlayer = null; }
         videoEl = null; mode = 'none'; activeMediaUrl = ''; isSeeking = false; settingsView = 'main';
         lastTimeRenderedSec = -1; lastPlayedPct = -1; lastBufferedPct = -1; videoWrapper.innerHTML = '';
-        downloadOpenBtn.classList.add('hidden'); document.getElementById('pwWatchFallbackBtn').classList.add('hidden');
+        downloadOpenBtn.classList.add('hidden');
         settingsMenu.classList.add('hidden'); moreMenu.classList.add('hidden');
         updateSeekVisuals(0, 0); seekBar.value = 0; currentTimeText.textContent = '00:00'; durationText.textContent = '00:00'; setPlayIcons(false);
       }
