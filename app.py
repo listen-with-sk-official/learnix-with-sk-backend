@@ -31,7 +31,7 @@ SECRET_KEY = os.environ.get(
 PW_B2_BASE = os.environ.get("PW_B2_BASE", "https://studyhulkxpw.ai.studio").rstrip("/")
 PW_COOKIES = os.environ.get("PW_COOKIES", "").strip()
 
-# Learn Topper = primary Next Topper data & stream source
+# Learn Topper = primary Next Topper data, content-details & stream source
 NT_WORKER_BASE = os.environ.get(
     "NT_WORKER_BASE",
     "https://nt.learn-topper.workers.dev",
@@ -246,18 +246,17 @@ def clean_course_id(val):
     return re.sub(r"^nt[-_:]?", "", s, flags=re.I)
 
 
-def unwrap_hls_target(raw_url):
-    if not raw_url:
-        return ""
-    if raw_url.startswith("/"):
-        raw_url = f"{NT_THUMB_LIVE_BASE}{raw_url}"
-    parsed = urlparse(raw_url)
-    if parsed.path.endswith("/api/nt/hls"):
-        qs = parse_qs(parsed.query)
-        inner = (qs.get("url") or [""])[0]
-        if inner:
-            return unquote(inner)
-    return raw_url
+def backend_origin():
+    try:
+        proto = request.headers.get("X-Forwarded-Proto", "").split(",")[0].strip()
+        host = request.headers.get("X-Forwarded-Host", "").split(",")[0].strip() or request.host
+        if proto and host:
+            return f"{proto}://{host}".rstrip("/")
+        if request.host_url:
+            return request.host_url.rstrip("/")
+    except Exception:
+        pass
+    return ""
 
 
 def nt_post_worker(path, payload):
@@ -269,6 +268,31 @@ def nt_post_worker(path, payload):
     )
     resp.raise_for_status()
     return sanitize_obj(resp.json())
+
+
+def nt_get_worker_content_details(course_id, content_id):
+    cid = clean_course_id(course_id)
+    ctid = str(content_id or "").strip()
+    if not cid or not ctid:
+        return {}
+    cache_key = f"lt_cd_{cid}_{ctid}"
+    cached = cache_get(cache_key, ttl=300)
+    if cached is not None:
+        return cached
+    try:
+        resp = nt_session.get(
+            f"{NT_WORKER_BASE}/content-details",
+            params={"content_id": ctid, "course_id": cid},
+            timeout=16,
+        )
+        if resp.ok:
+            data = sanitize_obj(resp.json())
+            if isinstance(data, dict):
+                cache_set(cache_key, data)
+                return data
+    except Exception as exc:
+        print(f"[LT_CONTENT_DETAILS_ERR] cid={cid} content_id={ctid} err={exc}")
+    return {}
 
 
 # ==============================================================================
@@ -326,13 +350,18 @@ def fetch_studyhulk_subject_thumbs(course_id):
     return thumbs
 
 
-def _extract_pdf_url_from_item(item, nested):
+def _extract_pdf_url_from_any(obj, nested=None):
+    nested = nested if isinstance(nested, dict) else {}
+    dec = obj.get("decrypted_data") if isinstance(obj, dict) and isinstance(obj.get("decrypted_data"), dict) else {}
     for cand in [
-        item.get("pdf_url"),
-        item.get("pdfUrl"),
-        item.get("file_url"),
-        item.get("fileUrl"),
-        item.get("url"),
+        obj.get("direct_link") if isinstance(obj, dict) else "",
+        dec.get("file_url"),
+        dec.get("pdf_url"),
+        obj.get("pdf_url") if isinstance(obj, dict) else "",
+        obj.get("pdfUrl") if isinstance(obj, dict) else "",
+        obj.get("file_url") if isinstance(obj, dict) else "",
+        obj.get("fileUrl") if isinstance(obj, dict) else "",
+        obj.get("url") if isinstance(obj, dict) else "",
         nested.get("pdf_url"),
         nested.get("file_url"),
         nested.get("url"),
@@ -382,12 +411,13 @@ def normalize_nt_content_item(item, course_id, parent_folder_id="0", subj_thumbs
         display_thumb = thumb
         folder_icon = ""
 
-    pdf_url = _extract_pdf_url_from_item(item, nested)
+    pdf_url = _extract_pdf_url_from_any(item, nested)
     pdf_token = encode_proxy_token(pdf_url) if pdf_url else ""
 
     return {
         "id": entity_id,
         "entity_id": entity_id,
+        "content_id": entity_id,
         "parent_id": str(item.get("parent_id") or parent_folder_id or "0"),
         "course_id": str(course_id),
         "type": itype,
@@ -402,6 +432,7 @@ def normalize_nt_content_item(item, course_id, parent_folder_id="0", subj_thumbs
         "is_youtube": is_youtube,
         "youtube_id": yt_id,
         "vdc_id": vdc_id,
+        "vdcId": vdc_id,
         "pdf_url": pdf_url,
         "protectedPdfToken": pdf_token,
         "has_stream": bool(vdc_id or yt_id or file_url.endswith(".m3u8")),
@@ -498,67 +529,42 @@ def fetch_nt_content(course_id, folder_id="0", limit=100, tab_id="275", tab_type
     return []
 
 
-def _find_content_item(course_id, content_id, folder_id="0"):
-    cid = clean_course_id(course_id)
-    target_id = str(content_id or "").strip()
-    if not cid or not target_id:
-        return None
-    for fid in list(dict.fromkeys([str(folder_id or "0"), "0"])):
-        items = fetch_nt_content(cid, folder_id=fid, limit=100)
-        for it in items:
-            if str(it.get("id")) == target_id or str(it.get("entity_id")) == target_id:
-                return it
-    return None
-
-
 def resolve_nt_pdf(params):
     raw_url = str(params.get("pdf_url") or params.get("fileUrl") or params.get("url") or "").strip()
     title = str(params.get("title") or "Document").strip()
     course_id = clean_course_id(params.get("course_id") or params.get("batch_id") or "")
-    content_id = str(params.get("content_id") or params.get("id") or "").strip()
-    folder_id = str(params.get("folder_id") or "0").strip()
+    content_id = str(params.get("content_id") or params.get("entity_id") or params.get("id") or "").strip()
 
+    # Primary: Learn Topper worker GET /content-details?content_id=...&course_id=...
     if not raw_url and course_id and content_id:
-        found = _find_content_item(course_id, content_id, folder_id=folder_id)
-        if found:
-            raw_url = str(found.get("pdf_url") or "").strip()
-            title = found.get("title") or title
-
-    if not raw_url and course_id and content_id:
-        try:
-            resp = nt_session.get(
-                f"{NT_THUMB_LIVE_BASE}/api/nt/content",
-                params={"course_id": course_id, "content_id": content_id, "folder_id": folder_id},
-                timeout=12,
-            )
-            if resp.ok:
-                data = sanitize_obj(resp.json())
-                title = data.get("title") or title
-                cand = data.get("fileUrl") or data.get("directUrl") or data.get("streamUrl") or ""
-                if "url=" in cand:
-                    qs = parse_qs(urlparse(cand).query)
-                    raw_url = unquote((qs.get("url") or [""])[0])
-                elif is_allowed_media_url(cand):
-                    raw_url = cand
-        except Exception as exc:
-            print(f"[SH_PDF_FALLBACK_ERR] cid={course_id} content_id={content_id} err={exc}")
+        cd = nt_get_worker_content_details(course_id, content_id)
+        if cd:
+            dec = cd.get("decrypted_data") if isinstance(cd.get("decrypted_data"), dict) else {}
+            title = dec.get("title") or cd.get("title") or title
+            raw_url = _extract_pdf_url_from_any(cd, dec)
 
     if not raw_url or not is_allowed_media_url(raw_url):
-        print(f"[NT_PDF_MISS] cid={course_id} fid={folder_id} content_id={content_id} raw_url={raw_url}")
+        print(f"[NT_PDF_MISS] cid={course_id} content_id={content_id} raw_url={raw_url}")
         return {"ok": False, "success": False, "error": "PDF URL not found"}
 
     token = encode_proxy_token(raw_url)
-    proxied_inline = f"/api/protected/pdf/{token}?name={quote(title)}"
-    proxied_dl = f"/api/protected/pdf/{token}?name={quote(title)}&download=1"
+    rel_inline = f"/api/protected/pdf/{token}?name={quote(title)}"
+    rel_dl = f"/api/protected/pdf/{token}?name={quote(title)}&download=1"
+    origin = backend_origin()
+    full_inline = f"{origin}{rel_inline}" if origin else rel_inline
+    full_dl = f"{origin}{rel_dl}" if origin else rel_dl
+
     return {
         "ok": True,
         "success": True,
         "title": title,
         "streamType": "pdf",
-        "url": proxied_inline,
-        "fileUrl": proxied_inline,
-        "pdfUrl": proxied_inline,
-        "downloadUrl": proxied_dl,
+        "url": full_inline,
+        "fileUrl": full_inline,
+        "file_url": full_inline,
+        "pdfUrl": full_inline,
+        "directUrl": full_inline,
+        "downloadUrl": full_dl,
         "protectedPdfToken": token,
     }
 
@@ -566,28 +572,18 @@ def resolve_nt_pdf(params):
 def resolve_nt_stream(params):
     vdc_id = str(params.get("vdc_id") or params.get("vdcId") or "").strip()
     youtube_id = str(params.get("youtube_id") or params.get("youtubeId") or "").strip()
-    batch_id = str(params.get("batch_id") or params.get("course_id") or "").strip()
-    course_id = clean_course_id(batch_id)
-    nt_batch_id = batch_id if batch_id.startswith("nt-") else (f"nt-{course_id}" if course_id else "")
-    subject_id = str(params.get("subject_id") or params.get("parent_id") or params.get("folder_id") or "0")
-    content_id = str(params.get("content_id") or params.get("vid") or "").strip()
-    parent_id = str(params.get("parent_id") or params.get("folder_id") or "0")
-    folder_id = str(params.get("folder_id") or "0").strip()
+    course_id = clean_course_id(params.get("batch_id") or params.get("course_id") or "")
+    content_id = str(params.get("content_id") or params.get("entity_id") or params.get("vid") or params.get("id") or "").strip()
 
-    if youtube_id:
-        return {
-            "ok": True,
-            "success": True,
-            "type": "youtube",
-            "youtubeId": youtube_id,
-            "url": f"https://www.youtube.com/watch?v={youtube_id}",
-        }
-
-    if (not vdc_id or not youtube_id) and course_id and content_id:
-        found = _find_content_item(course_id, content_id, folder_id=folder_id)
-        if found:
-            vdc_id = vdc_id or str(found.get("vdc_id") or "").strip()
-            youtube_id = youtube_id or str(found.get("youtube_id") or "").strip()
+    # If vdc_id is missing, resolve from Learn Topper /content-details?content_id=...&course_id=...
+    if (not vdc_id and not youtube_id) and course_id and content_id:
+        cd = nt_get_worker_content_details(course_id, content_id)
+        if cd:
+            dec = cd.get("decrypted_data") if isinstance(cd.get("decrypted_data"), dict) else {}
+            vdc_id = str(dec.get("vdc_id") or cd.get("vdc_id") or "").strip()
+            f_url = str(dec.get("file_url") or cd.get("direct_link") or "").strip()
+            if not vdc_id and f_url and not f_url.startswith("http"):
+                youtube_id = f_url
 
     if youtube_id:
         return {
@@ -613,41 +609,24 @@ def resolve_nt_stream(params):
         except Exception as exc:
             print(f"[LT_GET_URL_ERR] vdc_id={vdc_id} err={exc}")
 
-    if not hls_url and content_id and nt_batch_id:
-        try:
-            sresp = nt_session.get(
-                f"{NT_THUMB_LIVE_BASE}/api/Schedule",
-                params={
-                    "BatchId": nt_batch_id,
-                    "SubjectId": subject_id,
-                    "ContentId": content_id,
-                    "parentId": parent_id,
-                    "folderId": folder_id,
-                },
-                timeout=15,
-            )
-            if sresp.ok:
-                sdata = (sanitize_obj(sresp.json()) or {}).get("data") or {}
-                hls_url = unwrap_hls_target(sdata.get("url") or sdata.get("file_url") or "")
-        except Exception as exc:
-            print(f"[SH_SCHEDULE_ERR] cid={course_id} vid={content_id} err={exc}")
-
     if hls_url and is_allowed_media_url(hls_url):
         token = encode_proxy_token(hls_url)
-        playlist_url = f"/api/protected/stream/{token}/playlist.m3u8"
+        rel_playlist = f"/api/protected/stream/{token}/playlist.m3u8"
+        origin = backend_origin()
+        full_playlist = f"{origin}{rel_playlist}" if origin else rel_playlist
         return {
             "ok": True,
             "success": True,
             "type": "hls",
-            "stream_url": playlist_url,
-            "streamUrl": playlist_url,
-            "hlsUrl": playlist_url,
-            "playlistUrl": playlist_url,
-            "url": playlist_url,
+            "stream_url": full_playlist,
+            "streamUrl": full_playlist,
+            "hlsUrl": full_playlist,
+            "playlistUrl": full_playlist,
+            "url": full_playlist,
             "protectedStreamToken": token,
         }
 
-    print(f"[NT_STREAM_MISS] cid={course_id} fid={folder_id} content_id={content_id} vdc_id={vdc_id}")
+    print(f"[NT_STREAM_MISS] cid={course_id} content_id={content_id} vdc_id={vdc_id}")
     return {"ok": False, "success": False, "error": "Stream not available"}
 
 
@@ -1006,6 +985,18 @@ def dispatch_gateway_action(action, params):
         }
 
     if action in ("item", "pdf"):
+        # If item has vdc_id or is a video, return stream + pdf info together
+        course_id = clean_course_id(params.get("course_id") or params.get("batch_id") or "")
+        content_id = str(params.get("content_id") or params.get("entity_id") or params.get("id") or "").strip()
+        if course_id and content_id:
+            cd = nt_get_worker_content_details(course_id, content_id)
+            dec = cd.get("decrypted_data") if isinstance(cd.get("decrypted_data"), dict) else {}
+            vdc = str(dec.get("vdc_id") or cd.get("vdc_id") or params.get("vdc_id") or "").strip()
+            if vdc:
+                merged_params = {**params, "vdc_id": vdc, "content_id": content_id, "course_id": course_id}
+                st = resolve_nt_stream(merged_params)
+                st["title"] = dec.get("title") or cd.get("title") or params.get("title") or "Lecture"
+                return st
         return resolve_nt_pdf(params)
 
     if action == "stream":
@@ -1032,6 +1023,7 @@ def proxy_protected_playlist(token):
 
         body = upstream.text
         base_url = upstream.url
+        origin = backend_origin()
 
         rewritten = []
         for line in body.splitlines():
@@ -1045,8 +1037,8 @@ def proxy_protected_playlist(token):
                     abs_uri = urljoin(base_url, match.group(1))
                     tok = encode_proxy_token(abs_uri)
                     if ".m3u8" in abs_uri.lower():
-                        return f'URI="/api/protected/stream/{tok}/playlist.m3u8"'
-                    return f'URI="/api/protected/segment/{tok}"'
+                        return f'URI="{origin}/api/protected/stream/{tok}/playlist.m3u8"'
+                    return f'URI="{origin}/api/protected/segment/{tok}"'
 
                 rewritten.append(re.sub(r'URI="([^"]+)"', repl_uri, line))
                 continue
@@ -1054,9 +1046,9 @@ def proxy_protected_playlist(token):
             abs_line = urljoin(base_url, stripped)
             tok = encode_proxy_token(abs_line)
             if ".m3u8" in abs_line.lower():
-                rewritten.append(f"/api/protected/stream/{tok}/playlist.m3u8")
+                rewritten.append(f"{origin}/api/protected/stream/{tok}/playlist.m3u8")
             else:
-                rewritten.append(f"/api/protected/segment/{tok}")
+                rewritten.append(f"{origin}/api/protected/segment/{tok}")
 
         return Response(
             "\n".join(rewritten) + "\n",
