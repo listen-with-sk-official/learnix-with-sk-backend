@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://listen-with-sk-official.github.io/learnix-with-sk-backend/sitemap.xml
