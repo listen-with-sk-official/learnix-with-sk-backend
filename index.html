@@ -1856,7 +1856,7 @@
           return;
         }
         if (currentPlatform === 'mj') {
-          if (mjFolderStack.length > 1) { mjFolderStack.pop(); loadMjFolder(mjActiveTabId, mjFolderStack[mjFolderStack.length - 1], false); }
+          if (mjFolderStack.length > 1) { mjFolderStack.pop(); const top = mjFolderStack[mjFolderStack.length - 1]; loadMjFolder(mjActiveTabId, top.id, top.title, false, 1, false); }
           return;
         }
         if (currentPlatform === 'snf') {
@@ -1915,7 +1915,7 @@
 
       document.getElementById('folderRootBtn').addEventListener('click', () => {
         if (currentPlatform === 'pw') return restorePwSubjectsList();
-        if (currentPlatform === 'mj') { mjFolderStack = ['0']; loadMjFolder(mjActiveTabId, '0', false); return; }
+        if (currentPlatform === 'mj') { mjFolderStack = [{ id: '0', title: mjActiveTabTitle || 'Content' }]; loadMjFolder(mjActiveTabId, '0', mjActiveTabTitle || 'Content', false, 1, false); return; }
         if (currentPlatform === 'snf') { snfFolderStack = [snfRootParentId]; loadSnfFolder(snfRootParentId, '0', false); return; }
         if (currentPlatform === 'vg') { vgPathStack = []; loadVgFolder([], false); return; }
         if (currentPlatform === 'sw') { swLevel = 'subjects'; swActiveTopicIdx = -1; swActiveFolderKind = ''; renderSwSubjectsList(); return; }
@@ -2954,9 +2954,24 @@
       }, 14000);
 
 
-      /* ================= MISSION JEET (BROWSER-DIRECT + RENDER FALLBACK + CBT TEST) ================= */
-      const MJ_BASE_URL = 'https://missionjeet.site';
+      /* ================= MISSION JEET (STUDYBEEPRO.CC SIGNED + GATEWAY + CBT TEST) ================= */
+      const MJ_BASE_URL = 'https://mj.studybeepro.cc';
+      const MJ_API_URL = 'https://api.studybeepro.cc/mjapi.php';
+      const MJ_PLAY_URL = 'https://api.studybeepro.cc/mjplay.php';
+      const MJ_LIVE_URL = 'https://api.studybeepro.cc/ntlive.php';
+      const MJ_SIGN_SECRET = 'change-this-secret-key-before-deploy';
       const MJ_STORAGE_KEY = 'lernix_mj_enrolled_v1';
+      const MJ_LIVE_STORAGE_KEY = 'lernix_mj_detected_live_v1';
+
+      const MJ_FALLBACK_BATCHES = [
+        { id: '251', title: 'All INDIA TEST SERIES - JEE 11th', thumbnail: 'https://dulae92u7241v.cloudfront.net/1772100600/admin_v2/uploads/courses/thumbnail/3913128_131_JEE%20AITS%20%281%29.png', start_date: '27 Oct 2026', end_date: '31 May 2027' },
+        { id: '250', title: 'All INDIA TEST SERIES - NEET 11th', thumbnail: 'https://dulae92u7241v.cloudfront.net/1772100600/admin_v2/uploads/courses/thumbnail/3347885_131_NEET%20AITS%20%281%29.png', start_date: '27 Oct 2026', end_date: '31 May 2027' },
+        { id: '185', title: 'Drona 2.0 JEE Reloaded Class 11th', thumbnail: 'https://dulae92u7241v.cloudfront.net/1772100600/admin_v2/uploads/courses/thumbnail/6712061_131_drona%202.0%20RELOADED%20JEE%20banner%20app.png', start_date: '26 May 2026', end_date: '31 May 2028' },
+        { id: '184', title: 'Drona 2.0  NEET Reloaded Class 11th', thumbnail: 'https://dulae92u7241v.cloudfront.net/1772100600/admin_v2/uploads/courses/thumbnail/1924299_131_drona%202.0%20reloaded%20NEET%20banner%20app.png', start_date: '26 May 2026', end_date: '31 May 2028' },
+        { id: '152', title: 'Drona NEET class 11th', thumbnail: 'https://dulae92u7241v.cloudfront.net/1772100600/admin_v2/uploads/courses/thumbnail/4072473_131_Class%2011th%20Mission%20Jeets%20NEET%20App%20Banners.jpg', start_date: '07 Mar 2026', end_date: '31 May 2028' },
+        { id: '151', title: 'Drona JEE class 11th', thumbnail: 'https://dulae92u7241v.cloudfront.net/1772100600/admin_v2/uploads/courses/thumbnail/7574748_131_Class%2011th%20Mission%20Jeet%20JEE%20App%20Banners.jpg', start_date: '07 Mar 2026', end_date: '31 May 2028' }
+      ];
+
       let mjBatches = [];
       let mjVisibleLimit = PAGE_SIZE;
       let mjEnrolledSet = new Set(JSON.parse(localStorage.getItem(MJ_STORAGE_KEY) || '[]').map(String));
@@ -2964,11 +2979,82 @@
       let mjActiveBatchObj = null;
       let mjTabs = [];
       let mjActiveTabId = '';
-      let mjFolderStack = ['0'];
+      let mjActiveTabTitle = 'Content';
+      let mjFolderStack = [{ id: '0', title: 'Content' }];
+      let mjFolderItems = [];
+      let mjFolderPage = 1;
+      let mjFolderHasMore = false;
+      let mjLiveApiItems = [];
 
+      function mjB64Url(input) {
+        const bytes = input instanceof Uint8Array ? input : new TextEncoder().encode(String(input));
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+      }
 
-      /* ================= MISSION JEET AUTO-LIVE DETECTOR & TAB ================= */
-      const MJ_LIVE_STORAGE_KEY = 'lernix_mj_detected_live_v1';
+      async function mjBuildRequestToken(params) {
+        const nowSec = Math.floor(Date.now() / 1000);
+        const header = mjB64Url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+        const payloadObj = {};
+        Object.entries(params || {}).forEach(([k, v]) => {
+          if (v !== undefined && v !== null) payloadObj[k] = String(v);
+        });
+        payloadObj.iat = nowSec;
+        payloadObj.exp = nowSec + 120;
+        const payload = mjB64Url(JSON.stringify(payloadObj));
+        const signingInput = `${header}.${payload}`;
+        const key = await crypto.subtle.importKey(
+          'raw',
+          new TextEncoder().encode(MJ_SIGN_SECRET),
+          { name: 'HMAC', hash: 'SHA-256' },
+          false,
+          ['sign']
+        );
+        const sigBuf = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(signingInput));
+        return `${signingInput}.${mjB64Url(new Uint8Array(sigBuf))}`;
+      }
+
+      async function mjFetchSignedApi(params, timeoutMs = 11000) {
+        const clean = {};
+        Object.entries(params || {}).forEach(([k, v]) => {
+          if (v !== undefined && v !== null) clean[k] = String(v);
+        });
+        const qs = new URLSearchParams(clean).toString();
+        const tok = await mjBuildRequestToken(clean);
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          const res = await fetch(`${MJ_API_URL}?${qs}`, {
+            method: 'GET',
+            signal: ctrl.signal,
+            headers: {
+              'Accept': 'application/json',
+              'X-Request-Token': tok
+            }
+          });
+          if (!res.ok) throw new Error('Temporarily unavailable. Please retry.');
+          return await res.json();
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function mjFetchDirectJson(fullUrl, timeoutMs = 11000) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          const res = await fetch(fullUrl, {
+            method: 'GET',
+            signal: ctrl.signal,
+            headers: { 'Accept': 'application/json' }
+          });
+          if (!res.ok) throw new Error('Temporarily unavailable. Please retry.');
+          return await res.json();
+        } finally {
+          clearTimeout(timer);
+        }
+      }
 
       function readMjDetectedLive(courseId) {
         const cid = String(courseId || '');
@@ -3010,126 +3096,71 @@
         renderMjLiveTab();
       }
 
-      async function checkM3u8IsActuallyLive(m3u8Url) {
-        try {
-          const ctrl = new AbortController();
-          const t = setTimeout(() => ctrl.abort(), 5000);
-          const res = await fetch(m3u8Url, { signal: ctrl.signal, cache: 'no-store' });
-          clearTimeout(t);
-          if (!res.ok) return false;
-          const txt = await res.text();
-          if (txt.includes('#EXT-X-ENDLIST')) return false;
-          const variantMatch = txt.match(/^(index_\d+\.m3u8|[^#\s]+\.m3u8)$/m);
-          if (variantMatch) {
-            const subUrl = new URL(variantMatch[1], m3u8Url).href;
-            const ctrl2 = new AbortController();
-            const t2 = setTimeout(() => ctrl2.abort(), 5000);
-            const r2 = await fetch(subUrl, { signal: ctrl2.signal, cache: 'no-store' });
-            clearTimeout(t2);
-            if (!r2.ok) return false;
-            const txt2 = await r2.text();
-            return !txt2.includes('#EXT-X-ENDLIST') && txt2.includes('#EXTINF');
-          }
-          return txt.includes('#EXTINF');
-        } catch {
-          return false;
-        }
-      }
-
       function renderMjLiveTab() {
         const box = document.getElementById('liveBox');
         if (!box || currentPlatform !== 'mj') return;
-        const detected = readMjDetectedLive(mjActiveBatchId);
-        let html = '';
-        if (detected.length) {
-          html += `<div class="content-list">` + detected.map(it => `
+        const seen = new Set();
+        const combined = [];
+        for (const it of [...mjLiveApiItems, ...readMjDetectedLive(mjActiveBatchId)]) {
+          const id = String(it?.content_id || it?.id || '').trim();
+          if (!id || seen.has(id)) continue;
+          seen.add(id);
+          combined.push({
+            content_id: id,
+            title: it.title || 'Live Class',
+            thumbnail: it.thumbnail || '',
+            file_url: it.file_url || '',
+            created_at: it.created_at || ''
+          });
+        }
+        if (combined.length) {
+          box.innerHTML = `<div class="content-list">` + combined.map(it => `
             <div class="rich-item-card" data-mj-live-play="1" data-mj-id="${escapeHtml(it.content_id)}" data-mj-title="${escapeHtml(it.title)}" data-mj-file-url="${escapeHtml(it.file_url || '')}" data-mj-thumb="${escapeHtml(it.thumbnail || '')}">
               ${it.thumbnail ? `<img class="rich-item-thumb" src="${escapeHtml(it.thumbnail)}" alt="" loading="lazy">` : buildTypeBadgeHtml('lecture')}
               <div class="rich-item-info">
                 <div class="rich-item-title">${escapeHtml(it.title)}</div>
-                <div class="rich-item-meta" style="color:#dc2626;font-weight:700;">● LIVE</div>
+                <div class="rich-item-meta" style="color:#dc2626;font-weight:700;">● LIVE${it.created_at ? ` • ${escapeHtml(formatBatchDate(it.created_at))}` : ''}</div>
               </div>
               <div class="rich-item-arrow">›</div>
             </div>
-          `).join('') + `</div>`;
-          html += `<div style="margin-top:14px;text-align:center;"><button class="soft-btn" id="mjScanLiveNowBtn" type="button">Scan Recently Live</button></div>`;
+          `).join('') + `</div><div style="margin-top:14px;text-align:center;"><button class="soft-btn" id="mjRefreshLiveBtn" type="button">↻ Refresh Live</button></div>`;
         } else {
-          html = `
+          box.innerHTML = `
             <div class="empty-state">
               <div>No live classes active right now.</div>
-              <div style="margin-top:14px;"><button class="soft-btn" id="mjScanLiveNowBtn" type="button">Scan Recently Live</button></div>
+              <div style="margin-top:14px;"><button class="soft-btn" id="mjRefreshLiveBtn" type="button">↻ Refresh Live</button></div>
             </div>
           `;
         }
-        box.innerHTML = html;
       }
 
-      async function scanMjLecturesForLive() {
+      async function loadMjLiveTab(showLoading = true) {
         if (!mjActiveBatchId) return;
-        const lecTab = mjTabs.find(t => /lect/i.test(t.title)) || mjTabs[0];
-        if (!lecTab) { showToast('Lectures tab not found'); return; }
-        showToast('Scanning recent lectures for live stream...');
-        try {
-          const direct = await mjFetchJson(`/api.php?action=content&course_id=${encodeURIComponent(mjActiveBatchId)}&tab_id=${encodeURIComponent(lecTab.tab_id)}&folder_id=0&page=1&limit=100`, 10000);
-          const subjects = Array.isArray(direct?.data) ? direct.data : [];
-          const candidateIds = [];
-          for (const s of subjects.slice(0, 6)) {
-            const sid = String(s?.entity_id || s?.id || '');
-            if (!sid) continue;
-            try {
-              const ch = await mjFetchJson(`/api.php?action=content&course_id=${encodeURIComponent(mjActiveBatchId)}&tab_id=${encodeURIComponent(lecTab.tab_id)}&folder_id=${encodeURIComponent(sid)}&page=1&limit=50`, 9000);
-              const items = Array.isArray(ch?.data) ? ch.data : [];
-              for (const it of items.slice(0, 4)) {
-                if (it?.type !== 'folder' && Number(it?.data?.file_type ?? 0) === 2) {
-                  candidateIds.push(String(it.entity_id || it.id));
-                }
-              }
-            } catch {}
-          }
-          const uniq = [...new Set(candidateIds)].slice(0, 12);
-          let found = 0;
-          for (const cid of uniq) {
-            try {
-              const mj = await mjFetchJson(`/mj.php?content_id=${encodeURIComponent(cid)}&course_id=${encodeURIComponent(mjActiveBatchId)}`, 8000);
-              const d = mj?.data || {};
-              const isLiveMeta = Number(d.live_status) === 1 || Number(d.video_type) === 3 || !!d.mqtt_live_cred;
-              let isLiveManifest = false;
-              if (d.file_url && String(d.file_url).includes('.m3u8')) {
-                isLiveManifest = await checkM3u8IsActuallyLive(String(d.file_url));
-              }
-              if (isLiveMeta || isLiveManifest) {
-                recordMjLiveStream(mjActiveBatchId, {
-                  content_id: cid,
-                  title: d.title || 'Live Lecture',
-                  thumbnail: d.thumbnail || '',
-                  file_url: d.file_url || '',
-                  live_from: d.live_from || '',
-                  live_to: d.live_to || ''
-                });
-                found++;
-              }
-            } catch {}
-          }
-          showToast(found ? `Found ${found} live class(es)!` : 'No active live stream found in recent scan');
-        } catch (e) {
-          showToast(`Scan failed: ${e.message}`);
+        const box = document.getElementById('liveBox');
+        if (showLoading && box && currentPlatform === 'mj') {
+          box.innerHTML = '<div class="page-subtitle">Checking live classes...</div>';
         }
-      }
-
-      async function mjFetchJson(pathWithQuery, timeoutMs = 11000) {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+        let items = [];
         try {
-          const res = await fetch(`${MJ_BASE_URL}${pathWithQuery}`, {
-            method: 'GET',
-            signal: ctrl.signal,
-            headers: { 'Accept': 'application/json' }
-          });
-          if (!res.ok) throw new Error('Temporarily unavailable. Please retry.');
-          return await res.json();
-        } finally {
-          clearTimeout(timer);
+          const res = await secureCall('mj_live', { course_id: mjActiveBatchId });
+          if (Array.isArray(res?.items)) items = res.items;
+        } catch {}
+        if (!items.length) {
+          try {
+            const direct = await mjFetchDirectJson(`${MJ_LIVE_URL}?course_id=${encodeURIComponent(mjActiveBatchId)}`, 9000);
+            if (Array.isArray(direct?.data)) {
+              items = direct.data.map(r => ({
+                content_id: String(r.content_id || r.entity_id || r.id || ''),
+                course_id: String(r.course_id || mjActiveBatchId),
+                title: r.title || 'Live Class',
+                thumbnail: String(r.thumbnail || '').trim(),
+                created_at: String(r.created_at || '')
+              })).filter(x => x.content_id);
+            }
+          } catch {}
         }
+        mjLiveApiItems = items;
+        renderMjLiveTab();
       }
 
       function initMjBannerSlider() {
@@ -3184,36 +3215,44 @@
         try {
           let rows = [];
           try {
-            const direct = await mjFetchJson('/batches.json', 10000);
-            const raw = [];
-            if (Array.isArray(direct)) raw.push(...direct);
-            else if (direct && typeof direct === 'object') {
-              for (const k of ['new', 'trending', 'batches', 'data', 'old']) {
-                if (Array.isArray(direct[k])) raw.push(...direct[k]);
-              }
-            }
-            const seen = new Set();
-            for (const r of raw) {
-              const bid = String(r?.id || r?.course_id || '').trim();
-              if (!bid || seen.has(bid)) continue;
-              seen.add(bid);
-              rows.push({
-                id: bid,
-                title: r.title || r.name || 'Mission Jeet Batch',
-                thumbnail: r.thumbnail || r.previewImage || ''
-              });
-            }
-          } catch (e) {
-          }
-          if (!rows.length) {
             const res = await secureCall('mj_batches', {});
-            rows = Array.isArray(res.batches) ? res.batches : [];
+            if (Array.isArray(res?.batches) && res.batches.length) rows = res.batches;
+          } catch {}
+
+          if (!rows.length) {
+            try {
+              const direct = await mjFetchDirectJson(`${MJ_BASE_URL}/batches.json`, 9000);
+              const raw = [];
+              if (Array.isArray(direct)) raw.push(...direct);
+              else if (direct && typeof direct === 'object') {
+                for (const k of ['new', 'trending', 'batches', 'data', 'old']) {
+                  if (Array.isArray(direct[k])) raw.push(...direct[k]);
+                }
+              }
+              const seen = new Set();
+              for (const r of raw) {
+                const bid = String(r?.id || r?.course_id || '').trim();
+                if (!bid || seen.has(bid)) continue;
+                seen.add(bid);
+                rows.push({
+                  id: bid,
+                  title: r.title || r.name || 'Mission Jeet Batch',
+                  thumbnail: r.thumbnail || r.previewImage || '',
+                  start_date: r.start_date || '',
+                  end_date: r.end_date || ''
+                });
+              }
+            } catch {}
           }
+
+          if (!rows.length) rows = MJ_FALLBACK_BATCHES.slice();
           mjBatches = rows;
           initMjBannerSlider();
           renderMjBatches(true);
         } catch (err) {
-          allGrid.innerHTML = `<div class="empty-state">Unable to load Mission Jeet batches (${escapeHtml(err.message)})</div>`;
+          mjBatches = MJ_FALLBACK_BATCHES.slice();
+          initMjBannerSlider();
+          renderMjBatches(true);
         }
       }
 
@@ -3236,20 +3275,25 @@
         document.getElementById('headerMyCount').textContent = mjEnrolledSet.size;
         document.getElementById('drawerMyCount').textContent = mjEnrolledSet.size;
 
-        const renderCard = (b, isEnrolled) => `
-          <div class="card">
-            <div class="card-top-header"><div class="card-title">${escapeHtml(b.title)}</div><div class="top-badges"><span class="new-badge" style="background:#fee2e2;color:#b91c1c;">MJ</span>${isEnrolled ? '<span class="enrolled-badge">Enrolled</span>' : ''}</div></div>
-            <div class="thumb-wrap">${b.thumbnail ? `<img src="${escapeHtml(b.thumbnail)}" alt="${escapeHtml(b.title)}" loading="lazy" decoding="async">` : ''}<span class="lang-badge">Hinglish</span></div>
-            <div class="card-body">
-              <div class="meta-item"><span>Mission Jeet Structured Batch</span></div>
-              <div class="price-row"><span class="price-free">₹ FREE</span><span class="free-pill">100% Free For Students</span></div>
-              <div class="card-actions">
-                <button class="btn btn-study mj-study-btn" data-mj-id="${escapeHtml(b.id)}" data-mj-title="${escapeHtml(b.title)}" type="button">Study</button>
-                <button class="btn ${isEnrolled ? 'btn-unenroll' : 'btn-enroll'}" data-mj-enroll-id="${escapeHtml(b.id)}" type="button">${isEnrolled ? 'Unenroll' : 'Enroll Now'}</button>
+        const renderCard = (b, isEnrolled) => {
+          const dateLine = b.start_date
+            ? `Starts ${b.start_date}${b.end_date ? ` | Ends ${b.end_date}` : ''}`
+            : 'Mission Jeet Structured Batch';
+          return `
+            <div class="card">
+              <div class="card-top-header"><div class="card-title">${escapeHtml(b.title)}</div><div class="top-badges"><span class="new-badge" style="background:#fee2e2;color:#b91c1c;">MJ</span>${isEnrolled ? '<span class="enrolled-badge">Enrolled</span>' : ''}</div></div>
+              <div class="thumb-wrap">${b.thumbnail ? `<img src="${escapeHtml(b.thumbnail)}" alt="${escapeHtml(b.title)}" loading="lazy" decoding="async">` : ''}<span class="lang-badge">Hinglish</span></div>
+              <div class="card-body">
+                <div class="meta-item"><span>${escapeHtml(dateLine)}</span></div>
+                <div class="price-row"><span class="price-free">₹ FREE</span><span class="free-pill">100% Free For Students</span></div>
+                <div class="card-actions">
+                  <button class="btn btn-study mj-study-btn" data-mj-id="${escapeHtml(b.id)}" data-mj-title="${escapeHtml(b.title)}" type="button">Study</button>
+                  <button class="btn ${isEnrolled ? 'btn-unenroll' : 'btn-enroll'}" data-mj-enroll-id="${escapeHtml(b.id)}" type="button">${isEnrolled ? 'Unenroll' : 'Enroll Now'}</button>
+                </div>
               </div>
             </div>
-          </div>
-        `;
+          `;
+        };
 
         if (activeTab === 'all') {
           const toShow = filtered.slice(0, mjVisibleLimit);
@@ -3273,7 +3317,12 @@
         currentPlatform = 'mj';
         mjActiveBatchId = String(batchId || '');
         mjActiveBatchObj = mjBatches.find(b => String(b.id) === mjActiveBatchId) || null;
-        mjFolderStack = ['0'];
+        mjActiveTabTitle = 'Content';
+        mjFolderStack = [{ id: '0', title: 'Content' }];
+        mjFolderItems = [];
+        mjFolderPage = 1;
+        mjFolderHasMore = false;
+        mjLiveApiItems = [];
 
         batchListSection.classList.add('hidden');
         batchContentSection.classList.remove('hidden');
@@ -3289,6 +3338,7 @@
         document.getElementById('overviewBox').textContent = 'Loading overview...';
         document.getElementById('comboPackagesBox').innerHTML = '';
         document.getElementById('contentBox').innerHTML = '<div class="page-subtitle">Loading...</div>';
+        document.getElementById('folderNavBar').style.display = 'none';
         renderMjLiveTab();
 
         document.getElementById('subtabOverview').classList.remove('hidden');
@@ -3299,10 +3349,17 @@
         document.getElementById('subtabAnnouncement').classList.add('hidden');
         window.scrollTo({ top: 0, behavior: 'smooth' });
 
+        loadMjLiveTab(false);
+
         try {
           let ov = null;
           try {
-            const direct = await mjFetchJson(`/api.php?action=overview&course_id=${encodeURIComponent(mjActiveBatchId)}`, 10000);
+            const res = await secureCall('mj_overview', { course_id: mjActiveBatchId });
+            if (res && (res.tabs?.length || res.description)) ov = res;
+          } catch {}
+
+          if (!ov) {
+            const direct = await mjFetchSignedApi({ action: 'overview', course_id: mjActiveBatchId }, 11000);
             const sections = Array.isArray(direct?.data) ? direct.data : [];
             if (sections.length) {
               let title = finalTitle, thumb = mjActiveBatchObj?.thumbnail || '', desc = '';
@@ -3329,9 +3386,9 @@
               }
               ov = { title, thumbnail: thumb, description: desc, packages, tabs };
             }
-          } catch (e) {
           }
-          if (!ov) ov = await secureCall('mj_overview', { course_id: mjActiveBatchId });
+
+          if (!ov) throw new Error('Temporarily unavailable. Please retry.');
 
           setBatchPoster(ov.thumbnail || mjActiveBatchObj?.thumbnail || '', ov.title || finalTitle);
           document.getElementById('overviewBox').textContent = ov.description || 'Complete Mission Jeet batch with Lectures, DPPs, Tests & Study Resources.';
@@ -3343,32 +3400,115 @@
           mjTabs = Array.isArray(ov.tabs) ? ov.tabs : [];
           const tabBtns = [
             `<button class="subtab-btn active" data-mj-tab="overview" type="button">Overview</button>`,
-            ...mjTabs.map(t => `<button class="subtab-btn" data-mj-tab="${escapeHtml(t.tab_id)}" type="button">${escapeHtml(t.title)}</button>`),
+            ...mjTabs.map(t => `<button class="subtab-btn" data-mj-tab="${escapeHtml(t.tab_id)}" data-mj-tab-title="${escapeHtml(t.title)}" type="button">${escapeHtml(t.title)}</button>`),
             `<button class="subtab-btn" data-mj-tab="live" type="button"><span class="live-dot"></span> Live</button>`
           ];
           mjSubtabsEl.innerHTML = tabBtns.join('');
           if (mjTabs.length) {
             mjActiveTabId = mjTabs[0].tab_id;
+            mjActiveTabTitle = mjTabs[0].title || 'Content';
           }
         } catch (err) {
           document.getElementById('overviewBox').textContent = `Could not load overview: ${err.message}`;
         }
       }
 
-      async function loadMjFolder(tabId, folderId = '0', push = true) {
+      function renderMjFolderList(box) {
+        if (!mjFolderItems.length) {
+          box.innerHTML = '<div class="empty-state">No items found here.</div>';
+          return;
+        }
+        const cardsHtml = mjFolderItems.map(it => {
+          const isFolder = it.type === 'folder';
+          const isTest = it.type === 'test' || Number(it.file_type) === 5;
+          const isVideo = !isFolder && !isTest && (Number(it.file_type) === 2 || Number(it.content_type) === 2 || !!it.vdc_id || /\.m3u8|\.mp4/i.test(it.file_url || ''));
+          const kind = isFolder ? 'folder' : (isVideo ? 'lecture' : 'pdf');
+          const cc = it.content_counts || {};
+          const vCnt = (cc.video?.paid || 0) + (cc.video?.free || 0);
+          const pCnt = (cc.pdf?.paid || 0) + (cc.pdf?.free || 0);
+          const tCnt = (cc.test?.paid || 0) + (cc.test?.free || 0);
+          const metaParts = [];
+          if (vCnt) metaParts.push(`Videos: ${vCnt}`);
+          if (pCnt) metaParts.push(`PDFs: ${pCnt}`);
+          if (tCnt) metaParts.push(`Tests: ${tCnt}`);
+          const durText = isVideo ? formatDurationShort(it.duration) : '';
+          const dateText = it.created_at ? formatBatchDate(it.created_at) : '';
+          const badgeHtml = buildTypeBadgeHtml(kind);
+          const thumb = String(it.thumbnail || '').trim();
+          const hasHttpThumb = thumb.startsWith('http://') || thumb.startsWith('https://');
+          const leftVisual = (isVideo || isFolder) && hasHttpThumb
+            ? `<img class="rich-item-thumb" src="${escapeHtml(thumb)}" alt="" loading="lazy" onerror="this.style.display='none'">`
+            : badgeHtml;
+          const meta = isFolder
+            ? (metaParts.length ? metaParts.join(' • ') : 'Folder')
+            : (isTest
+                ? `<span class="file-pill-tag pdf">TEST</span><span>${escapeHtml(it.test_type || 'CBT')} • Tap to attempt</span>`
+                : (isVideo
+                    ? `<span class="file-pill-tag lecture">Lecture</span>${durText ? `<span class="dur-pill">${escapeHtml(durText)}</span>` : ''}${dateText ? `<span>${escapeHtml(dateText)}</span>` : ''}`
+                    : `<span class="file-pill-tag pdf">PDF</span><span>Notes / DPP${dateText ? ` • ${escapeHtml(dateText)}` : ''}</span>`));
+          return `
+            <div class="rich-item-card" data-mj-type="${escapeHtml(isTest ? 'test' : it.type)}" data-mj-id="${escapeHtml(it.entity_id || it.id)}" data-mj-title="${escapeHtml(it.title)}" data-mj-file-url="${escapeHtml(it.file_url || '')}" data-mj-dyn="${escapeHtml(it.dynamic_link || '')}">
+              ${leftVisual}
+              <div class="rich-item-info">
+                <div class="rich-item-title">${escapeHtml(it.title)}</div>
+                <div class="rich-item-meta">${meta}</div>
+              </div>
+              <div class="rich-item-arrow">›</div>
+            </div>
+          `;
+        }).join('');
+        const moreHtml = mjFolderHasMore
+          ? `<div style="margin-top:14px;text-align:center;"><button class="soft-btn active" id="mjLoadMoreItemsBtn" type="button">+ Load More</button></div>`
+          : '';
+        box.innerHTML = `<div class="content-list">${cardsHtml}</div>${moreHtml}`;
+      }
+
+      async function loadMjFolder(tabId, folderId = '0', folderTitle = '', push = true, page = 1, append = false) {
         mjActiveTabId = String(tabId);
         const fid = String(folderId || '0');
-        if (push && mjFolderStack[mjFolderStack.length - 1] !== fid) mjFolderStack.push(fid);
+        const cleanTitle = String(folderTitle || (fid === '0' ? mjActiveTabTitle : 'Folder')).trim();
+        if (push) {
+          const top = mjFolderStack[mjFolderStack.length - 1];
+          if (!top || top.id !== fid) mjFolderStack.push({ id: fid, title: cleanTitle });
+        }
         const navBar = document.getElementById('folderNavBar');
         navBar.style.display = mjFolderStack.length > 1 ? 'flex' : 'none';
-        document.getElementById('folderNavLabel').textContent = 'Folder Navigation';
+        document.getElementById('folderNavLabel').textContent = mjFolderStack.map(x => x.title).join(' › ');
         const box = document.getElementById('contentBox');
-        box.innerHTML = '<div class="page-subtitle">Loading...</div>';
+        if (!append) {
+          mjFolderItems = [];
+          mjFolderPage = 1;
+          mjFolderHasMore = false;
+          box.innerHTML = '<div class="page-subtitle">Loading...</div>';
+        }
         try {
           let items = [];
+          let hasMore = false;
           try {
-            const direct = await mjFetchJson(`/api.php?action=content&course_id=${encodeURIComponent(mjActiveBatchId)}&tab_id=${encodeURIComponent(mjActiveTabId)}&folder_id=${encodeURIComponent(fid)}&page=1&limit=100`, 10000);
+            const res = await secureCall('mj_content', {
+              course_id: mjActiveBatchId,
+              tab_id: mjActiveTabId,
+              folder_id: fid,
+              page: String(page),
+              limit: '100'
+            });
+            if (Array.isArray(res?.items) && res.items.length) {
+              items = res.items;
+              hasMore = !!res.has_more;
+            }
+          } catch {}
+
+          if (!items.length) {
+            const direct = await mjFetchSignedApi({
+              action: 'content',
+              course_id: mjActiveBatchId,
+              tab_id: mjActiveTabId,
+              folder_id: fid,
+              page: String(page),
+              limit: '100'
+            }, 11000);
             const rows = Array.isArray(direct?.data) ? direct.data : [];
+            hasMore = rows.length >= 100;
             items = rows.map(r => {
               const d = (r && typeof r.data === 'object' && r.data) ? r.data : {};
               return {
@@ -3376,8 +3516,11 @@
                 entity_id: String(r.entity_id || d.id || r.id || ''),
                 type: String(r.type || 'folder').toLowerCase(),
                 file_type: d.file_type ?? (r.type === 'file' ? 1 : 0),
+                content_type: d.content_type ?? 0,
                 title: r.title || d.title || d.test_name || 'Untitled',
                 thumbnail: String(d.thumbnail || r.thumbnail || '').trim(),
+                duration: d.duration || 0,
+                created_at: d.created_at || r.created_at || '',
                 vdc_id: String(d.vdc_id || '').trim(),
                 file_url: String(d.file_url || '').trim(),
                 dynamic_link: String(d.dynamic_link || '').trim(),
@@ -3385,62 +3528,80 @@
                 test_type: d.type || 'CBT'
               };
             });
-          } catch (e) {
           }
-          if (!items.length) {
-            const res = await secureCall('mj_content', { course_id: mjActiveBatchId, tab_id: mjActiveTabId, folder_id: fid, page: '1', limit: '100' });
-            items = Array.isArray(res.items) ? res.items : [];
-          }
-          if (!items.length) { box.innerHTML = '<div class="empty-state">No items found here.</div>'; return; }
-          box.innerHTML = `<div class="content-list">` + items.map(it => {
-            const isFolder = it.type === 'folder';
-            const isTest = it.type === 'test';
-            const isVideo = !isFolder && !isTest && (Number(it.file_type) === 2 || !!it.vdc_id || /\.m3u8|\.mp4/i.test(it.file_url || ''));
-            const kind = isFolder ? 'folder' : (isVideo ? 'lecture' : 'pdf');
-            const cc = it.content_counts || {};
-            const vCnt = (cc.video?.paid || 0) + (cc.video?.free || 0);
-            const pCnt = (cc.pdf?.paid || 0) + (cc.pdf?.free || 0);
-            const tCnt = (cc.test?.paid || 0) + (cc.test?.free || 0);
-            const metaParts = [];
-            if (vCnt) metaParts.push(`Videos: ${vCnt}`);
-            if (pCnt) metaParts.push(`PDFs: ${pCnt}`);
-            if (tCnt) metaParts.push(`Tests: ${tCnt}`);
-            const meta = isFolder
-              ? (metaParts.length ? metaParts.join(' • ') : 'Folder')
-              : (isTest ? `<span class="file-pill-tag pdf">TEST</span><span>${escapeHtml(it.test_type || 'CBT')} • Tap to attempt</span>`
-                : (isVideo ? `<span class="file-pill-tag lecture">Lecture</span><span>HD Video</span>` : `<span class="file-pill-tag pdf">PDF</span><span>Notes / DPP</span>`));
-            return `
-              <div class="rich-item-card" data-mj-type="${escapeHtml(it.type)}" data-mj-id="${escapeHtml(it.entity_id || it.id)}" data-mj-title="${escapeHtml(it.title)}" data-mj-file-url="${escapeHtml(it.file_url || '')}" data-mj-dyn="${escapeHtml(it.dynamic_link || '')}">
-                ${buildTypeBadgeHtml(kind)}
-                <div class="rich-item-info">
-                  <div class="rich-item-title">${escapeHtml(it.title)}</div>
-                  <div class="rich-item-meta">${meta}</div>
-                </div>
-                <div class="rich-item-arrow">›</div>
-              </div>
-            `;
-          }).join('') + `</div>`;
+
+          mjFolderPage = page;
+          mjFolderHasMore = hasMore;
+          mjFolderItems = append ? mjFolderItems.concat(items) : items;
+          renderMjFolderList(box);
         } catch (err) {
-          box.innerHTML = `<div class="empty-state">Error: ${escapeHtml(err.message)}</div>`;
+          if (!append) box.innerHTML = `<div class="empty-state">Error: ${escapeHtml(err.message)}</div>`;
+          else showToast('Could not load more items');
         }
       }
 
       async function openMjItem(contentId, titleText, presetUrl = '', dynLink = '') {
         showToast('Opening...');
         try {
-          let rawUrl = String(presetUrl || '').trim();
-          let meta = { title: titleText || 'Mission Jeet Content' };
+          const cleanPreset = String(presetUrl || '').trim();
+          if (cleanPreset) {
+            const lower = cleanPreset.toLowerCase();
+            if (lower.includes('.pdf')) {
+              const encPdf = safeEncodeMediaUrl(cleanPreset);
+              const wrapped = await tryWrapMediaOnRender(encPdf, { title: titleText, kind: 'pdf' });
+              if (wrapped?.viewerUrl) return openPdfViewer(wrapped.viewerUrl, titleText, false, wrapped.downloadUrl || '');
+              return openPdfViewer(encPdf, titleText, false, encPdf);
+            }
+            return launchCustomPlayer({ directUrl: cleanPreset, contentId, title: titleText });
+          }
 
-          // 1. Browser-direct mj.php resolver
-          if (!rawUrl && mjActiveBatchId && contentId) {
+          // 1. Primary: Encrypted backend resolver (mjplay.php + protected stream/PDF)
+          let gwRes = null;
+          try {
+            gwRes = await secureCall('mj_item', { course_id: mjActiveBatchId, content_id: contentId, title: titleText });
+          } catch {}
+
+          if (gwRes?.ok) {
+            if (gwRes.kind === 'pdf' && (gwRes.viewerUrl || gwRes.protectedPdfToken)) {
+              return openPdfViewer(gwRes.viewerUrl || gwRes.protectedPdfToken, gwRes.title || titleText, !gwRes.viewerUrl, gwRes.downloadUrl || '');
+            }
+            if (gwRes.kind === 'youtube' && gwRes.stream_url) {
+              return launchCustomPlayer({ directUrl: gwRes.stream_url, contentId, title: gwRes.title || titleText, meta: gwRes });
+            }
+            if (gwRes.stream_url) {
+              if (gwRes.is_live) {
+                recordMjLiveStream(mjActiveBatchId, {
+                  content_id: contentId,
+                  title: gwRes.title || titleText,
+                  thumbnail: gwRes.thumbnail || '',
+                  live_from: gwRes.live_from || '',
+                  live_to: gwRes.live_to || ''
+                });
+              }
+              return launchCustomPlayer({
+                directUrl: gwRes.stream_url,
+                preferDirect: true,
+                contentId,
+                title: gwRes.title || titleText,
+                meta: {
+                  ...gwRes,
+                  customQualities: Array.isArray(gwRes.qualities) ? gwRes.qualities : []
+                }
+              });
+            }
+          }
+
+          // 2. Direct fallback: api.studybeepro.cc/mjplay.php
+          let rawUrl = '';
+          let meta = { title: titleText || 'Mission Jeet Content' };
+          if (mjActiveBatchId && contentId) {
             try {
-              const direct = await mjFetchJson(`/mj.php?content_id=${encodeURIComponent(contentId)}&course_id=${encodeURIComponent(mjActiveBatchId)}`, 10000);
+              const direct = await mjFetchDirectJson(`${MJ_PLAY_URL}?content_id=${encodeURIComponent(contentId)}&course_id=${encodeURIComponent(mjActiveBatchId)}`, 11000);
               const d = direct?.data || {};
               meta = { ...meta, ...d };
               if (d.title) meta.title = d.title;
               rawUrl = String(d.file_url || '').trim();
-            } catch (e) {
-            }
+            } catch {}
           }
 
           if (rawUrl) {
@@ -3451,7 +3612,7 @@
               if (wrapped?.viewerUrl) return openPdfViewer(wrapped.viewerUrl, meta.title, false, wrapped.downloadUrl || '');
               return openPdfViewer(encPdf, meta.title, false, encPdf);
             }
-            const metaLive = Number(meta.live_status) === 1 || Number(meta.video_type) === 3 || !!meta.mqtt_live_cred;
+            const metaLive = Number(meta.live_status) === 1 || Number(meta.video_type) === 3 || (meta.mqtt_live_cred && Object.keys(meta.mqtt_live_cred).length > 0);
             if (metaLive) {
               recordMjLiveStream(mjActiveBatchId, {
                 content_id: contentId,
@@ -3461,39 +3622,15 @@
                 live_from: meta.live_from || '',
                 live_to: meta.live_to || ''
               });
-            } else if (lower.includes('.m3u8')) {
-              checkM3u8IsActuallyLive(rawUrl).then((isLive) => {
-                if (isLive) {
-                  recordMjLiveStream(mjActiveBatchId, {
-                    content_id: contentId,
-                    title: meta.title || titleText,
-                    thumbnail: meta.thumbnail || '',
-                    file_url: rawUrl,
-                    live_from: meta.live_from || '',
-                    live_to: meta.live_to || ''
-                  });
-                }
-              });
             }
             return launchCustomPlayer({ directUrl: rawUrl, contentId, title: meta.title, meta });
           }
 
-          // 2. Render backend fallback
-          const d = await secureCall('mj_item', { course_id: mjActiveBatchId, content_id: contentId, title: titleText });
-          if (d.kind === 'hls' && d.stream_url) {
-            return launchCustomPlayer({ directUrl: d.stream_url, contentId, title: d.title || titleText, meta: d });
-          }
-          if (d.kind === 'youtube' && d.stream_url) {
-            return launchCustomPlayer({ directUrl: d.stream_url, contentId, title: d.title || titleText, meta: d });
-          }
-          if (d.kind === 'pdf' && (d.viewerUrl || d.protectedPdfToken)) {
-            return openPdfViewer(d.viewerUrl || d.protectedPdfToken, d.title || titleText, !d.viewerUrl, d.downloadUrl || '');
-          }
           if (dynLink) {
             window.open(dynLink, '_blank', 'noopener,noreferrer');
             return;
           }
-          showToast(d.error || 'Content not available');
+          showToast(gwRes?.error || 'Content not available');
         } catch (err) {
           showToast(`Error: ${err.message}`);
         }
@@ -3527,13 +3664,13 @@
 
         let inst = null;
         try {
-          const direct = await mjFetchJson(`/api.php?action=test_instructions&test_id=${encodeURIComponent(testId)}&attempt_mode=practice`, 10000);
-          inst = direct?.data || null;
+          const fb = await secureCall('mj_test_instructions', { test_id: testId });
+          inst = fb?.data || null;
         } catch {}
         if (!inst) {
           try {
-            const fb = await secureCall('mj_test_instructions', { test_id: testId });
-            inst = fb?.data || null;
+            const direct = await mjFetchSignedApi({ action: 'test_instructions', test_id: testId, attempt_mode: 'practice' }, 11000);
+            inst = direct?.data || null;
           } catch {}
         }
 
@@ -3554,13 +3691,13 @@
         cbtBodyEl.innerHTML = '<div style="padding:30px;text-align:center;color:#94a3b8;">Loading questions...</div>';
         let td = null;
         try {
-          const direct = await mjFetchJson(`/api.php?action=test_data&test_id=${encodeURIComponent(testId)}&attempt_mode=practice`, 12000);
-          td = direct?.data || null;
+          const fb = await secureCall('mj_test_data', { test_id: testId });
+          td = fb?.data || null;
         } catch {}
         if (!td) {
           try {
-            const fb = await secureCall('mj_test_data', { test_id: testId });
-            td = fb?.data || null;
+            const direct = await mjFetchSignedApi({ action: 'test_data', test_id: testId, attempt_mode: 'practice' }, 12000);
+            td = direct?.data || null;
           } catch {}
         }
         if (!td || !Array.isArray(td.sections)) {
@@ -3725,11 +3862,12 @@
         document.querySelectorAll('#mjSubtabs .subtab-btn').forEach(b => b.classList.toggle('active', b === btn));
         document.getElementById('subtabOverview').classList.toggle('hidden', t !== 'overview');
         document.getElementById('subtabLive').classList.toggle('hidden', t !== 'live');
-        if (t === 'live') renderMjLiveTab();
+        if (t === 'live') loadMjLiveTab(true);
         document.getElementById('subtabContent').classList.toggle('hidden', t === 'overview' || t === 'live');
         if (t !== 'overview' && t !== 'live') {
-          mjFolderStack = ['0'];
-          loadMjFolder(t, '0', false);
+          mjActiveTabTitle = btn.dataset.mjTabTitle || btn.textContent.trim() || 'Content';
+          mjFolderStack = [{ id: '0', title: mjActiveTabTitle }];
+          loadMjFolder(t, '0', mjActiveTabTitle, false, 1, false);
         }
       });
 
@@ -3748,13 +3886,17 @@
         const mjSub = e.target.closest('[data-mj-sub-id]');
         if (mjSub) return openMjBatchDetail(mjSub.dataset.mjSubId, mjSub.dataset.mjSubTitle);
         if (currentPlatform === 'mj') {
-          if (e.target.closest('#mjScanLiveNowBtn')) return scanMjLecturesForLive();
-        const mjLivePlay = e.target.closest('[data-mj-live-play="1"]');
-        if (mjLivePlay) return openMjItem(mjLivePlay.dataset.mjId, mjLivePlay.dataset.mjTitle, mjLivePlay.dataset.mjFileUrl || '', '');
-        const card = e.target.closest('#contentBox .rich-item-card');
+          if (e.target.closest('#mjRefreshLiveBtn')) return loadMjLiveTab(true);
+          if (e.target.closest('#mjLoadMoreItemsBtn')) {
+            const top = mjFolderStack[mjFolderStack.length - 1] || { id: '0', title: mjActiveTabTitle };
+            return loadMjFolder(mjActiveTabId, top.id, top.title, false, mjFolderPage + 1, true);
+          }
+          const mjLivePlay = e.target.closest('[data-mj-live-play="1"]');
+          if (mjLivePlay) return openMjItem(mjLivePlay.dataset.mjId, mjLivePlay.dataset.mjTitle, mjLivePlay.dataset.mjFileUrl || '', '');
+          const card = e.target.closest('#contentBox .rich-item-card');
           if (!card) return;
           const mType = card.dataset.mjType;
-          if (mType === 'folder') loadMjFolder(mjActiveTabId, card.dataset.mjId, true);
+          if (mType === 'folder') loadMjFolder(mjActiveTabId, card.dataset.mjId, card.dataset.mjTitle || 'Folder', true, 1, false);
           else if (mType === 'test') openMjTest(card.dataset.mjId, card.dataset.mjTitle);
           else openMjItem(card.dataset.mjId, card.dataset.mjTitle, card.dataset.mjFileUrl || '', card.dataset.mjDyn || '');
         }
