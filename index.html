@@ -285,7 +285,7 @@
             await new Promise(r => setTimeout(r, 450 * (attempt + 1)));
             return secureCall(action, params, attempt + 1);
           }
-          throw new Error('Network slow / Render waking up. Tap again.');
+          throw new Error('Connection is slow. Please tap Retry.');
         }
         clearTimeout(timer);
 
@@ -297,7 +297,7 @@
         }
 
         const envelope = await res.json().catch(() => ({}));
-        if (!res.ok || !envelope.r) throw new Error(envelope.error || `Gateway ${res.status}`);
+        if (!res.ok || !envelope.r) throw new Error(envelope.error || 'Unable to load right now. Please retry.');
         return JSON.parse(new TextDecoder().decode(xorBytes(b64ToBytes(envelope.r), key)));
       }
 
@@ -1039,7 +1039,7 @@
 
       async function playPwLecture(opts) {
         if (!opts.streamToken) {
-          showToast('Protected stream token unavailable for this lecture');
+          showToast('This lecture is currently unavailable');
           return;
         }
 
@@ -2436,7 +2436,7 @@
         cancelDlBtn.classList.add('hidden');
         dlQualitySelect.innerHTML = '';
         const hasOpfs = await checkOpfsSyncSupport();
-        dlModeBadge.textContent = hasOpfs ? 'Protected Stream' : 'Browser Stream';
+        dlModeBadge.textContent = 'Ready';
         dlVideoName.textContent = `File Name: ${cleanFileName(activeTitle, '.mp4')}`;
 
         const variants = [];
@@ -2714,7 +2714,7 @@
             return;
           }
         }
-        qualityBadge.textContent = isHlsUrl(fileUrl) ? 'HLS' : 'MP4';
+        qualityBadge.textContent = 'HD';
         videoEl.addEventListener('error', () => {
           if (!usedFallback && fallbackUrl && fallbackUrl !== fileUrl) {
             usedFallback = true;
@@ -3125,7 +3125,7 @@
             signal: ctrl.signal,
             headers: { 'Accept': 'application/json' }
           });
-          if (!res.ok) throw new Error(`MissionJeet HTTP ${res.status}`);
+          if (!res.ok) throw new Error('Temporarily unavailable. Please retry.');
           return await res.json();
         } finally {
           clearTimeout(timer);
@@ -3204,7 +3204,6 @@
               });
             }
           } catch (e) {
-            console.warn('MJ direct batches failed, falling back to Render:', e.message);
           }
           if (!rows.length) {
             const res = await secureCall('mj_batches', {});
@@ -3331,7 +3330,6 @@
               ov = { title, thumbnail: thumb, description: desc, packages, tabs };
             }
           } catch (e) {
-            console.warn('MJ direct overview failed, falling back to Render:', e.message);
           }
           if (!ov) ov = await secureCall('mj_overview', { course_id: mjActiveBatchId });
 
@@ -3388,7 +3386,6 @@
               };
             });
           } catch (e) {
-            console.warn('MJ direct content failed, falling back to Render:', e.message);
           }
           if (!items.length) {
             const res = await secureCall('mj_content', { course_id: mjActiveBatchId, tab_id: mjActiveTabId, folder_id: fid, page: '1', limit: '100' });
@@ -3443,7 +3440,6 @@
               if (d.title) meta.title = d.title;
               rawUrl = String(d.file_url || '').trim();
             } catch (e) {
-              console.warn('MJ direct mj.php failed, falling back to Render:', e.message);
             }
           }
 
@@ -3789,7 +3785,7 @@
             signal: ctrl.signal,
             headers: { 'Accept': 'application/json' }
           });
-          if (!res.ok) throw new Error(`SNF HTTP ${res.status}`);
+          if (!res.ok) throw new Error('Temporarily unavailable. Please retry.');
           return await res.json();
         } finally {
           clearTimeout(timer);
@@ -3863,7 +3859,6 @@
               });
             }
           } catch (e) {
-            console.warn('SNF direct batches failed, falling back to Render:', e.message);
           }
           if (!rows.length) {
             const res = await secureCall('snf_batches', {});
@@ -4439,7 +4434,7 @@
                   await new Promise(res => setTimeout(res, 250 * (attempt + 1)));
                   continue;
                 }
-                throw new Error(`PW HTTP ${r.status}`);
+                throw new Error('Temporarily unavailable. Please retry.');
               }
               return await r.json();
             } catch (err) {
@@ -5134,13 +5129,13 @@
           }
           if (vars.length) {
             qualities = [
-              { label: 'Auto (Fast CDN)', url: primary, fallbackUrl: fallback },
+              { label: 'Auto', url: primary, fallbackUrl: fallback },
               ...vars.map(v => ({ label: v.label, url: v.url, fallbackUrl: primary }))
             ];
           } else {
-            qualities = [{ label: 'HD (Primary)', url: primary, fallbackUrl: fallback }];
+            qualities = [{ label: 'HD', url: primary, fallbackUrl: fallback }];
             if (fallback && fallback !== primary) {
-              qualities.push({ label: 'Auto (Alt Server)', url: fallback, fallbackUrl: primary });
+              qualities.push({ label: 'Standard', url: fallback, fallbackUrl: primary });
             }
           }
         }
@@ -5380,7 +5375,7 @@
                 await new Promise(res => setTimeout(res, 300 * (attempt + 1)));
                 continue;
               }
-              throw new Error(`Vidyagram HTTP ${r.status}`);
+              throw new Error('Temporarily unavailable. Please retry.');
             }
             return await r.json();
           } catch (err) {
@@ -5489,7 +5484,6 @@
               });
             }
           } catch (e) {
-            console.warn('VG direct batches failed, falling back to Render:', e.message);
           }
         }
         if (!rows.length) {
@@ -5605,7 +5599,7 @@
           <button class="subtab-btn" data-vg-tab="overview" type="button">Overview</button>
         `;
 
-        document.getElementById('overviewBox').textContent = `${finalTitle} — Complete Vidyagram structured course with chapter-wise HD lectures (240p–1080p), class notes PDFs, and planner sheets.`;
+        document.getElementById('overviewBox').textContent = `${finalTitle} — Complete Vidyagram course with chapter-wise video classes, class notes PDFs, and study planner sheets.`;
         document.getElementById('comboPackagesBox').innerHTML = '';
         document.getElementById('liveBox').innerHTML = '<div class="empty-state">No live classes active right now.</div>';
 
@@ -5837,7 +5831,6 @@
             }
           }
         } catch (e) {
-          console.warn('VG direct play.php failed, trying Render fallback:', e.message);
         }
 
         // 2. Render Backend fallback (vg_play)
@@ -5907,7 +5900,6 @@
             return openPdfViewer(signedPdf, title, false, signedPdf);
           }
         } catch (e) {
-          console.warn('VG direct PDF failed, trying Render fallback:', e.message);
         }
 
         // 2. Render backend fallback (vg_pdf)
@@ -6074,7 +6066,7 @@
                 await new Promise(res => setTimeout(res, 300 * (attempt + 1)));
                 continue;
               }
-              throw new Error(`SelectionWay HTTP ${r.status}`);
+              throw new Error('Temporarily unavailable. Please retry.');
             }
             return await r.json();
           } catch (err) {
@@ -6218,7 +6210,6 @@
               });
             }
           } catch (e) {
-            console.warn('SW direct batches failed, falling back to Render:', e.message);
           }
         }
         if (!rows.length) {
@@ -6269,7 +6260,7 @@
             ? `<img src="${escapeHtml(img)}" data-sw-raw="${escapeHtml(img)}" referrerpolicy="no-referrer" alt="${escapeHtml(b.title)}" loading="lazy" decoding="async" onerror="window.__swImgFallback(this,'card')">`
             : fallbackThumbHtml;
           const subLine = [b.facultyName, b.mainCategory, b.classesCount ? `${b.classesCount} Classes` : (b.topicsCount ? `${b.topicsCount} Subjects` : '')].filter(Boolean).join(' • ') || 'SelectionWay Structured Batch';
-          const badgeTag = b.isRecorded ? 'VOD' : (b.isLive ? 'LIVE' : 'SW');
+          const badgeTag = b.isLive ? 'LIVE' : (b.isRecorded ? 'Recorded' : 'SW');
           return `
             <div class="card">
               <div class="card-top-header">
@@ -6961,7 +6952,6 @@
           if (Array.isArray(d.recordings) && d.recordings.length) resolvedRecs = d.recordings;
           if (Array.isArray(d.pdfs) && d.pdfs.length) resolvedPdfs = swNormalizePdfsList(d.pdfs, `${title} Notes`);
         } catch (e) {
-          console.warn('SW direct video-details failed, trying Render fallback:', e.message);
         }
 
         const firstPdf = (Array.isArray(resolvedPdfs) && resolvedPdfs[0] && resolvedPdfs[0].url)
@@ -7011,7 +7001,7 @@
             const proxiedRec = `${SW_BASE_URL}/api/file?url=${encodeURIComponent(ru)}`;
             if (!primaryUrl) { primaryUrl = proxiedRec; fallbackUrl = ru; }
             if (!qualities.some(q => q.label.toLowerCase().startsWith(qlbl.toLowerCase()))) {
-              qualities.push({ label: `${qlbl} (MP4)`, url: proxiedRec, fallbackUrl: ru });
+              qualities.push({ label: qlbl, url: proxiedRec, fallbackUrl: ru });
             }
           }
         }
@@ -7205,7 +7195,7 @@
             signal: ctrl.signal,
             headers: { 'Accept': 'application/json' }
           });
-          if (!res.ok) throw new Error(`Vibrant HTTP ${res.status}`);
+          if (!res.ok) throw new Error('Temporarily unavailable. Please retry.');
           return await res.json();
         } finally {
           clearTimeout(timer);
@@ -7279,7 +7269,6 @@
               });
             }
           } catch (e) {
-            console.warn('Vibrant direct batches failed, falling back to Render:', e.message);
           }
           if (!rows.length) {
             const res = await secureCall('vib_batches', {});
@@ -8582,7 +8571,7 @@
             signal: ctrl.signal,
             headers: { 'Accept': 'application/json' }
           });
-          if (!res.ok) throw new Error(`Yes Officer HTTP ${res.status}`);
+          if (!res.ok) throw new Error('Temporarily unavailable. Please retry.');
           return await res.json();
         } finally {
           clearTimeout(timer);
@@ -8674,7 +8663,6 @@
               });
             }
           } catch (e) {
-            console.warn('Yes Officer direct batches failed, falling back to Render:', e.message);
           }
           if (!rows.length) {
             const res = await secureCall('yes_batches', {});
@@ -9417,7 +9405,7 @@
             signal: ctrl.signal,
             headers: { 'Accept': 'application/json' }
           });
-          if (!res.ok) throw new Error(`Study IQ HTTP ${res.status}`);
+          if (!res.ok) throw new Error('Temporarily unavailable. Please retry.');
           return await res.json();
         } finally {
           clearTimeout(timer);
@@ -9567,7 +9555,6 @@
               hasMore = !!res.has_more;
             }
           } catch (e) {
-            console.warn('SIQ gateway batches failed, using direct fallback:', e.message);
           }
 
           if (!rows.length) {
@@ -9816,7 +9803,7 @@
               ${buildTypeBadgeHtml('lecture')}
               <div class="rich-item-info">
                 <div class="rich-item-title">Lectures</div>
-                <div class="rich-item-meta"><span class="file-pill-tag lecture">Folder</span><span>${videos.length} HD Video Classes</span></div>
+                <div class="rich-item-meta"><span class="file-pill-tag lecture">Folder</span><span>${videos.length} Video Classes</span></div>
               </div>
               <div class="rich-item-arrow">›</div>
             </div>
@@ -9875,7 +9862,6 @@
               </div>
             `;
           }
-          const badgeTag = item.is_drm ? 'DRM' : (item.video_kind === 'youtube' ? 'YouTube' : (item.video_kind === 'mp4' ? 'MP4' : 'HD HLS'));
           const quickPdf = item.has_pdf
             ? `<button class="vg-pdf-quick-btn" data-siq-quick-pdf-idx="${idx}" type="button">PDF</button>`
             : '';
@@ -9884,7 +9870,7 @@
               ${buildTypeBadgeHtml('lecture')}
               <div class="rich-item-info">
                 <div class="rich-item-title">${escapeHtml(item.title || 'Lecture')}</div>
-                <div class="rich-item-meta"><span class="file-pill-tag lecture">Lecture</span><span class="dur-pill">${escapeHtml(badgeTag)}</span>${metaParts.length ? `<span>${escapeHtml(metaParts.join(' • '))}</span>` : ''}</div>
+                <div class="rich-item-meta"><span class="file-pill-tag lecture">Lecture</span><span>${escapeHtml(metaParts.join(' • ') || 'Video Class')}</span></div>
               </div>
               ${quickPdf}
               <div class="rich-item-arrow">›</div>
@@ -9940,14 +9926,25 @@
           if (bObj?.category) chips.push(`Category: ${bObj.category}`);
           if (bObj?.year_ui) chips.push(`Session: ${bObj.year_ui}`);
           if (st.subjects) chips.push(`${st.subjects} Subjects`);
-          if (st.videos_total) chips.push(`${st.videos_total} HD Videos`);
+          if (st.videos_total) chips.push(`${st.videos_total} Lectures`);
           if (st.pdfs) chips.push(`${st.pdfs} PDFs`);
           if (bObj?.latest_lecture_date) chips.push(`Updated: ${bObj.latest_lecture_date}`);
           const chipsHtml = chips.length
             ? `<div class="pw-ov-meta-row">${chips.map(c => `<span class="pw-ov-chip">${escapeHtml(c)}</span>`).join('')}</div>`
             : '';
-          const desc = `${bObj?.title || finalTitle} — Complete Study IQ structured course with subject-wise HD HLS lectures (720p / 480p / 360p / 160p) and downloadable class notes & Crux PDFs.`;
-          document.getElementById('overviewBox').innerHTML = `${chipsHtml}<div style="white-space:pre-line;">${escapeHtml(desc)}</div>`;
+          const subjList = Array.isArray(bObj?.subjects) && bObj.subjects.length ? bObj.subjects : siqSubjects;
+          const descLines = [
+            `${bObj?.title || finalTitle} — Complete ${bObj?.category || 'General Studies'} course with subject-wise classes, revision notes, and downloadable study PDFs.`
+          ];
+          if (subjList.length) {
+            descLines.push('');
+            descLines.push('Subjects Covered:');
+            subjList.slice(0, 15).forEach(s => {
+              if (s?.title) descLines.push(`• ${s.title}`);
+            });
+            if (subjList.length > 15) descLines.push(`• +${subjList.length - 15} more subjects inside Content tab`);
+          }
+          document.getElementById('overviewBox').innerHTML = `${chipsHtml}<div style="white-space:pre-line;">${escapeHtml(descLines.join('\n'))}</div>`;
         };
 
         if (siqActiveBatchObj) renderOverviewInfo(siqActiveBatchObj);
@@ -9961,7 +9958,6 @@
             const res = await secureCall('siq_batch', { id: siqActiveBatchToken });
             if (res?.ok && res.batch) freshBatch = siqNormalizeBatchClient(res.batch);
           } catch (e) {
-            console.warn('SIQ gateway batch failed, trying direct:', e.message);
           }
           if (!freshBatch) {
             const direct = await siqFetchJsonDirect({ action: 'batch', id: siqActiveBatchToken }, 11000);
@@ -9997,7 +9993,6 @@
               folderNode = siqPackFolderClient(res.folder_data);
             }
           } catch (e) {
-            console.warn('SIQ gateway subject failed, trying direct:', e.message);
           }
           if (!folderNode) {
             const direct = await siqFetchJsonDirect({ action: 'subject', token: subjToken }, 12000);
@@ -10031,7 +10026,7 @@
         const cid = `siq_${siqActiveBatchKey}_${item.id || title.slice(0, 20)}`;
 
         if (item.is_drm && !item.protectedStreamToken && !item.directVideoUrl) {
-          return showToast('This lecture is DRM protected');
+          return showToast('This lecture is currently unavailable');
         }
 
         const extraMeta = {
