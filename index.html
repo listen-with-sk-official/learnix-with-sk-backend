@@ -4308,7 +4308,7 @@
       function wrapSnfHls(rawUrl) {
         const u = String(rawUrl || '').trim();
         if (!u) return '';
-        if (/\.m3u8/i.test(u) && !u.includes('/hls.php') && !u.includes('/api/protected/')) {
+        if (SNF_BASE_URL && /\.m3u8/i.test(u) && !u.includes('/hls.php') && !u.includes('/m3u8.php') && !u.includes('/api/protected/')) {
           return `${SNF_BASE_URL}/hls.php?url=${encodeURIComponent(u)}`;
         }
         return u;
@@ -4357,10 +4357,7 @@
       async function openSnfPdfSmart(rawPdfUrl, title) {
         const cleanPdf = safeEncodeMediaUrl(rawPdfUrl);
         if (!cleanPdf) return showToast('PDF not available');
-        const snfProxyPdf = cleanPdf.includes('/pdf.php?url=')
-          ? cleanPdf
-          : `${SNF_BASE_URL}/pdf.php?url=${encodeURIComponent(cleanPdf)}`;
-        const wrapped = await tryWrapMediaOnRender(snfProxyPdf, { title, kind: 'pdf' });
+        const wrapped = await tryWrapMediaOnRender(cleanPdf, { title, kind: 'pdf' });
         if (wrapped?.viewerUrl) {
           return openPdfViewer(wrapped.viewerUrl, title, false, snfProxyPdf);
         }
@@ -4407,7 +4404,7 @@
             try {
               const fb = await secureCall('snf_play', { course_id: snfActiveBatchId, video_id: cid });
               if (fb?.ok) {
-                const qList = buildSnfQualityList(fb.qualities, folderItem?.download_links, folderItem?.livestream_links);
+                const qList = (Array.isArray(fb.qualities) && fb.qualities.length) ? fb.qualities : [];
                 playData = {
                   title: fb.title || title,
                   thumbnail: fb.thumbnail || opts.thumb || '',
@@ -4452,10 +4449,7 @@
         if (pdfUrl) {
           if (pdfUrl.startsWith(API_BASE)) doubtPdf = pdfUrl;
           else {
-            const snfPdfProxy = pdfUrl.includes('/pdf.php?url=')
-              ? pdfUrl
-              : `${SNF_BASE_URL}/pdf.php?url=${encodeURIComponent(safeEncodeMediaUrl(pdfUrl))}`;
-            const wPdf = await tryWrapMediaOnRender(snfPdfProxy, { title: `${title} - Notes`, kind: 'pdf' });
+            const wPdf = await tryWrapMediaOnRender(safeEncodeMediaUrl(pdfUrl), { title: `${title} - Notes`, kind: 'pdf' });
             doubtPdf = wPdf?.viewerUrl || snfPdfProxy;
           }
         }
@@ -5676,33 +5670,90 @@
 
           const subj = vgPathStack[0];
           const topic = vgPathStack[1];
-          const res = await secureCall('sa_content', { course_id: vgActiveCourseId, subject_id: subj.id, topic_id: topic.id, start: '0' });
-          saContentItems = Array.isArray(res?.items) ? res.items : [];
-          saNextStart = res?.next_start ?? null;
-          if (!saContentItems.length) {
-            box.innerHTML = '<div class="empty-state">No lectures or PDFs found in this topic.</div>';
-            return;
-          }
-          box.innerHTML = `<div class="content-list">` + saContentItems.map(it => {
-            const mType = String(it.material_type || 'VIDEO').toUpperCase();
-            const isPdf = mType === 'PDF';
-            const kind = isPdf ? 'pdf' : 'lecture';
-            const thumb = String(it.thumbnail || '').trim();
-            const left = thumb && !isPdf
-              ? `<img class="rich-item-thumb" src="${escapeHtml(thumb)}" alt="" loading="lazy">`
-              : buildTypeBadgeHtml(kind);
-            const hasPdf = !!(it.pdf_link || it.pdf_link2 || it.study_material_link);
-            return `
-              <div class="rich-item-card" data-sa-item-type="${escapeHtml(mType)}" data-sa-id="${escapeHtml(it.id || '')}" data-sa-title="${escapeHtml(it.title || 'Lecture')}" data-sa-thumb="${escapeHtml(thumb)}" data-sa-pdf="${escapeHtml(it.pdf_link || it.pdf_link2 || '')}">
-                ${left}
+          if (vgPathStack.length === 2) {
+            const res = await secureCall('sa_content', { course_id: vgActiveCourseId, subject_id: subj.id, topic_id: topic.id, start: '0' });
+            saContentItems = Array.isArray(res?.items) ? res.items : [];
+            saNextStart = res?.next_start ?? null;
+            if (!saContentItems.length) {
+              box.innerHTML = '<div class="empty-state">No lectures or PDFs found in this topic.</div>';
+              return;
+            }
+            const lecItems = saContentItems.filter(it => String(it.material_type || 'VIDEO').toUpperCase() === 'VIDEO');
+            const pdfItems = [];
+            saContentItems.forEach(it => {
+              const mt = String(it.material_type || '').toUpperCase();
+              const p1 = String(it.pdf_link || '').trim();
+              const p2 = String(it.pdf_link2 || '').trim();
+              const p3 = String(it.study_material_link || '').trim();
+              if (mt === 'PDF' || p1) pdfItems.push({ title: it.title || 'Class Notes PDF', pdf: p1 || p2 || p3, date: it.date_and_time || '' });
+              if (p2 && p2 !== p1) pdfItems.push({ title: `${it.title || 'Class Notes'} (PDF 2)`, pdf: p2, date: it.date_and_time || '' });
+            });
+            const otherItems = saContentItems.filter(it => !['VIDEO', 'PDF'].includes(String(it.material_type || 'VIDEO').toUpperCase()));
+            const folders = [];
+            if (lecItems.length) folders.push({ key: 'lectures', title: 'Lectures', sub: `${lecItems.length} HD Video Classes`, badge: 'lecture' });
+            if (pdfItems.length) folders.push({ key: 'pdfs', title: 'PDFs & Notes', sub: `${pdfItems.length} Class Notes / Sheets`, badge: 'pdf' });
+            if (otherItems.length) folders.push({ key: 'others', title: 'Other Material', sub: `${otherItems.length} Items`, badge: 'folder' });
+            box.innerHTML = `<div class="content-list">` + folders.map(f => `
+              <div class="rich-item-card" data-sa-cat="${f.key}" data-sa-cat-title="${escapeHtml(f.title)}">
+                ${buildTypeBadgeHtml(f.badge)}
                 <div class="rich-item-info">
-                  <div class="rich-item-title">${escapeHtml(it.title || 'Lecture')}</div>
-                  <div class="rich-item-meta"><span class="file-pill-tag ${kind}">${escapeHtml(mType)}</span>${it.date_and_time ? `<span>${escapeHtml(it.date_and_time)}</span>` : ''}${hasPdf && !isPdf ? `<span class="file-pill-tag pdf">+ PDF</span>` : ''}</div>
+                  <div class="rich-item-title">${escapeHtml(f.title)}</div>
+                  <div class="rich-item-meta">${escapeHtml(f.sub)}</div>
                 </div>
                 <div class="rich-item-arrow">›</div>
               </div>
-            `;
-          }).join('') + `</div>`;
+            `).join('') + `</div>`;
+            return;
+          }
+
+          const catKey = vgPathStack[2]?.id || 'lectures';
+          if (catKey === 'pdfs') {
+            const pdfItems = [];
+            saContentItems.forEach(it => {
+              const mt = String(it.material_type || '').toUpperCase();
+              const p1 = String(it.pdf_link || '').trim();
+              const p2 = String(it.pdf_link2 || '').trim();
+              const p3 = String(it.study_material_link || '').trim();
+              if (mt === 'PDF' || p1) pdfItems.push({ id: it.id || '', title: it.title || 'Class Notes PDF', pdf: p1 || p2 || p3, date: it.date_and_time || '' });
+              if (p2 && p2 !== p1) pdfItems.push({ id: it.id || '', title: `${it.title || 'Class Notes'} (PDF 2)`, pdf: p2, date: it.date_and_time || '' });
+            });
+            box.innerHTML = pdfItems.length
+              ? `<div class="content-list">` + pdfItems.map(p => `
+                  <div class="rich-item-card" data-sa-item-type="PDF" data-sa-id="${escapeHtml(p.id)}" data-sa-title="${escapeHtml(p.title)}" data-sa-pdf="${escapeHtml(p.pdf)}">
+                    ${buildTypeBadgeHtml('pdf')}
+                    <div class="rich-item-info">
+                      <div class="rich-item-title">${escapeHtml(p.title)}</div>
+                      <div class="rich-item-meta"><span class="file-pill-tag pdf">PDF</span>${p.date ? `<span>${escapeHtml(p.date)}</span>` : ''}</div>
+                    </div>
+                    <div class="rich-item-arrow">›</div>
+                  </div>
+                `).join('') + `</div>`
+              : '<div class="empty-state">No PDFs found in this topic.</div>';
+            return;
+          }
+
+          const filteredItems = catKey === 'others'
+            ? saContentItems.filter(it => !['VIDEO', 'PDF'].includes(String(it.material_type || 'VIDEO').toUpperCase()))
+            : saContentItems.filter(it => String(it.material_type || 'VIDEO').toUpperCase() === 'VIDEO');
+          box.innerHTML = filteredItems.length
+            ? `<div class="content-list">` + filteredItems.map(it => {
+                const mType = String(it.material_type || 'VIDEO').toUpperCase();
+                const thumb = String(it.thumbnail || '').trim();
+                const left = thumb
+                  ? `<img class="rich-item-thumb" src="${escapeHtml(thumb)}" alt="" loading="lazy">`
+                  : buildTypeBadgeHtml('lecture');
+                return `
+                  <div class="rich-item-card" data-sa-item-type="${escapeHtml(mType)}" data-sa-id="${escapeHtml(it.id || '')}" data-sa-title="${escapeHtml(it.title || 'Lecture')}" data-sa-thumb="${escapeHtml(thumb)}" data-sa-pdf="${escapeHtml(it.pdf_link || it.pdf_link2 || '')}">
+                    ${left}
+                    <div class="rich-item-info">
+                      <div class="rich-item-title">${escapeHtml(it.title || 'Lecture')}</div>
+                      <div class="rich-item-meta"><span class="file-pill-tag lecture">${escapeHtml(mType)}</span>${it.date_and_time ? `<span>${escapeHtml(it.date_and_time)}</span>` : ''}</div>
+                    </div>
+                    <div class="rich-item-arrow">›</div>
+                  </div>
+                `;
+              }).join('') + `</div>`
+            : '<div class="empty-state">No items found here.</div>';
         } catch (err) {
           box.innerHTML = `<div class="empty-state">Error: ${escapeHtml(err.message)}</div>`;
         }
@@ -5753,6 +5804,10 @@
           const topicCard = e.target.closest('#contentBox [data-sa-topic-id]');
           if (topicCard && vgPathStack.length >= 1) {
             return loadVgFolder([vgPathStack[0], { id: topicCard.dataset.saTopicId, title: topicCard.dataset.saTopicTitle }], true);
+          }
+          const catCard = e.target.closest('#contentBox [data-sa-cat]');
+          if (catCard && vgPathStack.length >= 2) {
+            return loadVgFolder([vgPathStack[0], vgPathStack[1], { id: catCard.dataset.saCat, title: catCard.dataset.saCatTitle }], true);
           }
           const itemCard = e.target.closest('#contentBox [data-sa-item-type]');
           if (!itemCard) return;
@@ -7155,7 +7210,7 @@
         const wrapHls = (raw) => {
           const u = String(raw || '').trim();
           if (!u) return '';
-          if (/\.m3u8/i.test(u) && !u.includes('/hls.php') && !u.includes('/api/protected/')) {
+          if (baseUrl && /\.m3u8/i.test(u) && !u.includes('/hls.php') && !u.includes('/m3u8.php') && !u.includes('/api/protected/')) {
             return `${baseUrl}/hls.php?url=${encodeURIComponent(u)}`;
           }
           return u;
@@ -7195,8 +7250,7 @@
       async function openVibPdfSmart(rawPdfUrl, title) {
         const cleanPdf = safeEncodeMediaUrl(rawPdfUrl);
         if (!cleanPdf) return showToast('PDF not available');
-        const proxyPdf = cleanPdf.includes('/pdf.php?url=') ? cleanPdf : `${VIB_BASE_URL}/pdf.php?url=${encodeURIComponent(cleanPdf)}`;
-        const wrapped = await tryWrapMediaOnRender(proxyPdf, { title, kind: 'pdf' });
+        const wrapped = await tryWrapMediaOnRender(cleanPdf, { title, kind: 'pdf' });
         if (wrapped?.viewerUrl) return openPdfViewer(wrapped.viewerUrl, title, false, proxyPdf);
         return openPdfViewer(proxyPdf, title, false, proxyPdf);
       }
@@ -7619,7 +7673,7 @@
             try {
               const fb = await secureCall('vib_play', { course_id: vibActiveBatchId, video_id: cid });
               if (fb?.ok) {
-                const qList = buildStudybeeQualityList(VIB_BASE_URL, fb.qualities, folderItem?.download_links, folderItem?.livestream_links);
+                const qList = (Array.isArray(fb.qualities) && fb.qualities.length) ? fb.qualities : [];
                 playData = {
                   title: fb.title || title,
                   thumbnail: fb.thumbnail || opts.thumb || '',
@@ -8400,8 +8454,7 @@
       async function openYesPdfSmart(rawPdfUrl, title) {
         const cleanPdf = safeEncodeMediaUrl(rawPdfUrl);
         if (!cleanPdf) return showToast('PDF not available');
-        const proxyPdf = cleanPdf.includes('/pdf.php?url=') ? cleanPdf : `${YES_BASE_URL}/pdf.php?url=${encodeURIComponent(cleanPdf)}`;
-        const wrapped = await tryWrapMediaOnRender(proxyPdf, { title, kind: 'pdf' });
+        const wrapped = await tryWrapMediaOnRender(cleanPdf, { title, kind: 'pdf' });
         if (wrapped?.viewerUrl) return openPdfViewer(wrapped.viewerUrl, title, false, proxyPdf);
         return openPdfViewer(proxyPdf, title, false, proxyPdf);
       }
@@ -8955,7 +9008,7 @@
             try {
               const fb = await secureCall('yes_play', { course_id: yesActiveBatchId, video_id: cid });
               if (fb?.ok) {
-                const qList = buildStudybeeQualityList(YES_BASE_URL, fb.qualities, folderItem?.download_links, folderItem?.livestream_links);
+                const qList = (Array.isArray(fb.qualities) && fb.qualities.length) ? fb.qualities : [];
                 playData = {
                   title: fb.title || title,
                   thumbnail: fb.thumbnail || opts.thumb || '',
