@@ -149,6 +149,7 @@
             url: enc,
             title: meta.title || activeTitle || 'LERNIX Content',
             kind: meta.kind || '',
+            platform: meta.platform || currentPlatform || '',
             thumbnail: meta.thumbnail || '',
             duration: meta.duration || 0,
             doubt_pdf: meta.doubt_pdf || ''
@@ -2055,13 +2056,19 @@
           dlBtn.setAttribute('download', cleanFileName(safeTitle, '.pdf'));
         } else {
           const encPdf = safeEncodeMediaUrl(rawStr);
-          viewerSrc = `https://docs.google.com/viewer?url=${encodeURIComponent(encPdf)}&embedded=true`;
-          if (!proxyDlUrl) {
-            try {
-              const dlSig = await makeSignedQuery(encPdf, 'dl');
-              proxyDlUrl = `${API_BASE}/api/download-pdf?url=${encodeURIComponent(encPdf)}&title=${encodeURIComponent(safeTitle)}&ts=${dlSig.ts}&sig=${dlSig.sig}&st=${encodeURIComponent(dlSig.st)}`;
-            } catch {
-              proxyDlUrl = encPdf;
+          const autoWrapped = await tryWrapMediaOnRender(encPdf, { title: safeTitle, kind: 'pdf', platform: currentPlatform });
+          if (autoWrapped?.viewerUrl) {
+            viewerSrc = autoWrapped.viewerUrl;
+            proxyDlUrl = autoWrapped.downloadUrl || proxyDlUrl || autoWrapped.url || encPdf;
+          } else {
+            viewerSrc = `https://docs.google.com/viewer?url=${encodeURIComponent(encPdf)}&embedded=true`;
+            if (!proxyDlUrl) {
+              try {
+                const dlSig = await makeSignedQuery(encPdf, 'dl');
+                proxyDlUrl = `${API_BASE}/api/download-pdf?url=${encodeURIComponent(encPdf)}&title=${encodeURIComponent(safeTitle)}&ts=${dlSig.ts}&sig=${dlSig.sig}&st=${encodeURIComponent(dlSig.st)}`;
+              } catch {
+                proxyDlUrl = encPdf;
+              }
             }
           }
           dlBtn.setAttribute('download', cleanFileName(safeTitle, '.pdf'));
@@ -2286,7 +2293,7 @@
         else if (mode === 'youtube' && ytPlayer?.setPlaybackRate) { try { ytPlayer.setPlaybackRate(r); } catch {} }
         renderSettingsMenu();
       }
-      function getQualityLabel() { if (customQualities.length > 0) return customQualities[currentCustomQualityIdx]?.label || 'HD'; if (currentQuality === -1) return 'Auto'; const h = hlsInstance?.levels?.[currentQuality]?.height; return h ? `${h}p` : 'Auto'; }
+      function getQualityLabel() { if (customQualities.length > 0) return customQualities[currentCustomQualityIdx]?.label || 'HD'; if (currentQuality === -1) return 'Auto'; const lvl = hlsInstance?.levels?.[currentQuality]; if (!lvl) return 'Auto'; if (lvl.height) return `${lvl.height}p`; if (lvl.bitrate) return `${Math.max(144, Math.round(lvl.bitrate / 1000))}k`; return `Level ${currentQuality + 1}`; }
 
       async function switchCustomQuality(idx) {
         const chosen = customQualities[idx];
@@ -2363,12 +2370,15 @@
         if (!hasCustomQ && mode === 'video' && hlsInstance?.levels?.length > 0) {
           const seen = new Set();
           hlsInstance.levels.forEach((lvl, idx) => {
-            if (lvl.height && !seen.has(lvl.height)) {
-              seen.add(lvl.height);
-              hlsHeightLevels.push({ height: lvl.height, idx });
+            const lbl = lvl.height
+              ? `${lvl.height}p`
+              : (lvl.bitrate ? `${Math.max(144, Math.round(lvl.bitrate / 1000))}k` : `Stream ${idx + 1}`);
+            if (!seen.has(lbl)) {
+              seen.add(lbl);
+              hlsHeightLevels.push({ label: lbl, score: lvl.height || Math.round((lvl.bitrate || 0) / 1000), idx });
             }
           });
-          hlsHeightLevels.sort((a, b) => b.height - a.height);
+          hlsHeightLevels.sort((a, b) => b.score - a.score);
         }
         const hasQuality = hasCustomQ || hlsHeightLevels.length > 0;
         if (settingsView === 'quality' && !hasQuality) settingsView = 'main';
@@ -2385,9 +2395,9 @@
           document.getElementById('settingsBackBtn')?.addEventListener('click', (e) => { e.stopPropagation(); settingsView = 'main'; renderSettingsMenu(); });
           settingsMenu.querySelectorAll('[data-custom-q]').forEach(row => row.addEventListener('click', (e) => { e.stopPropagation(); const idx = parseInt(row.dataset.customQ, 10); settingsMenu.classList.add('hidden'); switchCustomQuality(idx); }));
         } else if (settingsView === 'quality' && hlsHeightLevels.length > 0) {
-          settingsMenu.innerHTML = `<div class="settings-card"><div class="settings-sub-header" id="settingsBackBtn"><span>‹</span><strong>Quality</strong></div><div class="settings-list"><div class="settings-radio-row ${currentQuality === -1 ? 'active' : ''}" data-quality="-1"><span>Auto</span></div>${hlsHeightLevels.map(i => `<div class="settings-radio-row ${currentQuality === i.idx ? 'active' : ''}" data-quality="${i.idx}"><span>${i.height}p</span></div>`).join('')}</div></div>`;
+          settingsMenu.innerHTML = `<div class="settings-card"><div class="settings-sub-header" id="settingsBackBtn"><span>‹</span><strong>Quality</strong></div><div class="settings-list"><div class="settings-radio-row ${currentQuality === -1 ? 'active' : ''}" data-quality="-1"><span>Auto</span></div>${hlsHeightLevels.map(i => `<div class="settings-radio-row ${currentQuality === i.idx ? 'active' : ''}" data-quality="${i.idx}"><span>${escapeHtml(i.label)}</span></div>`).join('')}</div></div>`;
           document.getElementById('settingsBackBtn')?.addEventListener('click', (e) => { e.stopPropagation(); settingsView = 'main'; renderSettingsMenu(); });
-          settingsMenu.querySelectorAll('[data-quality]').forEach(row => row.addEventListener('click', (e) => { e.stopPropagation(); const q = parseInt(row.dataset.quality, 10); currentQuality = q; if (hlsInstance) { hlsInstance.currentLevel = q; qualityBadge.textContent = q === -1 ? 'AUTO' : `${hlsInstance.levels[q]?.height || ''}p`; } settingsMenu.classList.add('hidden'); }));
+          settingsMenu.querySelectorAll('[data-quality]').forEach(row => row.addEventListener('click', (e) => { e.stopPropagation(); const q = parseInt(row.dataset.quality, 10); currentQuality = q; if (hlsInstance) { hlsInstance.currentLevel = q; qualityBadge.textContent = q === -1 ? 'AUTO' : getQualityLabel(); } settingsMenu.classList.add('hidden'); }));
         }
       }
 
@@ -4357,11 +4367,12 @@
       async function openSnfPdfSmart(rawPdfUrl, title) {
         const cleanPdf = safeEncodeMediaUrl(rawPdfUrl);
         if (!cleanPdf) return showToast('PDF not available');
-        const wrapped = await tryWrapMediaOnRender(cleanPdf, { title, kind: 'pdf' });
+        showToast('Opening PDF...');
+        const wrapped = await tryWrapMediaOnRender(cleanPdf, { title, kind: 'pdf', platform: 'snf' });
         if (wrapped?.viewerUrl) {
-          return openPdfViewer(wrapped.viewerUrl, title, false, snfProxyPdf);
+          return openPdfViewer(wrapped.viewerUrl, title, false, wrapped.downloadUrl || '');
         }
-        return openPdfViewer(snfProxyPdf, title, false, snfProxyPdf);
+        return showToast('PDF temporarily unavailable');
       }
 
       async function openSnfItem(opts) {
@@ -4379,58 +4390,36 @@
           return openSnfPdfSmart(opts.media || opts.pdf || '', title);
         }
 
-        showToast('Opening...');
-        const folderItem = snfCurrentItems.find(x => String(x.id || '') === String(cid)) || null;
+        showToast('Loading HD stream...');
         let playData = null;
         if (cid) {
           try {
-            const direct = await snfFetchJson(`/play.php?course_id=${encodeURIComponent(snfActiveBatchId)}&video_id=${encodeURIComponent(cid)}`, 10000);
-            const v = direct?.video || {};
-            if (v && (v.download_url || v.url || v.pdf_link || (Array.isArray(v.qualities) && v.qualities.length))) {
-              const qList = buildSnfQualityList(v.qualities, folderItem?.download_links, folderItem?.livestream_links);
-              const primaryStream = qList[0]?.url || wrapSnfHls(v.download_url || v.url || '');
+            const fb = await secureCall('snf_play', { course_id: snfActiveBatchId, video_id: cid });
+            if (fb?.ok) {
+              const qList = (Array.isArray(fb.qualities) && fb.qualities.length) ? fb.qualities : [];
               playData = {
-                title: v.title || title,
-                thumbnail: v.thumbnail || opts.thumb || '',
-                duration: v.duration_secs || 0,
-                streamUrl: primaryStream,
-                fallbackUrl: wrapSnfHls(v.download_url || v.url || ''),
+                title: fb.title || title,
+                thumbnail: fb.thumbnail || opts.thumb || '',
+                duration: fb.duration || 0,
+                streamUrl: qList[0]?.url || fb.stream_url || '',
+                fallbackUrl: fb.fallback_url || qList[0]?.fallbackUrl || fb.stream_url || '',
                 qualities: qList,
-                pdfUrl: v.pdf_link || ''
+                pdfUrl: fb.pdf?.viewerUrl || fb.pdf?.url || ''
               };
             }
           } catch {}
-          if (!playData) {
-            try {
-              const fb = await secureCall('snf_play', { course_id: snfActiveBatchId, video_id: cid });
-              if (fb?.ok) {
-                const qList = (Array.isArray(fb.qualities) && fb.qualities.length) ? fb.qualities : [];
-                playData = {
-                  title: fb.title || title,
-                  thumbnail: fb.thumbnail || opts.thumb || '',
-                  duration: fb.duration || 0,
-                  streamUrl: qList[0]?.url || fb.stream_url || '',
-                  fallbackUrl: fb.stream_url || '',
-                  qualities: qList,
-                  pdfUrl: fb.pdf?.viewerUrl || fb.pdf?.url || ''
-                };
-              }
-            } catch {}
-          }
         }
 
-        const qList = (playData?.qualities && playData.qualities.length)
-          ? playData.qualities
-          : buildSnfQualityList([], folderItem?.download_links, folderItem?.livestream_links);
-
-        const mediaUrl = playData?.streamUrl || qList[0]?.url || opts.media || '';
+        const qList = Array.isArray(playData?.qualities) ? playData.qualities : [];
+        let mediaUrl = playData?.streamUrl || '';
         const pdfUrl = playData?.pdfUrl || opts.pdf || '';
 
-        if (mType === 'LINK' && mediaUrl) {
-          if (extractYouTubeId(mediaUrl)) {
-            return launchCustomPlayer({ directUrl: mediaUrl, contentId: cid, title, meta: playData || {} });
+        if (mType === 'LINK' && (mediaUrl || opts.media)) {
+          const lnk = mediaUrl || opts.media;
+          if (extractYouTubeId(lnk)) {
+            return launchCustomPlayer({ directUrl: lnk, contentId: cid, title, meta: playData || {} });
           }
-          window.open(mediaUrl, '_blank', 'noopener,noreferrer');
+          window.open(lnk, '_blank', 'noopener,noreferrer');
           return;
         }
 
@@ -4438,24 +4427,27 @@
           return openSnfPdfSmart(pdfUrl, title);
         }
 
-        if (!mediaUrl) {
-          showToast(opts.isUpcoming ? 'Class has not started yet' : 'Stream not available yet');
-          return;
+        if (!mediaUrl && opts.media) {
+          const w = await tryWrapMediaOnRender(opts.media, { title, kind: 'stream', platform: 'snf' });
+          if (w?.stream_url) mediaUrl = w.stream_url;
         }
 
-        const finalStream = wrapSnfHls(mediaUrl);
+        if (!mediaUrl) {
+          showToast(opts.isUpcoming ? 'Class has not started yet' : 'Stream temporarily unavailable');
+          return;
+        }
 
         let doubtPdf = '';
         if (pdfUrl) {
           if (pdfUrl.startsWith(API_BASE)) doubtPdf = pdfUrl;
           else {
-            const wPdf = await tryWrapMediaOnRender(safeEncodeMediaUrl(pdfUrl), { title: `${title} - Notes`, kind: 'pdf' });
-            doubtPdf = wPdf?.viewerUrl || snfPdfProxy;
+            const wPdf = await tryWrapMediaOnRender(safeEncodeMediaUrl(pdfUrl), { title: `${title} - Notes`, kind: 'pdf', platform: 'snf' });
+            doubtPdf = wPdf?.viewerUrl || '';
           }
         }
 
         return launchCustomPlayer({
-          directUrl: finalStream,
+          directUrl: mediaUrl,
           preferDirect: true,
           contentId: cid,
           title: playData?.title || title,
@@ -5816,7 +5808,8 @@
           if (t === 'PDF') {
             const rawPdf = itemCard.dataset.saPdf || '';
             if (rawPdf) {
-              const wrapped = await tryWrapMediaOnRender(rawPdf, { title, kind: 'pdf' });
+              showToast('Opening PDF...');
+              const wrapped = await tryWrapMediaOnRender(rawPdf, { title, kind: 'pdf', platform: 'sa' });
               if (wrapped?.viewerUrl) return openPdfViewer(wrapped.viewerUrl, title, false, wrapped.downloadUrl || '');
             }
             return showToast('PDF unavailable');
@@ -7200,7 +7193,7 @@
       function wrapVibHls(rawUrl) {
         const u = String(rawUrl || '').trim();
         if (!u) return '';
-        if (/\.m3u8/i.test(u) && !u.includes('/hls.php') && !u.includes('/api/protected/')) {
+        if (VIB_BASE_URL && /\.m3u8/i.test(u) && !u.includes('/hls.php') && !u.includes('/m3u8.php') && !u.includes('/api/protected/')) {
           return `${VIB_BASE_URL}/hls.php?url=${encodeURIComponent(u)}`;
         }
         return u;
@@ -7250,9 +7243,10 @@
       async function openVibPdfSmart(rawPdfUrl, title) {
         const cleanPdf = safeEncodeMediaUrl(rawPdfUrl);
         if (!cleanPdf) return showToast('PDF not available');
-        const wrapped = await tryWrapMediaOnRender(cleanPdf, { title, kind: 'pdf' });
-        if (wrapped?.viewerUrl) return openPdfViewer(wrapped.viewerUrl, title, false, proxyPdf);
-        return openPdfViewer(proxyPdf, title, false, proxyPdf);
+        showToast('Opening PDF...');
+        const wrapped = await tryWrapMediaOnRender(cleanPdf, { title, kind: 'pdf', platform: 'vib' });
+        if (wrapped?.viewerUrl) return openPdfViewer(wrapped.viewerUrl, title, false, wrapped.downloadUrl || '');
+        return showToast('PDF temporarily unavailable');
       }
 
       async function openVibBatchDetail(batchId, titleText) {
@@ -7649,71 +7643,53 @@
         }
         if (mType === 'PDF') return openVibPdfSmart(opts.media || opts.pdf || '', title);
 
-        showToast('Opening...');
-        const folderItem = vibCurrentItems.find(x => String(x.id || '') === String(cid)) || null;
+        showToast('Loading HD stream...');
         let playData = null;
         if (cid) {
           try {
-            const direct = await vibFetchJson(`/play.php?course_id=${encodeURIComponent(vibActiveBatchId)}&video_id=${encodeURIComponent(cid)}`, 10000);
-            const v = direct?.video || {};
-            if (v && (v.download_url || v.url || v.pdf_link || (Array.isArray(v.qualities) && v.qualities.length))) {
-              const qList = buildStudybeeQualityList(VIB_BASE_URL, v.qualities, folderItem?.download_links, folderItem?.livestream_links);
+            const fb = await secureCall('vib_play', { course_id: vibActiveBatchId, video_id: cid });
+            if (fb?.ok) {
+              const qList = (Array.isArray(fb.qualities) && fb.qualities.length) ? fb.qualities : [];
               playData = {
-                title: v.title || title,
-                thumbnail: v.thumbnail || opts.thumb || '',
-                duration: v.duration_secs || 0,
-                streamUrl: qList[0]?.url || wrapVibHls(v.download_url || v.url || ''),
-                fallbackUrl: wrapVibHls(v.download_url || v.url || ''),
+                title: fb.title || title,
+                thumbnail: fb.thumbnail || opts.thumb || '',
+                duration: fb.duration || 0,
+                streamUrl: qList[0]?.url || fb.direct_stream_url || fb.stream_url || '',
+                fallbackUrl: fb.fallback_url || qList[0]?.fallbackUrl || fb.stream_url || '',
                 qualities: qList,
-                pdfUrl: v.pdf_link || ''
+                pdfUrl: fb.pdf?.viewerUrl || fb.pdf?.url || ''
               };
             }
           } catch {}
-          if (!playData) {
-            try {
-              const fb = await secureCall('vib_play', { course_id: vibActiveBatchId, video_id: cid });
-              if (fb?.ok) {
-                const qList = (Array.isArray(fb.qualities) && fb.qualities.length) ? fb.qualities : [];
-                playData = {
-                  title: fb.title || title,
-                  thumbnail: fb.thumbnail || opts.thumb || '',
-                  duration: fb.duration || 0,
-                  streamUrl: qList[0]?.url || fb.direct_stream_url || fb.stream_url || '',
-                  fallbackUrl: fb.stream_url || '',
-                  qualities: qList,
-                  pdfUrl: fb.pdf?.viewerUrl || fb.pdf_proxy_url || ''
-                };
-              }
-            } catch {}
-          }
         }
 
-        const qList = (playData?.qualities && playData.qualities.length)
-          ? playData.qualities
-          : buildStudybeeQualityList(VIB_BASE_URL, [], folderItem?.download_links, folderItem?.livestream_links);
-        const mediaUrl = playData?.streamUrl || qList[0]?.url || opts.media || '';
+        const qList = Array.isArray(playData?.qualities) ? playData.qualities : [];
+        let mediaUrl = playData?.streamUrl || '';
         const pdfUrl = playData?.pdfUrl || opts.pdf || '';
 
-        if (mType === 'LINK' && mediaUrl) {
-          if (extractYouTubeId(mediaUrl)) return launchCustomPlayer({ directUrl: mediaUrl, contentId: cid, title, meta: playData || {} });
-          window.open(mediaUrl, '_blank', 'noopener,noreferrer');
+        if (mType === 'LINK' && (mediaUrl || opts.media)) {
+          const lnk = mediaUrl || opts.media;
+          if (extractYouTubeId(lnk)) return launchCustomPlayer({ directUrl: lnk, contentId: cid, title, meta: playData || {} });
+          window.open(lnk, '_blank', 'noopener,noreferrer');
           return;
         }
         if (!mediaUrl && pdfUrl) return openVibPdfSmart(pdfUrl, title);
-        if (!mediaUrl) return showToast(opts.isUpcoming ? 'Class has not started yet' : 'Stream not available yet');
+        if (!mediaUrl && opts.media) {
+          const w = await tryWrapMediaOnRender(opts.media, { title, kind: 'stream', platform: 'vib' });
+          if (w?.stream_url) mediaUrl = w.stream_url;
+        }
+        if (!mediaUrl) return showToast(opts.isUpcoming ? 'Class has not started yet' : 'Stream temporarily unavailable');
 
-        const finalStream = wrapVibHls(mediaUrl);
         let doubtPdf = '';
         if (pdfUrl) {
           if (pdfUrl.startsWith(API_BASE)) doubtPdf = pdfUrl;
           else {
-            const pProxy = pdfUrl.includes('/pdf.php?url=') ? pdfUrl : `${VIB_BASE_URL}/pdf.php?url=${encodeURIComponent(safeEncodeMediaUrl(pdfUrl))}`;
-            const wPdf = await tryWrapMediaOnRender(pProxy, { title: `${title} - Notes`, kind: 'pdf' });
-            doubtPdf = wPdf?.viewerUrl || pProxy;
+            const wPdf = await tryWrapMediaOnRender(safeEncodeMediaUrl(pdfUrl), { title: `${title} - Notes`, kind: 'pdf', platform: 'vib' });
+            doubtPdf = wPdf?.viewerUrl || '';
           }
         }
         return launchCustomPlayer({
-          directUrl: finalStream,
+          directUrl: mediaUrl,
           preferDirect: true,
           contentId: cid,
           title: playData?.title || title,
@@ -7814,9 +7790,10 @@
       async function openRwaPdfSmart(rawPdfUrl, title) {
         const cleanPdf = safeEncodeMediaUrl(rawPdfUrl);
         if (!cleanPdf) return showToast('PDF not available');
-        const wrapped = await tryWrapMediaOnRender(cleanPdf, { title: title || 'RWA Notes', kind: 'pdf' });
-        if (wrapped?.viewerUrl) return openPdfViewer(wrapped.viewerUrl, title || 'RWA Notes', false, cleanPdf);
-        return openPdfViewer(cleanPdf, title || 'RWA Notes', false, cleanPdf);
+        showToast('Opening PDF...');
+        const wrapped = await tryWrapMediaOnRender(cleanPdf, { title: title || 'RWA Notes', kind: 'pdf', platform: 'rwa' });
+        if (wrapped?.viewerUrl) return openPdfViewer(wrapped.viewerUrl, title || 'RWA Notes', false, wrapped.downloadUrl || '');
+        return openPdfViewer(cleanPdf, title || 'RWA Notes', false, '');
       }
 
       function initRwaBannerSlider() {
@@ -8445,7 +8422,7 @@
       function wrapYesHls(rawUrl) {
         const u = String(rawUrl || '').trim();
         if (!u) return '';
-        if (/\.m3u8/i.test(u) && !u.includes('/hls.php') && !u.includes('/api/protected/')) {
+        if (YES_BASE_URL && /\.m3u8/i.test(u) && !u.includes('/hls.php') && !u.includes('/m3u8.php') && !u.includes('/api/protected/')) {
           return `${YES_BASE_URL}/hls.php?url=${encodeURIComponent(u)}`;
         }
         return u;
@@ -8454,9 +8431,10 @@
       async function openYesPdfSmart(rawPdfUrl, title) {
         const cleanPdf = safeEncodeMediaUrl(rawPdfUrl);
         if (!cleanPdf) return showToast('PDF not available');
-        const wrapped = await tryWrapMediaOnRender(cleanPdf, { title, kind: 'pdf' });
-        if (wrapped?.viewerUrl) return openPdfViewer(wrapped.viewerUrl, title, false, proxyPdf);
-        return openPdfViewer(proxyPdf, title, false, proxyPdf);
+        showToast('Opening PDF...');
+        const wrapped = await tryWrapMediaOnRender(cleanPdf, { title, kind: 'pdf', platform: 'yes' });
+        if (wrapped?.viewerUrl) return openPdfViewer(wrapped.viewerUrl, title, false, wrapped.downloadUrl || '');
+        return showToast('PDF temporarily unavailable');
       }
 
       function initYesBannerSlider() {
@@ -8984,71 +8962,53 @@
         }
         if (mType === 'PDF') return openYesPdfSmart(opts.media || opts.pdf || '', title);
 
-        showToast('Opening...');
-        const folderItem = yesCurrentItems.find(x => String(x.id || '') === String(cid)) || null;
+        showToast('Loading HD stream...');
         let playData = null;
         if (cid) {
           try {
-            const direct = await yesFetchJson(`/play.php?course_id=${encodeURIComponent(yesActiveBatchId)}&video_id=${encodeURIComponent(cid)}`, 10000);
-            const v = direct?.video || {};
-            if (v && (v.download_url || v.url || v.pdf_link || (Array.isArray(v.qualities) && v.qualities.length))) {
-              const qList = buildStudybeeQualityList(YES_BASE_URL, v.qualities, folderItem?.download_links, folderItem?.livestream_links);
+            const fb = await secureCall('yes_play', { course_id: yesActiveBatchId, video_id: cid });
+            if (fb?.ok) {
+              const qList = (Array.isArray(fb.qualities) && fb.qualities.length) ? fb.qualities : [];
               playData = {
-                title: v.title || title,
-                thumbnail: v.thumbnail || opts.thumb || '',
-                duration: v.duration_secs || 0,
-                streamUrl: qList[0]?.url || wrapYesHls(v.download_url || v.url || ''),
-                fallbackUrl: wrapYesHls(v.download_url || v.url || ''),
+                title: fb.title || title,
+                thumbnail: fb.thumbnail || opts.thumb || '',
+                duration: fb.duration || 0,
+                streamUrl: qList[0]?.url || fb.direct_stream_url || fb.stream_url || '',
+                fallbackUrl: fb.fallback_url || qList[0]?.fallbackUrl || fb.stream_url || '',
                 qualities: qList,
-                pdfUrl: v.pdf_link || ''
+                pdfUrl: fb.pdf?.viewerUrl || fb.pdf?.url || ''
               };
             }
           } catch {}
-          if (!playData) {
-            try {
-              const fb = await secureCall('yes_play', { course_id: yesActiveBatchId, video_id: cid });
-              if (fb?.ok) {
-                const qList = (Array.isArray(fb.qualities) && fb.qualities.length) ? fb.qualities : [];
-                playData = {
-                  title: fb.title || title,
-                  thumbnail: fb.thumbnail || opts.thumb || '',
-                  duration: fb.duration || 0,
-                  streamUrl: qList[0]?.url || fb.direct_stream_url || fb.stream_url || '',
-                  fallbackUrl: fb.stream_url || '',
-                  qualities: qList,
-                  pdfUrl: fb.pdf?.viewerUrl || fb.pdf_proxy_url || ''
-                };
-              }
-            } catch {}
-          }
         }
 
-        const qList = (playData?.qualities && playData.qualities.length)
-          ? playData.qualities
-          : buildStudybeeQualityList(YES_BASE_URL, [], folderItem?.download_links, folderItem?.livestream_links);
-        const mediaUrl = playData?.streamUrl || qList[0]?.url || opts.media || '';
+        const qList = Array.isArray(playData?.qualities) ? playData.qualities : [];
+        let mediaUrl = playData?.streamUrl || '';
         const pdfUrl = playData?.pdfUrl || opts.pdf || '';
 
-        if (mType === 'LINK' && mediaUrl) {
-          if (extractYouTubeId(mediaUrl)) return launchCustomPlayer({ directUrl: mediaUrl, contentId: cid, title, meta: playData || {} });
-          window.open(mediaUrl, '_blank', 'noopener,noreferrer');
+        if (mType === 'LINK' && (mediaUrl || opts.media)) {
+          const lnk = mediaUrl || opts.media;
+          if (extractYouTubeId(lnk)) return launchCustomPlayer({ directUrl: lnk, contentId: cid, title, meta: playData || {} });
+          window.open(lnk, '_blank', 'noopener,noreferrer');
           return;
         }
         if (!mediaUrl && pdfUrl) return openYesPdfSmart(pdfUrl, title);
-        if (!mediaUrl) return showToast(opts.isUpcoming ? 'Class has not started yet' : 'Stream not available yet');
+        if (!mediaUrl && opts.media) {
+          const w = await tryWrapMediaOnRender(opts.media, { title, kind: 'stream', platform: 'yes' });
+          if (w?.stream_url) mediaUrl = w.stream_url;
+        }
+        if (!mediaUrl) return showToast(opts.isUpcoming ? 'Class has not started yet' : 'Stream temporarily unavailable');
 
-        const finalStream = wrapYesHls(mediaUrl);
         let doubtPdf = '';
         if (pdfUrl) {
           if (pdfUrl.startsWith(API_BASE)) doubtPdf = pdfUrl;
           else {
-            const pProxy = pdfUrl.includes('/pdf.php?url=') ? pdfUrl : `${YES_BASE_URL}/pdf.php?url=${encodeURIComponent(safeEncodeMediaUrl(pdfUrl))}`;
-            const wPdf = await tryWrapMediaOnRender(pProxy, { title: `${title} - Notes`, kind: 'pdf' });
-            doubtPdf = wPdf?.viewerUrl || pProxy;
+            const wPdf = await tryWrapMediaOnRender(safeEncodeMediaUrl(pdfUrl), { title: `${title} - Notes`, kind: 'pdf', platform: 'yes' });
+            doubtPdf = wPdf?.viewerUrl || '';
           }
         }
         return launchCustomPlayer({
-          directUrl: finalStream,
+          directUrl: mediaUrl,
           preferDirect: true,
           contentId: cid,
           title: playData?.title || title,
