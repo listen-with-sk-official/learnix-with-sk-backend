@@ -10831,6 +10831,7 @@
             offset: offsetVal,
             type: uncCourseSort
           });
+          if (res?.type === 'latest' || res?.type === 'popular') uncCourseSort = res.type;
           const rows = Array.isArray(res?.courses) ? res.courses : [];
           if (rows.length && (!uncActiveTeacher.avatar || uncActiveTeacher.name === uncActiveTeacher.username)) {
             uncActiveTeacher = {
